@@ -4,6 +4,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import dev.endlessnightmare.game.EndlessWorldData;
+import dev.endlessnightmare.game.EnemyTactics;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
@@ -58,6 +59,9 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
             return;
         }
         if (level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            if (EnemyTactics.investigateNoise(this, serverLevel)) {
+                return;
+            }
             EndlessWorldData data = EndlessWorldData.get(serverLevel);
             if (data.hasCore() && serverLevel.hasChunkAt(data.getCorePos())) {
                 net.minecraft.core.BlockPos core = data.getCorePos();
