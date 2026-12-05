@@ -6,17 +6,17 @@
         "identifier": "geometry.sniper_turret",
         "texture_width": 16,
         "texture_height": 16,
-        "visible_bounds_width": 2.5,
-        "visible_bounds_height": 2.2,
+        "visible_bounds_width": 3.5,
+        "visible_bounds_height": 2.8,
         "visible_bounds_offset": [
           0,
-          0.8,
+          1,
           0
         ]
       },
       "bones": [
         {
-          "name": "base",
+          "name": "anchor",
           "pivot": [
             0,
             0,
@@ -25,13 +25,29 @@
           "cubes": [
             {
               "origin": [
-                -6,
+                -7,
                 0,
+                -7
+              ],
+              "size": [
+                14,
+                2,
+                14
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -6,
+                2,
                 -6
               ],
               "size": [
                 12,
-                3,
+                1,
                 12
               ],
               "uv": [
@@ -42,8 +58,8 @@
           ]
         },
         {
-          "name": "pedestal",
-          "parent": "base",
+          "name": "rotator",
+          "parent": "anchor",
           "pivot": [
             0,
             3,
@@ -65,12 +81,28 @@
                 0,
                 0
               ]
+            },
+            {
+              "origin": [
+                -4,
+                4,
+                -4
+              ],
+              "size": [
+                8,
+                1,
+                8
+              ],
+              "uv": [
+                0,
+                0
+              ]
             }
           ]
         },
         {
-          "name": "housing",
-          "parent": "pedestal",
+          "name": "optic_housing",
+          "parent": "rotator",
           "pivot": [
             0,
             8,
@@ -85,35 +117,24 @@
               ],
               "size": [
                 10,
-                5,
+                6,
                 10
               ],
               "uv": [
                 0,
                 0
               ]
-            }
-          ]
-        },
-        {
-          "name": "barrel",
-          "parent": "housing",
-          "pivot": [
-            0,
-            9,
-            -7
-          ],
-          "cubes": [
+            },
             {
               "origin": [
-                -1,
+                -4,
                 8,
-                -15
+                -8
               ],
               "size": [
-                2,
-                2,
-                9
+                8,
+                4,
+                1
               ],
               "uv": [
                 0,
@@ -123,12 +144,55 @@
           ]
         },
         {
-          "name": "scope",
-          "parent": "housing",
+          "name": "long_barrel",
+          "parent": "optic_housing",
           "pivot": [
             0,
-            12,
-            0
+            10,
+            -7
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -1,
+                9,
+                -17
+              ],
+              "size": [
+                2,
+                2,
+                10
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -1.5,
+                8.5,
+                -18
+              ],
+              "size": [
+                3,
+                3,
+                1
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "scope_mount",
+          "parent": "optic_housing",
+          "pivot": [
+            0,
+            13,
+            -1
           ],
           "cubes": [
             {
@@ -141,6 +205,130 @@
                 2,
                 2,
                 4
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "scope",
+          "parent": "scope_mount",
+          "pivot": [
+            0,
+            13,
+            -3
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -2,
+                12,
+                -7
+              ],
+              "size": [
+                4,
+                3,
+                3
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -1.5,
+                12.5,
+                -8
+              ],
+              "size": [
+                3,
+                2,
+                1
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "rangefinder",
+          "parent": "optic_housing",
+          "pivot": [
+            4,
+            11,
+            -3
+          ],
+          "cubes": [
+            {
+              "origin": [
+                4,
+                10,
+                -5
+              ],
+              "size": [
+                2,
+                3,
+                3
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "left_armor",
+          "parent": "optic_housing",
+          "pivot": [
+            -5,
+            9,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -6,
+                8,
+                -3
+              ],
+              "size": [
+                1,
+                4,
+                6
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "right_armor",
+          "parent": "optic_housing",
+          "pivot": [
+            5,
+            9,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                5,
+                8,
+                -3
+              ],
+              "size": [
+                1,
+                4,
+                6
               ],
               "uv": [
                 0,
