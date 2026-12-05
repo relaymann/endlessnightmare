@@ -44,7 +44,7 @@ public final class EnemyTactics {
                 continue;
             }
             var state = level.getBlockState(pos);
-            if (state.isAir() || state.hasBlockEntity()
+            if (state.isAir()
                     || !(state.is(ModBlocks.REINFORCED_WALL.get())
                     || state.is(ModBlocks.MACHINE_GUN_TURRET.get())
                     || state.is(ModBlocks.SNIPER_TURRET.get())
