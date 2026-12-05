@@ -15,10 +15,16 @@ public final class EntityAttributes {
 
     @SubscribeEvent
     public static void register(EntityAttributeCreationEvent event) {
-        AttributeSupplier.Builder attributes = Monster.createMonsterAttributes()
+        AttributeSupplier.Builder watcher = Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 24.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.0D)
                 .add(Attributes.FOLLOW_RANGE, 32.0D);
-        event.put(ModEntities.WATCHER.get(), attributes.build());
+        AttributeSupplier.Builder hollow = Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, 12.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.24D)
+                .add(Attributes.ATTACK_DAMAGE, 2.0D)
+                .add(Attributes.FOLLOW_RANGE, 24.0D);
+        event.put(ModEntities.WATCHER.get(), watcher.build());
+        event.put(ModEntities.HOLLOW.get(), hollow.build());
     }
 }

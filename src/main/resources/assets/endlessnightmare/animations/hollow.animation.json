@@ -1,0 +1,44 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.hollow.idle": {
+      "loop": true,
+      "animation_length": 1.4,
+      "bones": {
+        "head": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.7": [3, -2, 0],
+            "1.4": [0, 0, 0]
+          }
+        },
+        "body": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.7": [1, 0, 0],
+            "1.4": [0, 0, 0]
+          }
+        }
+      }
+    },
+    "animation.hollow.attack": {
+      "animation_length": 0.45,
+      "bones": {
+        "right_arm": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.15": [-105, 0, 12],
+            "0.45": [0, 0, 0]
+          }
+        },
+        "body": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.15": [-12, 0, 0],
+            "0.45": [0, 0, 0]
+          }
+        }
+      }
+    }
+  }
+}
