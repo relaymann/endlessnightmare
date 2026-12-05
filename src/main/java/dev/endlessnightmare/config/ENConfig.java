@@ -11,6 +11,8 @@ public final class ENConfig {
     public static final ModConfigSpec.DoubleValue MACHINE_GUN_TURRET_PRICE;
     public static final ModConfigSpec.DoubleValue CORE_REPAIR_PRICE;
     public static final ModConfigSpec.DoubleValue STRAY_ATTACK_CHANCE;
+    public static final ModConfigSpec.DoubleValue REINFORCED_WALL_PRICE;
+    public static final ModConfigSpec.DoubleValue SPIKE_TRAP_PRICE;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -23,6 +25,8 @@ public final class ENConfig {
         MACHINE_GUN_TURRET_PRICE = builder.defineInRange("machineGunTurretPrice", 5.0D, 1.0D, 10000.0D);
         CORE_REPAIR_PRICE = builder.defineInRange("coreRepairPrice", 1.0D, 0.1D, 10000.0D);
         STRAY_ATTACK_CHANCE = builder.defineInRange("strayAttackChance", 0.08D, 0.0D, 1.0D);
+        REINFORCED_WALL_PRICE = builder.defineInRange("reinforcedWallPrice", 2.0D, 0.1D, 10000.0D);
+        SPIKE_TRAP_PRICE = builder.defineInRange("spikeTrapPrice", 3.0D, 0.1D, 10000.0D);
         builder.pop();
 
         SPEC = builder.build();
