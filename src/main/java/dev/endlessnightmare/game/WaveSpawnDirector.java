@@ -1,4 +1,3 @@
-
 package dev.endlessnightmare.game;
 
 import dev.endlessnightmare.config.ENConfig;
@@ -10,8 +9,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 public final class WaveSpawnDirector {
     private WaveSpawnDirector() {
@@ -53,10 +52,9 @@ public final class WaveSpawnDirector {
         }
     }
 
-
     private static boolean spawnBoss(ServerLevel level, EndlessWorldData data) {
         BlockPos core = data.getCorePos();
-        for (int attempt = 0; attempt < 14; attempt++) {
+        for (int attempt = 0; attempt < 18; attempt++) {
             double angle = level.random.nextDouble() * Math.PI * 2.0D;
             int distance = 22 + level.random.nextInt(9);
             int x = net.minecraft.util.Mth.floor(core.getX() + Math.cos(angle) * distance);
@@ -64,9 +62,7 @@ public final class WaveSpawnDirector {
             BlockPos column = new BlockPos(x, level.getMinBuildHeight(), z);
             if (!level.hasChunkAt(column)) continue;
             BlockPos pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
-            if (!level.hasChunkAt(pos) || !level.getBlockState(pos).isAir()
-                    || !level.getBlockState(pos.above()).isAir()
-                    || !level.getBlockState(pos.below()).isSolid()) continue;
+            if (!validSpawnSurface(level, pos)) continue;
 
             SiegebreakerEntity boss = ModEntities.SIEGEBREAKER.get().create(level);
             if (boss == null) return false;
@@ -81,6 +77,7 @@ public final class WaveSpawnDirector {
             boss.setHealth((float) health);
             boss.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D,
                     level.random.nextFloat() * 360.0F, 0.0F);
+            if (!level.noCollision(boss)) continue;
             boss.getPersistentData().putString("EndlessRank", bossRank(wave));
             boss.getPersistentData().putBoolean("EndlessWaveEnemy", true);
             boss.getPersistentData().putBoolean("EndlessBoss", true);
@@ -101,48 +98,73 @@ public final class WaveSpawnDirector {
 
     private static boolean spawnEnemy(ServerLevel level, EndlessWorldData data) {
         BlockPos core = data.getCorePos();
-        for (int attempt = 0; attempt < 10; attempt++) {
+        int wave = data.getWave();
+        double siegeChance = wave >= 10 ? Math.min(0.4D, wave / 500.0D) : 0.0D;
+        double runnerChance = wave >= 5 ? Math.min(0.22D, 0.04D + wave / 300.0D) : 0.0D;
+        double roll = level.random.nextDouble();
+        boolean siege = roll < siegeChance;
+        boolean runner = !siege && roll < siegeChance + runnerChance;
+
+        for (int attempt = 0; attempt < 14; attempt++) {
             double angle = level.random.nextDouble() * Math.PI * 2.0D;
-            int distance = 14 + level.random.nextInt(9);
+            int distance = 16 + level.random.nextInt(11);
             int x = net.minecraft.util.Mth.floor(core.getX() + Math.cos(angle) * distance);
             int z = net.minecraft.util.Mth.floor(core.getZ() + Math.sin(angle) * distance);
             BlockPos column = new BlockPos(x, level.getMinBuildHeight(), z);
-            if (!level.hasChunkAt(column)) {
-                continue;
-            }
+            if (!level.hasChunkAt(column)) continue;
             BlockPos pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
+            if (!validSpawnSurface(level, pos) || tooCloseToPlayer(level, pos, 8.0D)) continue;
 
-            if (!level.hasChunkAt(pos)
-                    || !level.getBlockState(pos).isAir()
-                    || !level.getBlockState(pos.above()).isAir()
-                    || !level.getBlockState(pos.below()).isSolid()) {
-                continue;
-            }
-
-            boolean siege = data.getWave() >= 10
-                    && level.random.nextDouble() < Math.min(0.4D, data.getWave() / 500.0D);
             Monster enemy = siege
                     ? ModEntities.SIEGEBREAKER.get().create(level)
                     : ModEntities.HOLLOW.get().create(level);
-            if (enemy == null) {
-                return false;
-            }
+            if (enemy == null) return false;
             enemy.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D,
                     level.random.nextFloat() * 360.0F, 0.0F);
-            enemy.getPersistentData().putString("EndlessRank", siege ? "ELITE_1" : "REGULAR_1");
+            if (!level.noCollision(enemy)) continue;
+
+            enemy.getPersistentData().putString("EndlessRank", siege ? "ELITE_1" : runner ? "REGULAR_2" : "REGULAR_1");
             enemy.getPersistentData().putBoolean("EndlessWaveEnemy", true);
-            if (!siege && enemy instanceof HollowEntity hollow) {
-                int wave = data.getWave();
+
+            if (siege && enemy instanceof SiegebreakerEntity breaker) {
+                double health = 34.0D + Math.min(116.0D, wave * 0.35D);
+                double damage = 5.0D + Math.min(5.0D, wave / 80.0D);
+                double speed = 0.22D + Math.min(0.06D, wave / 2500.0D);
+                breaker.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
+                breaker.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(damage);
+                breaker.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(speed);
+                breaker.setHealth((float) health);
+            } else if (enemy instanceof HollowEntity hollow) {
                 double health = 12.0D + Math.min(12.0D, wave / 20.0D);
                 double damage = 2.0D + Math.min(4.0D, wave / 50.0D);
                 double speed = 0.24D + Math.min(0.08D, wave / 5000.0D);
+                if (runner) {
+                    health *= 0.8D;
+                    damage *= 1.15D;
+                    speed += 0.08D;
+                    hollow.getPersistentData().putBoolean("EndlessRunner", true);
+                }
                 hollow.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
                 hollow.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(damage);
-                hollow.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(speed);
+                hollow.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(Math.min(0.42D, speed));
                 hollow.setHealth((float) health);
             }
             return level.addFreshEntity(enemy);
         }
         return false;
+    }
+
+    private static boolean validSpawnSurface(ServerLevel level, BlockPos pos) {
+        return level.hasChunkAt(pos)
+                && level.getBlockState(pos).isAir()
+                && level.getBlockState(pos.above()).isAir()
+                && level.getBlockState(pos.below()).isSolid()
+                && !level.getFluidState(pos).isSource();
+    }
+
+    private static boolean tooCloseToPlayer(ServerLevel level, BlockPos pos, double minimumDistance) {
+        double minimumDistanceSqr = minimumDistance * minimumDistance;
+        return level.players().stream().anyMatch(player ->
+                player.distanceToSqr(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D) < minimumDistanceSqr);
     }
 }
