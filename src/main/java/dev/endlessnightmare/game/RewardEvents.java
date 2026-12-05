@@ -9,6 +9,8 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 
+import java.util.UUID;
+
 @EventBusSubscriber(modid = EndlessNightmare.MOD_ID)
 public final class RewardEvents {
     private RewardEvents() {
@@ -37,16 +39,27 @@ public final class RewardEvents {
             return;
         }
 
-        if (!(event.getSource().getEntity() instanceof ServerPlayer killer)
-                || !BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getNamespace().equals(EndlessNightmare.MOD_ID)
+        if (!BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getNamespace().equals(EndlessNightmare.MOD_ID)
                 || entity.getPersistentData().getBoolean("EndlessRewarded")) {
+            return;
+        }
+
+        UUID rewardPlayerId = event.getSource().getEntity() instanceof ServerPlayer killer
+                ? killer.getUUID()
+                : entity.getPersistentData().hasUUID("EndlessDefenseRewardPlayer")
+                        ? entity.getPersistentData().getUUID("EndlessDefenseRewardPlayer")
+                        : null;
+        if (rewardPlayerId == null) {
             return;
         }
 
         entity.getPersistentData().putBoolean("EndlessRewarded", true);
         EnemyRank rank = EnemyRank.fromId(entity.getPersistentData().getString("EndlessRank"));
-        data.addCoins(killer.getUUID(), rank.reward());
-        killer.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                String.format("+%.2f coins", rank.reward())));
+        data.addCoins(rewardPlayerId, rank.reward());
+        ServerPlayer recipient = level.getServer().getPlayerList().getPlayer(rewardPlayerId);
+        if (recipient != null) {
+            recipient.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    String.format("+%.2f coins", rank.reward())));
+        }
     }
 }
