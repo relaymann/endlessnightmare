@@ -1,5 +1,6 @@
 package dev.endlessnightmare.item;
 
+import dev.endlessnightmare.entity.ModEntities;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -42,7 +43,7 @@ public final class ManualCannonItem extends Item {
             Vec3 impact = blockHit.getLocation();
             AABB search = new AABB(start, impact).inflate(1.25D);
             Monster hit = level.getEntitiesOfClass(Monster.class, search,
-                            entity -> entity.isAlive() && entity.getBoundingBox().clip(start, end).isPresent())
+                            entity -> entity.isAlive() && entity.getType() != ModEntities.WATCHER.get()\n                                    && entity.getBoundingBox().clip(start, end).isPresent())
                     .stream()
                     .min(Comparator.comparingDouble(entity -> entity.getBoundingBox().clip(start, end)
                             .map(start::distanceToSqr).orElse(Double.MAX_VALUE)))
@@ -53,7 +54,7 @@ public final class ManualCannonItem extends Item {
                 impact = entityImpact;
             }
             AABB blast = AABB.ofSize(impact, BLAST_RADIUS * 2.0D, BLAST_RADIUS * 2.0D, BLAST_RADIUS * 2.0D);
-            for (Monster target : level.getEntitiesOfClass(Monster.class, blast, Monster::isAlive)) {
+            for (Monster target : level.getEntitiesOfClass(Monster.class, blast, entity -> entity.isAlive()\n                    && entity.getType() != ModEntities.WATCHER.get())) {
                 double distance = target.position().distanceTo(impact);
                 if (distance > BLAST_RADIUS) {
                     continue;
