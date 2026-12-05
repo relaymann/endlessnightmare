@@ -45,6 +45,23 @@ public final class GameCommands {
                     return Command.SINGLE_SUCCESS;
                 }));
 
+        event.getDispatcher().register(Commands.literal("status")
+                .executes(context -> {
+                    ServerPlayer player = context.getSource().getPlayerOrException();
+                    ServerLevel level = player.serverLevel();
+                    EndlessWorldData data = EndlessWorldData.get(level);
+                    String state = switch (data.getPhase()) {
+                        case WAITING_FOR_CORE -> "Waiting for Base Core";
+                        case PREPARATION -> "Preparation";
+                        case INVASION -> "Invasion";
+                        case FAILED -> "World locked";
+                    };
+                    long seconds = data.getRemainingTicks(level.getGameTime()) / 20L;
+                    context.getSource().sendSuccess(() -> Component.literal(
+                            state + " | Wave " + data.getWave() + " | " + (seconds / 60L) + "m " + (seconds % 60L) + "s remaining"), false);
+                    return Command.SINGLE_SUCCESS;
+                }));
+
         event.getDispatcher().register(Commands.literal("coins")
                 .executes(context -> {
                     ServerPlayer player = context.getSource().getPlayerOrException();
