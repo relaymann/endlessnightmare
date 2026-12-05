@@ -1,0 +1,35 @@
+package dev.endlessnightmare.game;
+
+import dev.endlessnightmare.EndlessNightmare;
+import net.minecraft.server.level.ServerLevel;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+@EventBusSubscriber(modid = EndlessNightmare.MOD_ID)
+public final class GameEvents {
+    private GameEvents() {
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(ServerTickEvent.Post event) {
+        ServerLevel level = event.getServer().overworld();
+        EndlessWorldData data = EndlessWorldData.get(level);
+        data.initialize(level.getGameTime(), level);
+        if (level.getGameTime() % 20L == 0L) {
+            data.tick(level);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity().level() instanceof ServerLevel level) {
+            EndlessWorldData data = EndlessWorldData.get(level);
+            if (data.isFailed()) {
+                ((net.minecraft.server.level.ServerPlayer) event.getEntity()).connection.disconnect(
+                        net.minecraft.network.chat.Component.literal("This Endless Nightmare world is locked."));
+            }
+        }
+    }
+}
