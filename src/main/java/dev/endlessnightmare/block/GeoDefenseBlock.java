@@ -18,7 +18,7 @@ public class GeoDefenseBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected final RenderShape getRenderShape(BlockState state) {
+    public final RenderShape getRenderShape(BlockState state) {
         return RenderShape.INVISIBLE;
     }
 }
