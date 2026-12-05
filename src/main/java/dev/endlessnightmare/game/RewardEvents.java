@@ -58,8 +58,10 @@ public final class RewardEvents {
         data.addCoins(rewardPlayerId, rank.reward());
         ServerPlayer recipient = level.getServer().getPlayerList().getPlayer(rewardPlayerId);
         if (recipient != null) {
+            String rewardType = entity.getPersistentData().getBoolean("EndlessBoss") ? " boss reward"
+                    : entity.getPersistentData().getBoolean("EndlessMiniBoss") ? " mini-boss reward" : " reward";
             recipient.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                    String.format("+%.2f coins", rank.reward())));
+                    String.format("+%.2f coins ·%s", rank.reward(), rewardType)));
         }
     }
 }

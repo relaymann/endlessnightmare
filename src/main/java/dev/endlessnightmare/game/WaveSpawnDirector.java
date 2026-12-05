@@ -44,6 +44,15 @@ public final class WaveSpawnDirector {
             }
             return;
         }
+        if (data.hasMiniBossPending()) {
+            if (spawnMiniBoss(level, data)) {
+                data.miniBossSpawned();
+                data.waveEnemySpawned(level.getGameTime());
+            } else {
+                data.deferWaveSpawn(level.getGameTime());
+            }
+            return;
+        }
 
         if (spawnEnemy(level, data)) {
             data.waveEnemySpawned(level.getGameTime());
@@ -78,12 +87,64 @@ public final class WaveSpawnDirector {
             boss.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D,
                     level.random.nextFloat() * 360.0F, 0.0F);
             if (!level.noCollision(boss)) continue;
+            String archetype = wave < 75 ? "HARBRINGER" : wave < 200 ? "BASTION" : "RAVAGER";
             boss.getPersistentData().putString("EndlessRank", bossRank(wave));
             boss.getPersistentData().putBoolean("EndlessWaveEnemy", true);
             boss.getPersistentData().putBoolean("EndlessBoss", true);
-            boss.setCustomName(net.minecraft.network.chat.Component.literal("The Harbinger"));
+            boss.getPersistentData().putString("EndlessBossType", archetype);
+            String bossName = switch (archetype) {
+                case "BASTION" -> "The Bastion";
+                case "RAVAGER" -> "The Ravager";
+                default -> "The Harbinger";
+            };
+            boss.setCustomName(net.minecraft.network.chat.Component.literal(bossName));
             boss.setCustomNameVisible(true);
             return level.addFreshEntity(boss);
+        }
+        return false;
+    }
+
+    private static boolean spawnMiniBoss(ServerLevel level, EndlessWorldData data) {
+        BlockPos core = data.getCorePos();
+        for (int attempt = 0; attempt < 18; attempt++) {
+            double angle = level.random.nextDouble() * Math.PI * 2.0D;
+            int distance = 18 + level.random.nextInt(9);
+            int x = net.minecraft.util.Mth.floor(core.getX() + Math.cos(angle) * distance);
+            int z = net.minecraft.util.Mth.floor(core.getZ() + Math.sin(angle) * distance);
+            BlockPos column = new BlockPos(x, level.getMinBuildHeight(), z);
+            if (!level.hasChunkAt(column)) continue;
+            BlockPos pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
+            if (!validSpawnSurface(level, pos) || tooCloseToPlayer(level, pos, 8.0D)) continue;
+
+            SiegebreakerEntity mini = ModEntities.SIEGEBREAKER.get().create(level);
+            if (mini == null) return false;
+            int wave = data.getWave();
+            double health = 65.0D + Math.min(115.0D, wave * 0.55D);
+            double damage = 6.0D + Math.min(5.0D, wave / 45.0D);
+            mini.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
+            mini.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(damage);
+            mini.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.27D);
+            mini.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(40.0D);
+            mini.setHealth((float) health);
+            mini.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D,
+                    level.random.nextFloat() * 360.0F, 0.0F);
+            if (!level.noCollision(mini)) continue;
+
+            String type = wave < 30 ? "BREACHER" : wave < 60 ? "HUNTER" : "WARDEN";
+            String rank = wave < 20 ? "MINI_BOSS_1" : wave < 40 ? "MINI_BOSS_2"
+                    : wave < 60 ? "MINI_BOSS_3" : wave < 100 ? "MINI_BOSS_4" : "MINI_BOSS_5";
+            String name = switch (type) {
+                case "HUNTER" -> "The Pursuer";
+                case "WARDEN" -> "The Dread Warden";
+                default -> "The Breacher";
+            };
+            mini.getPersistentData().putString("EndlessRank", rank);
+            mini.getPersistentData().putBoolean("EndlessWaveEnemy", true);
+            mini.getPersistentData().putBoolean("EndlessMiniBoss", true);
+            mini.getPersistentData().putString("EndlessBossType", type);
+            mini.setCustomName(net.minecraft.network.chat.Component.literal(name));
+            mini.setCustomNameVisible(true);
+            return level.addFreshEntity(mini);
         }
         return false;
     }

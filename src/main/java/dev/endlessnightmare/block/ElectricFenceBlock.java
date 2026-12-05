@@ -35,6 +35,7 @@ public final class ElectricFenceBlock extends Block {
                 if (!monster.isAlive() || monster.getType() == ModEntities.WATCHER.get()) {
                     continue;
                 }
+                monster.getPersistentData().putLong("EndlessElectricShockUntil", level.getGameTime() + 2L);
                 if (monster.hurt(level.damageSources().magic(), 4.0F)) {
                     ServerPlayer defender = level.players().stream()
                             .filter(ServerPlayer::isAlive)

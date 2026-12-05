@@ -35,6 +35,7 @@ public final class EndlessWorldData extends SavedData {
     private int waveEnemiesToSpawn;
     private int waveEnemiesAlive;
     private boolean bossSpawnPending;
+    private boolean miniBossSpawnPending;
     private int phase = Phase.WAITING_FOR_CORE.ordinal();
     private int warningMask;
     private boolean initialized;
@@ -63,6 +64,7 @@ public final class EndlessWorldData extends SavedData {
         data.waveEnemiesToSpawn = tag.getInt("WaveEnemiesToSpawn");
         data.waveEnemiesAlive = tag.getInt("WaveEnemiesAlive");
         data.bossSpawnPending = tag.getBoolean("BossSpawnPending");
+        data.miniBossSpawnPending = tag.getBoolean("MiniBossSpawnPending");
         data.phase = tag.getInt("Phase");
         data.warningMask = tag.getInt("WarningMask");
         data.initialized = tag.getBoolean("Initialized");
@@ -95,6 +97,7 @@ public final class EndlessWorldData extends SavedData {
         tag.putInt("WaveEnemiesToSpawn", waveEnemiesToSpawn);
         tag.putInt("WaveEnemiesAlive", waveEnemiesAlive);
         tag.putBoolean("BossSpawnPending", bossSpawnPending);
+        tag.putBoolean("MiniBossSpawnPending", miniBossSpawnPending);
         tag.putInt("Phase", phase);
         tag.putInt("WarningMask", warningMask);
         tag.putBoolean("Initialized", initialized);
@@ -268,6 +271,15 @@ public final class EndlessWorldData extends SavedData {
         setDirty();
     }
 
+    public boolean hasMiniBossPending() {
+        return miniBossSpawnPending;
+    }
+
+    public void miniBossSpawned() {
+        miniBossSpawnPending = false;
+        setDirty();
+    }
+
     public int getWaveEnemiesRemaining() {
         return waveEnemiesToSpawn + waveEnemiesAlive;
     }
@@ -344,7 +356,9 @@ public final class EndlessWorldData extends SavedData {
         phase = Phase.INVASION.ordinal();
         waveEnemiesToSpawn = getWaveEnemyCount(wave);
         bossSpawnPending = isBossMilestone(wave) || (wave >= 10 && level.random.nextFloat() < 0.02F);
-        if (bossSpawnPending) {
+        miniBossSpawnPending = !bossSpawnPending
+                && (wave >= 10 && wave % 10 == 0 || wave >= 15 && level.random.nextFloat() < 0.04F);
+        if (bossSpawnPending || miniBossSpawnPending) {
             waveEnemiesToSpawn++;
         }
         waveEnemiesAlive = 0;
