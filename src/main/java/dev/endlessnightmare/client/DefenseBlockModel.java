@@ -9,7 +9,7 @@ import software.bernie.geckolib.model.GeoModel;
 public final class DefenseBlockModel extends GeoModel<DefenseBlockEntity> {
     private ResourceLocation model(DefenseBlockEntity entity) {
         String name = BuiltInRegistries.BLOCK.getKey(entity.getBlockState().getBlock()).getPath();
-        return ResourceLocation.fromNamespaceAndPath(EndlessNightmare.MOD_ID, "geckolib/models/block/" + name + ".geo.json");
+        return ResourceLocation.fromNamespaceAndPath(EndlessNightmare.MOD_ID, "geo/block/" + name + ".geo.json");
     }
 
     @Override
@@ -38,6 +38,6 @@ public final class DefenseBlockModel extends GeoModel<DefenseBlockEntity> {
     @Override
     public ResourceLocation getAnimationResource(DefenseBlockEntity animatable) {
         String name = BuiltInRegistries.BLOCK.getKey(animatable.getBlockState().getBlock()).getPath();
-        return ResourceLocation.fromNamespaceAndPath(EndlessNightmare.MOD_ID, "geckolib/animations/block/" + name + ".animation.json");
+        return ResourceLocation.fromNamespaceAndPath(EndlessNightmare.MOD_ID, "animations/block/" + name + ".animation.json");
     }
 }
