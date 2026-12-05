@@ -68,7 +68,7 @@ public final class EndlessWorldData extends SavedData {
         data.coreX = tag.getInt("CoreX");
         data.coreY = tag.getInt("CoreY");
         data.coreZ = tag.getInt("CoreZ");
-        data.coreHealth = tag.getInt("CoreHealth");
+        data.coreHealth = tag.contains("CoreHealth") ? tag.getInt("CoreHealth") : (data.corePlaced ? 100 : 0);
 
         ListTag walletList = tag.getList("Wallets", Tag.TAG_COMPOUND);
         for (int i = 0; i < walletList.size(); i++) {
@@ -126,7 +126,10 @@ public final class EndlessWorldData extends SavedData {
             long elapsed = Math.max(0L, level.getGameTime() - worldStartTick);
             int[] minutes = {25, 20, 15, 10, 8, 6, 4, 2, 1};
             for (int i = 0; i < minutes.length; i++) {
-                long threshold = Math.max(0L, (long) (ENConfig.BASE_PLACEMENT_MINUTES.get() - minutes[i]) * TICKS_PER_MINUTE);
+                if (minutes[i] >= ENConfig.BASE_PLACEMENT_MINUTES.get()) {
+                    continue;
+                }
+                long threshold = (long) (ENConfig.BASE_PLACEMENT_MINUTES.get() - minutes[i]) * TICKS_PER_MINUTE;
                 int bit = 1 << i;
                 if (elapsed >= threshold && (warningMask & bit) == 0) {
                     warningMask |= bit;
@@ -307,7 +310,7 @@ public final class EndlessWorldData extends SavedData {
         phase = Phase.PREPARATION.ordinal();
         phaseEndTick = level.getGameTime() + ENConfig.PREPARATION_MINUTES.get() * TICKS_PER_MINUTE;
         setDirty();
-        broadcast(level, "Invasion " + wave + " repelled. 15 minutes to prepare. Use /skip to begin early.");
+        broadcast(level, "Invasion " + wave + " repelled. " + ENConfig.PREPARATION_MINUTES.get() + " minutes to prepare. Use /skip to begin early.");
     }
 
     private void fail(ServerLevel level, String reason) {

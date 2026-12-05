@@ -51,7 +51,7 @@ public final class StrayEncounterDirector {
 
     private static boolean spawnHollow(ServerLevel level, EndlessWorldData data, ServerPlayer player) {
         double angle = level.random.nextDouble() * Math.PI * 2.0D;
-        int distance = 15 + level.random.nextInt(7);
+        int distance = 12 + level.random.nextInt(7);
         int x = net.minecraft.util.Mth.floor(player.getX() + Math.cos(angle) * distance);
         int z = net.minecraft.util.Mth.floor(player.getZ() + Math.sin(angle) * distance);
         BlockPos column = new BlockPos(x, level.getMinBuildHeight(), z);

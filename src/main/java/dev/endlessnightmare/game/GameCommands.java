@@ -65,6 +65,10 @@ public final class GameCommands {
                         case INVASION -> "Invasion";
                         case FAILED -> "World locked";
                     };
+                    if (!data.hasCore()) {
+                        context.getSource().sendSuccess(() -> Component.literal(state + " | Wave " + data.getWave() + " | Base Core not placed"), false);
+                        return Command.SINGLE_SUCCESS;
+                    }
                     if (data.getPhase() == EndlessWorldData.Phase.INVASION) {
                         context.getSource().sendSuccess(() -> Component.literal(
                                 state + " | Wave " + data.getWave() + " | " + data.getWaveEnemiesRemaining() + " enemies remaining | Core " + data.getCoreHealth() + "%"), false);
@@ -79,8 +83,9 @@ public final class GameCommands {
         event.getDispatcher().register(Commands.literal("shop")
                 .executes(context -> {
                     context.getSource().sendSuccess(() -> Component.literal(
-                            "Defense Shop: Machine Gun Turret - " + ENConfig.MACHINE_GUN_TURRET_PRICE.get()
-                                    + " coins. Buy with /shop buy turret"), false);
+                            "Machine Gun Turret: " + ENConfig.MACHINE_GUN_TURRET_PRICE.get()
+                                    + " coins (/shop buy turret). Core repair: " + ENConfig.CORE_REPAIR_PRICE.get()
+                                    + " coins per 10 health (/shop repair)."), false);
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(Commands.literal("repair")
@@ -111,6 +116,12 @@ public final class GameCommands {
                                 .executes(context -> {
                                     ServerPlayer player = context.getSource().getPlayerOrException();
                                     EndlessWorldData data = EndlessWorldData.get(player.serverLevel());
+                                    if (player.serverLevel() != player.serverLevel().getServer().overworld()
+                                            || !data.hasCore()
+                                            || player.blockPosition().distToCenterSqr(data.getCorePos().getCenter()) > 64.0D) {
+                                        context.getSource().sendFailure(Component.literal("Use the Defense Shop beside your Base Core."));
+                                        return 0;
+                                    }
                                     double price = ENConfig.MACHINE_GUN_TURRET_PRICE.get();
                                     if (data.getCoins(player.getUUID()) < price) {
                                         context.getSource().sendFailure(Component.literal("Not enough coins."));
