@@ -10,13 +10,14 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
+
 import java.util.Comparator;
 
 public final class ManualCannonItem extends Item {
@@ -43,7 +44,9 @@ public final class ManualCannonItem extends Item {
             Vec3 impact = blockHit.getLocation();
             AABB search = new AABB(start, impact).inflate(1.25D);
             Monster hit = level.getEntitiesOfClass(Monster.class, search,
-                            entity -> entity.isAlive() && entity.getType() != ModEntities.WATCHER.get()\n                                    && entity.getBoundingBox().clip(start, end).isPresent())
+                            entity -> entity.isAlive()
+                                    && entity.getType() != ModEntities.WATCHER.get()
+                                    && entity.getBoundingBox().clip(start, end).isPresent())
                     .stream()
                     .min(Comparator.comparingDouble(entity -> entity.getBoundingBox().clip(start, end)
                             .map(start::distanceToSqr).orElse(Double.MAX_VALUE)))
@@ -54,7 +57,8 @@ public final class ManualCannonItem extends Item {
                 impact = entityImpact;
             }
             AABB blast = AABB.ofSize(impact, BLAST_RADIUS * 2.0D, BLAST_RADIUS * 2.0D, BLAST_RADIUS * 2.0D);
-            for (Monster target : level.getEntitiesOfClass(Monster.class, blast, entity -> entity.isAlive()\n                    && entity.getType() != ModEntities.WATCHER.get())) {
+            for (Monster target : level.getEntitiesOfClass(Monster.class, blast, entity -> entity.isAlive()
+                    && entity.getType() != ModEntities.WATCHER.get())) {
                 double distance = target.position().distanceTo(impact);
                 if (distance > BLAST_RADIUS) {
                     continue;
