@@ -96,11 +96,19 @@ public final class WatcherEntity extends Monster implements SmartBrainOwner<Watc
         boolean watched = observer.getLookAngle().dot(towardWatcher) > 0.94D && observer.hasLineOfSight(this);
         if (watched) {
             observedTicks++;
+            getNavigation().stop();
             if (observedTicks >= 50) {
                 discard();
             }
         } else {
             observedTicks = Math.max(0, observedTicks - 2);
+            if (tickCount % 60 == 0 && distance > 64.0D) {
+                double angle = random.nextDouble() * Math.PI * 2.0D;
+                double radius = 18.0D + random.nextDouble() * 7.0D;
+                double x = observer.getX() + Math.cos(angle) * radius;
+                double z = observer.getZ() + Math.sin(angle) * radius;
+                getNavigation().moveTo(x, observer.getY(), z, 0.72D);
+            }
         }
     }
 
