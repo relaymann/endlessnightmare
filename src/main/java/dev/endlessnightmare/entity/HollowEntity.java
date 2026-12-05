@@ -63,13 +63,13 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(CompoundTag compound) {
         super.addAdditionalSaveData(compound);
         compound.putBoolean("EndlessRunnerVariant", getEntityData().get(RUNNER));
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(CompoundTag compound) {
         super.readAdditionalSaveData(compound);
         getEntityData().set(RUNNER, compound.getBoolean("EndlessRunnerVariant")
                 || getPersistentData().getBoolean("EndlessRunner"));

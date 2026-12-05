@@ -31,13 +31,13 @@ public final class SiegebreakerEntity extends HollowEntity {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(CompoundTag compound) {
         super.addAdditionalSaveData(compound);
         compound.putString("EndlessEncounterType", getEntityData().get(ENCOUNTER_TYPE));
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(CompoundTag compound) {
         super.readAdditionalSaveData(compound);
         String type = compound.getString("EndlessEncounterType");
         if (type.isEmpty()) type = getPersistentData().getString("EndlessBossType");
