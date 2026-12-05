@@ -6,17 +6,17 @@
         "identifier": "geometry.reinforced_wall",
         "texture_width": 16,
         "texture_height": 16,
-        "visible_bounds_width": 2.5,
+        "visible_bounds_width": 2.2,
         "visible_bounds_height": 2.2,
         "visible_bounds_offset": [
           0,
-          0.8,
+          1,
           0
         ]
       },
       "bones": [
         {
-          "name": "core",
+          "name": "armored_slab",
           "pivot": [
             0,
             0,
@@ -38,12 +38,44 @@
                 0,
                 0
               ]
+            },
+            {
+              "origin": [
+                -7,
+                1,
+                -9
+              ],
+              "size": [
+                14,
+                14,
+                1
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -7,
+                1,
+                8
+              ],
+              "size": [
+                14,
+                14,
+                1
+              ],
+              "uv": [
+                0,
+                0
+              ]
             }
           ]
         },
         {
-          "name": "front_plate",
-          "parent": "core",
+          "name": "front_reinforcement",
+          "parent": "armored_slab",
           "pivot": [
             0,
             8,
@@ -53,11 +85,27 @@
             {
               "origin": [
                 -6,
-                3,
-                -9
+                2,
+                -10
               ],
               "size": [
                 12,
+                12,
+                2
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -5,
+                3,
+                -11
+              ],
+              "size": [
+                10,
                 10,
                 1
               ],
@@ -69,19 +117,207 @@
           ]
         },
         {
-          "name": "left_bolt",
-          "parent": "core",
+          "name": "left_girder",
+          "parent": "armored_slab",
           "pivot": [
-            -6,
+            -7,
             8,
-            -9
+            -8
           ],
           "cubes": [
             {
               "origin": [
-                -7,
-                6,
+                -8,
+                0,
+                -9
+              ],
+              "size": [
+                2,
+                16,
+                2
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -8,
+                7,
                 -10
+              ],
+              "size": [
+                2,
+                2,
+                2
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "right_girder",
+          "parent": "armored_slab",
+          "pivot": [
+            7,
+            8,
+            -8
+          ],
+          "cubes": [
+            {
+              "origin": [
+                6,
+                0,
+                -9
+              ],
+              "size": [
+                2,
+                16,
+                2
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            },
+            {
+              "origin": [
+                6,
+                7,
+                -10
+              ],
+              "size": [
+                2,
+                2,
+                2
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "top_crossbar",
+          "parent": "armored_slab",
+          "pivot": [
+            0,
+            15,
+            -8
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -8,
+                14,
+                -10
+              ],
+              "size": [
+                16,
+                2,
+                2
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "bottom_crossbar",
+          "parent": "armored_slab",
+          "pivot": [
+            0,
+            1,
+            -8
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -8,
+                0,
+                -10
+              ],
+              "size": [
+                16,
+                2,
+                2
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "bolts",
+          "parent": "armored_slab",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -6,
+                2,
+                -11
+              ],
+              "size": [
+                2,
+                2,
+                1
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            },
+            {
+              "origin": [
+                4,
+                2,
+                -11
+              ],
+              "size": [
+                2,
+                2,
+                1
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -6,
+                12,
+                -11
+              ],
+              "size": [
+                2,
+                2,
+                1
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            },
+            {
+              "origin": [
+                4,
+                12,
+                -11
               ],
               "size": [
                 2,
@@ -96,24 +332,40 @@
           ]
         },
         {
-          "name": "right_bolt",
-          "parent": "core",
+          "name": "side_lugs",
+          "parent": "armored_slab",
           "pivot": [
-            6,
-            8,
-            -9
+            0,
+            0,
+            0
           ],
           "cubes": [
             {
               "origin": [
+                -9,
                 5,
-                6,
-                -10
+                -3
               ],
               "size": [
                 2,
+                6,
+                6
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            },
+            {
+              "origin": [
+                7,
+                5,
+                -3
+              ],
+              "size": [
                 2,
-                1
+                6,
+                6
               ],
               "uv": [
                 0,
