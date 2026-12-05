@@ -46,7 +46,7 @@ public final class EndlessWorldData extends SavedData {
     private int coreZ;
     private int coreHealth = 100;
     private final Map<UUID, Double> coins = new HashMap<>();
-    private final Map<Long, Integer> turretUpgrades = new HashMap<>();
+    private final Map<String, Integer> turretUpgrades = new HashMap<>();
 
     private static final Factory<EndlessWorldData> FACTORY = new Factory<>(
             EndlessWorldData::new, EndlessWorldData::load, null);
@@ -65,7 +65,7 @@ public final class EndlessWorldData extends SavedData {
         data.waveEnemiesAlive = Math.max(0, tag.getInt("WaveEnemiesAlive"));
         data.bossSpawnPending = tag.getBoolean("BossSpawnPending");
         data.miniBossSpawnPending = tag.getBoolean("MiniBossSpawnPending");
-        data.phase = tag.getInt("Phase");
+        data.phase = Math.max(0, Math.min(Phase.values().length - 1, tag.getInt("Phase")));
         data.warningMask = tag.getInt("WarningMask");
         data.initialized = tag.getBoolean("Initialized");
         data.corePlaced = tag.getBoolean("CorePlaced");
@@ -74,18 +74,25 @@ public final class EndlessWorldData extends SavedData {
         data.coreY = tag.getInt("CoreY");
         data.coreZ = tag.getInt("CoreZ");
         data.coreHealth = Math.max(0, Math.min(100, tag.contains("CoreHealth") ? tag.getInt("CoreHealth") : (data.corePlaced ? 100 : 0)));
+        if (data.initialized && data.worldStartTick < 0L) data.worldStartTick = 0L;
+        if (data.failed || data.phase == Phase.FAILED.ordinal() || data.corePlaced && data.coreHealth == 0) {
+            data.failed = true;
+            data.phase = Phase.FAILED.ordinal();
+        }
 
         ListTag walletList = tag.getList("Wallets", Tag.TAG_COMPOUND);
         for (int i = 0; i < walletList.size(); i++) {
             CompoundTag wallet = walletList.getCompound(i);
             double balance = wallet.getDouble("Coins");
-            if (Double.isFinite(balance) && balance >= 0.0D) data.coins.put(wallet.getUUID("Player"), balance);
+            if (wallet.hasUUID("Player") && Double.isFinite(balance) && balance >= 0.0D) data.coins.put(wallet.getUUID("Player"), balance);
         }
         ListTag upgradeList = tag.getList("TurretUpgrades", Tag.TAG_COMPOUND);
         for (int i = 0; i < upgradeList.size(); i++) {
             CompoundTag upgrade = upgradeList.getCompound(i);
             int level = Math.max(0, Math.min(3, upgrade.getInt("Level")));
-            if (level > 0) data.turretUpgrades.put(upgrade.getLong("Position"), level);
+            String dimension = upgrade.contains("Dimension", Tag.TAG_STRING)
+                    ? upgrade.getString("Dimension") : "minecraft:overworld";
+            if (level > 0) data.turretUpgrades.put(dimension + "|" + upgrade.getLong("Position"), level);
         }
         return data;
     }
@@ -120,11 +127,17 @@ public final class EndlessWorldData extends SavedData {
         tag.put("Wallets", walletList);
 
         ListTag upgradeList = new ListTag();
-        turretUpgrades.forEach((position, level) -> {
-            CompoundTag upgrade = new CompoundTag();
-            upgrade.putLong("Position", position);
-            upgrade.putInt("Level", level);
-            upgradeList.add(upgrade);
+        turretUpgrades.forEach((key, level) -> {
+            int separator = key.lastIndexOf('|');
+            if (separator <= 0) return;
+            try {
+                CompoundTag upgrade = new CompoundTag();
+                upgrade.putString("Dimension", key.substring(0, separator));
+                upgrade.putLong("Position", Long.parseLong(key.substring(separator + 1)));
+                upgrade.putInt("Level", level);
+                upgradeList.add(upgrade);
+            } catch (NumberFormatException ignored) {
+            }
         });
         tag.put("TurretUpgrades", upgradeList);
         return tag;
@@ -197,23 +210,26 @@ public final class EndlessWorldData extends SavedData {
         return new BlockPos(coreX, coreY, coreZ);
     }
 
-    public int getTurretUpgrade(BlockPos pos) {
-        return turretUpgrades.getOrDefault(pos.asLong(), 0);
+    private static String turretKey(ServerLevel level, BlockPos pos) {
+        return level.dimension().location() + "|" + pos.asLong();
     }
 
-    public void setTurretUpgrade(BlockPos pos, int level) {
-        if (level <= 0) {
-            turretUpgrades.remove(pos.asLong());
+    public int getTurretUpgrade(ServerLevel level, BlockPos pos) {
+        return turretUpgrades.getOrDefault(turretKey(level, pos), 0);
+    }
+
+    public void setTurretUpgrade(ServerLevel level, BlockPos pos, int upgradeLevel) {
+        String key = turretKey(level, pos);
+        if (upgradeLevel <= 0) {
+            if (turretUpgrades.remove(key) != null) setDirty();
         } else {
-            turretUpgrades.put(pos.asLong(), Math.min(3, level));
+            int value = Math.min(3, upgradeLevel);
+            if (!Integer.valueOf(value).equals(turretUpgrades.put(key, value))) setDirty();
         }
-        setDirty();
     }
 
-    public void clearTurretUpgrade(BlockPos pos) {
-        if (turretUpgrades.remove(pos.asLong()) != null) {
-            setDirty();
-        }
+    public void clearTurretUpgrade(ServerLevel level, BlockPos pos) {
+        if (turretUpgrades.remove(turretKey(level, pos)) != null) setDirty();
     }
 
     public int getCoreHealth() {
@@ -315,6 +331,11 @@ public final class EndlessWorldData extends SavedData {
         }
     }
 
+    public boolean isCorePlacementExpired(long gameTime) {
+        return initialized && !corePlaced
+                && gameTime >= worldStartTick + (long) ENConfig.BASE_PLACEMENT_MINUTES.get() * TICKS_PER_MINUTE;
+    }
+
     public long getCoreDeadlineRemainingTicks(long gameTime) {
         if (!initialized || corePlaced) {
             return 0L;
@@ -340,7 +361,10 @@ public final class EndlessWorldData extends SavedData {
         if (amount <= 0.0D || !Double.isFinite(amount)) {
             return;
         }
-        coins.merge(player, amount, Double::sum);
+        double current = getCoins(player);
+        double updated = current + amount;
+        if (!Double.isFinite(updated)) return;
+        coins.put(player, updated);
         setDirty();
     }
 
@@ -348,7 +372,7 @@ public final class EndlessWorldData extends SavedData {
         if (amount <= 0.0D || !Double.isFinite(amount) || getCoins(player) + 1.0E-8D < amount) {
             return false;
         }
-        coins.put(player, getCoins(player) - amount);
+        coins.put(player, Math.max(0.0D, getCoins(player) - amount));
         setDirty();
         return true;
     }

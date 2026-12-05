@@ -16,24 +16,30 @@ import net.minecraft.world.phys.Vec3;
 public final class SpikeTrapBlock extends GeoDefenseBlock {
     public SpikeTrapBlock() {
         super(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK)
-                .strength(3.0F, 5.0F)
-                .noOcclusion());
+                .strength(3.0F, 5.0F).noOcclusion());
+    }
+
+    @Override
+    public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
+        trigger(level, pos, entity);
+        super.stepOn(level, pos, state, entity);
     }
 
     @Override
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+        trigger(level, pos, entity);
+    }
+
+    private void trigger(Level level, BlockPos pos, Entity entity) {
         if (level.isClientSide || !(entity instanceof Monster monster)
-                || !monster.isAlive() || monster.getType() == ModEntities.WATCHER.get()) {
-            return;
-        }
+                || !monster.isAlive() || monster.getType() == ModEntities.WATCHER.get()
+                || !(level instanceof ServerLevel serverLevel)) return;
+
         long lastHit = entity.getPersistentData().getLong("EndlessSpikeHit");
-        if (level.getGameTime() - lastHit < 20L) {
-            return;
-        }
-        if (!(level instanceof ServerLevel serverLevel) || !PowerNetwork.consume(serverLevel, pos, 1)) {
-            return;
-        }
+        if (level.getGameTime() - lastHit < 20L) return;
         entity.getPersistentData().putLong("EndlessSpikeHit", level.getGameTime());
+        if (!PowerNetwork.consume(serverLevel, pos, 1)) return;
+
         if (monster.hurt(level.damageSources().magic(), 2.0F)) {
             ServerPlayer defender = serverLevel.players().stream()
                     .filter(ServerPlayer::isAlive)

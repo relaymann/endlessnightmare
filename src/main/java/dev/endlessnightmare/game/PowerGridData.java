@@ -13,7 +13,7 @@ import java.util.Map;
 
 public final class PowerGridData extends SavedData {
     private static final String DATA_NAME = EndlessNightmare.MOD_ID + "_power";
-    private final Map<Long, Integer> charge = new HashMap<>();
+    private final Map<String, Integer> charge = new HashMap<>();
 
     private static final Factory<PowerGridData> FACTORY = new Factory<>(
             PowerGridData::new, PowerGridData::load, null);
@@ -27,7 +27,13 @@ public final class PowerGridData extends SavedData {
         ListTag entries = tag.getList("Generators", Tag.TAG_COMPOUND);
         for (int i = 0; i < entries.size(); i++) {
             CompoundTag entry = entries.getCompound(i);
-            data.charge.put(entry.getLong("Position"), Math.max(0, Math.min(3000, entry.getInt("Charge"))));
+            long position = entry.getLong("Position");
+            String dimension = entry.contains("Dimension", Tag.TAG_STRING)
+                    ? entry.getString("Dimension") : "minecraft:overworld";
+            int amount = Math.max(0, Math.min(3000, entry.getInt("Charge")));
+            if (amount > 0) {
+                data.charge.put(dimension + "|" + position, amount);
+            }
         }
         return data;
     }
@@ -35,43 +41,51 @@ public final class PowerGridData extends SavedData {
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag entries = new ListTag();
-        charge.forEach((position, amount) -> {
+        charge.forEach((key, amount) -> {
+            int separator = key.lastIndexOf('|');
+            if (separator <= 0) return;
             CompoundTag entry = new CompoundTag();
-            entry.putLong("Position", position);
-            entry.putInt("Charge", amount);
-            entries.add(entry);
+            entry.putString("Dimension", key.substring(0, separator));
+            try {
+                entry.putLong("Position", Long.parseLong(key.substring(separator + 1)));
+                entry.putInt("Charge", amount);
+                entries.add(entry);
+            } catch (NumberFormatException ignored) {
+            }
         });
         tag.put("Generators", entries);
         return tag;
     }
 
-    public int getCharge(long position) {
-        return charge.getOrDefault(position, 0);
+    private static String key(ServerLevel level, long position) {
+        return level.dimension().location() + "|" + position;
     }
 
-    public void setCharge(long position, int amount) {
+    public int getCharge(ServerLevel level, long position) {
+        return charge.getOrDefault(key(level, position), 0);
+    }
+
+    public void setCharge(ServerLevel level, long position, int amount) {
+        String key = key(level, position);
         int value = Math.max(0, Math.min(3000, amount));
         if (value == 0) {
-            charge.remove(position);
-        } else {
-            charge.put(position, value);
+            if (charge.remove(key) != null) setDirty();
+        } else if (!Integer.valueOf(value).equals(charge.put(key, value))) {
+            setDirty();
         }
-        setDirty();
     }
 
-    public boolean consume(long position, int amount) {
-        int current = getCharge(position);
-        if (amount <= 0 || current < amount) {
-            return false;
-        }
-        charge.put(position, current - amount);
+    public boolean consume(ServerLevel level, long position, int amount) {
+        if (amount <= 0) return false;
+        String key = key(level, position);
+        int current = charge.getOrDefault(key, 0);
+        if (current < amount) return false;
+        charge.put(key, current - amount);
         setDirty();
         return true;
     }
 
-    public void remove(long position) {
-        if (charge.remove(position) != null) {
-            setDirty();
-        }
+    public void remove(ServerLevel level, long position) {
+        if (charge.remove(key(level, position)) != null) setDirty();
     }
 }

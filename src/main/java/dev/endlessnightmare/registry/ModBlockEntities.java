@@ -21,7 +21,9 @@ public final class ModBlockEntities {
                     ModBlocks.SNIPER_TURRET.get(),
                     ModBlocks.CANNON_TURRET.get(),
                     ModBlocks.REINFORCED_WALL.get(),
-                    ModBlocks.SPIKE_TRAP.get()
+                    ModBlocks.SPIKE_TRAP.get(),
+                    ModBlocks.POWER_GENERATOR.get(),
+                    ModBlocks.ELECTRIC_FENCE.get()
             ).build(null));
 
     private ModBlockEntities() {

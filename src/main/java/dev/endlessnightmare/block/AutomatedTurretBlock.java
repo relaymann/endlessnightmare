@@ -39,15 +39,16 @@ public abstract class AutomatedTurretBlock extends GeoDefenseBlock {
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (!level.isClientSide && !state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel) {
-            EndlessWorldData.get(serverLevel).clearTurretUpgrade(pos);
+        if (!level.isClientSide && !state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel
+                && serverLevel == serverLevel.getServer().overworld()) {
+            EndlessWorldData.get(serverLevel).clearTurretUpgrade(serverLevel, pos);
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     @Override
     public void tick(BlockState state, ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource random) {
-        int upgrade = EndlessWorldData.get(level).getTurretUpgrade(pos);
+        int upgrade = EndlessWorldData.get(level).getTurretUpgrade(level, pos);
         double effectiveRange = range() + upgrade * 3.0D;
         float effectiveDamage = damage() + upgrade * 1.5F;
         int effectiveCooldown = Math.max(4, cooldown() - upgrade * 2);
@@ -57,6 +58,7 @@ public abstract class AutomatedTurretBlock extends GeoDefenseBlock {
                                 && BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType())
                                         .getNamespace().equals("endlessnightmare"))
                 .stream()
+                .filter(entity -> entity.distanceToSqr(Vec3.atCenterOf(pos)) <= effectiveRange * effectiveRange)
                 .filter(entity -> hasClearShot(level, pos, entity))
                 .min(java.util.Comparator.comparingDouble(entity -> entity.distanceToSqr(Vec3.atCenterOf(pos))))
                 .orElse(null);
@@ -77,7 +79,7 @@ public abstract class AutomatedTurretBlock extends GeoDefenseBlock {
 
     private boolean hasClearShot(ServerLevel level, BlockPos pos, Monster target) {
         return level.clip(new ClipContext(
-                Vec3.atCenterOf(pos),
+                new Vec3(pos.getX() + 0.5D, pos.getY() + 1.01D, pos.getZ() + 0.5D),
                 target.getEyePosition(),
                 ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE,

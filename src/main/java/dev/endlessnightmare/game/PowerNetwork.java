@@ -27,26 +27,19 @@ public final class PowerNetwork {
         for (Direction direction : Direction.values()) {
             BlockPos cable = defense.relative(direction);
             if (level.hasChunkAt(cable) && level.getBlockState(cable).is(ModBlocks.POWER_CABLE.get())
-                    && visited.add(cable.asLong())) {
-                queue.add(cable.immutable());
-            }
+                    && visited.add(cable.asLong())) queue.add(cable.immutable());
         }
 
         int examined = 0;
-        while (!queue.isEmpty() && examined++ < 128) {
+        while (!queue.isEmpty() && examined < 128) {
             BlockPos cable = queue.removeFirst();
+            examined++;
             for (Direction direction : Direction.values()) {
                 BlockPos next = cable.relative(direction);
-                if (!level.hasChunkAt(next)) {
-                    continue;
-                }
-                if (level.getBlockState(next).is(ModBlocks.POWER_GENERATOR.get())) {
-                    return next;
-                }
+                if (!level.hasChunkAt(next)) continue;
+                if (level.getBlockState(next).is(ModBlocks.POWER_GENERATOR.get())) return next.immutable();
                 if (level.getBlockState(next).is(ModBlocks.POWER_CABLE.get())
-                        && visited.add(next.asLong())) {
-                    queue.addLast(next.immutable());
-                }
+                        && visited.add(next.asLong())) queue.addLast(next.immutable());
             }
         }
         return null;
@@ -54,11 +47,11 @@ public final class PowerNetwork {
 
     public static boolean consume(ServerLevel level, BlockPos defense, int amount) {
         BlockPos generator = findGenerator(level, defense);
-        return generator != null && PowerGridData.get(level).consume(generator.asLong(), amount);
+        return generator != null && PowerGridData.get(level).consume(level, generator.asLong(), amount);
     }
 
     public static int charge(ServerLevel level, BlockPos defense) {
         BlockPos generator = findGenerator(level, defense);
-        return generator == null ? 0 : PowerGridData.get(level).getCharge(generator.asLong());
+        return generator == null ? 0 : PowerGridData.get(level).getCharge(level, generator.asLong());
     }
 }

@@ -71,7 +71,7 @@ public final class WaveSpawnDirector {
             BlockPos column = new BlockPos(x, level.getMinBuildHeight(), z);
             if (!level.hasChunkAt(column)) continue;
             BlockPos pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
-            if (!validSpawnSurface(level, pos)) continue;
+            if (!validSpawnSurface(level, pos) || tooCloseToPlayer(level, pos, 8.0D)) continue;
 
             SiegebreakerEntity boss = ModEntities.SIEGEBREAKER.get().create(level);
             if (boss == null) return false;
@@ -236,7 +236,7 @@ public final class WaveSpawnDirector {
                 && level.getBlockState(pos).isAir()
                 && level.getBlockState(pos.above()).isAir()
                 && level.getBlockState(pos.below()).isSolid()
-                && !level.getFluidState(pos).isSource();
+                && level.getFluidState(pos).isEmpty();
     }
 
     private static boolean tooCloseToPlayer(ServerLevel level, BlockPos pos, double minimumDistance) {

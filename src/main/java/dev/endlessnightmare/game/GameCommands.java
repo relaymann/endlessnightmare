@@ -199,6 +199,11 @@ public final class GameCommands {
             return 0;
         }
         double price = ENConfig.TURRET_UPGRADE_PRICE.get() * (currentLevel + 1);
+        if (!level.hasChunkAt(data.getCorePos())
+                || !level.getBlockState(data.getCorePos()).is(ModBlocks.BASE_CORE.get())) {
+            context.getSource().sendFailure(Component.literal("The Base Core is no longer present."));
+            return 0;
+        }
         if (!data.spendCoins(player.getUUID(), price)) {
             context.getSource().sendFailure(Component.literal("Not enough coins."));
             return 0;
@@ -216,6 +221,11 @@ public final class GameCommands {
         if (level != level.getServer().overworld() || !data.hasCore()
                 || player.blockPosition().distToCenterSqr(data.getCorePos().getCenter()) > 64.0D) {
             context.getSource().sendFailure(Component.literal("Stand near the Base Core to repair it."));
+            return 0;
+        }
+        if (!level.hasChunkAt(data.getCorePos())
+                || !level.getBlockState(data.getCorePos()).is(ModBlocks.BASE_CORE.get())) {
+            context.getSource().sendFailure(Component.literal("The Base Core is no longer present."));
             return 0;
         }
         if (data.getCoreHealth() >= 100) {
@@ -239,6 +249,11 @@ public final class GameCommands {
         if (level != level.getServer().overworld() || !data.hasCore()
                 || player.blockPosition().distToCenterSqr(data.getCorePos().getCenter()) > 64.0D) {
             context.getSource().sendFailure(Component.literal("Use the Defense Shop beside your Base Core."));
+            return 0;
+        }
+        if (!level.hasChunkAt(data.getCorePos())
+                || !level.getBlockState(data.getCorePos()).is(ModBlocks.BASE_CORE.get())) {
+            context.getSource().sendFailure(Component.literal("The Base Core is no longer present."));
             return 0;
         }
         if (!data.spendCoins(player.getUUID(), price)) {

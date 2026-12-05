@@ -28,7 +28,7 @@ public final class BaseCoreItem extends Item {
         }
 
         EndlessWorldData data = EndlessWorldData.get(serverLevel);
-        if (data.hasCore() || data.isFailed()) {
+        if (data.hasCore() || data.isFailed() || data.isCorePlacementExpired(serverLevel.getGameTime())) {
             if (context.getPlayer() != null) {
                 context.getPlayer().displayClientMessage(Component.literal("A Base Core cannot be placed in this world."), true);
             }
@@ -37,7 +37,7 @@ public final class BaseCoreItem extends Item {
 
         BlockPos target = context.getClickedPos().relative(context.getClickedFace());
         BlockState support = level.getBlockState(context.getClickedPos());
-        if (!level.getBlockState(target).canBeReplaced()
+        if (!level.getBlockState(target).canBeReplaced() || !level.getFluidState(target).isEmpty()
                 || !support.isFaceSturdy(level, context.getClickedPos(), context.getClickedFace())
                 || !level.getEntities(null, new AABB(target)).isEmpty()) {
             return InteractionResult.FAIL;
@@ -51,7 +51,7 @@ public final class BaseCoreItem extends Item {
         for (net.minecraft.core.Direction direction : net.minecraft.core.Direction.Plane.HORIZONTAL) {
             BlockPos shopPos = target.relative(direction);
             BlockPos shopFloor = shopPos.below();
-            if (level.getBlockState(shopPos).canBeReplaced()
+            if (level.getBlockState(shopPos).canBeReplaced() && level.getFluidState(shopPos).isEmpty()
                     && level.getBlockState(shopFloor).isFaceSturdy(level, shopFloor, net.minecraft.core.Direction.UP)) {
                 level.setBlock(shopPos, dev.endlessnightmare.registry.ModBlocks.SHOP_TERMINAL.get().defaultBlockState(), 3);
                 break;

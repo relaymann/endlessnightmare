@@ -5,6 +5,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import dev.endlessnightmare.game.EndlessWorldData;
 import dev.endlessnightmare.game.EnemyTactics;
+import dev.endlessnightmare.registry.ModBlocks;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
@@ -114,7 +115,8 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
         if (tickCount % 120 == 0) {
             for (BlockPos pos : BlockPos.betweenClosed(blockPosition().offset(-2, -1, -2), blockPosition().offset(2, 2, 2))) {
                 var state = level.getBlockState(pos);
-                if (pos.getY() >= blockPosition().getY() - 1 && state.isSolidRender(level, pos)
+                if (pos.getY() >= blockPosition().getY() && state.is(ModBlocks.REINFORCED_WALL.get())
+                        && state.isSolidRender(level, pos)
                         && state.getDestroySpeed(level, pos) >= 0.0F && state.getDestroySpeed(level, pos) <= 30.0F) {
                     level.playSound(null, pos, SoundEvents.STONE_HIT, SoundSource.BLOCKS, 0.55F, 0.55F);
                     level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), pos.getX() + 0.5D,

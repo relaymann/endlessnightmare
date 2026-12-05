@@ -61,19 +61,21 @@ public final class SiegebreakerEntity extends HollowEntity {
         long interval = boss ? ("RAVAGER".equals(type) ? 125L : 100L)
                 : ("HUNTER".equals(type) ? 105L : 135L);
         if (time % interval != 0L) return;
-        Player target = level.getNearestPlayer(this, 20.0D);
-        if (target != null && target.isAlive() && !target.isCreative() && !target.isSpectator()) {
+        Player target = level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(20.0D),
+                        player -> player.isAlive() && !player.isCreative() && !player.isSpectator())
+                .stream().min(java.util.Comparator.comparingDouble(player -> distanceToSqr(player))).orElse(null);
+        if (target != null) {
             Vec3 direction = target.position().subtract(position()).normalize();
             push(direction.x * (boss ? 1.7D : 1.3D), 0.25D, direction.z * (boss ? 1.7D : 1.3D));
             getNavigation().moveTo(target, boss ? 1.65D : 1.4D);
+            slam(level, boss ? 5.0D : 3.8D, boss ? 6.0F : 4.0F, boss ? 1.4D : 0.9D);
+            getPersistentData().putLong("EndlessExposedUntil", time + (boss ? 55L : 40L));
         }
-        slam(level, boss ? 5.0D : 3.8D, boss ? 6.0F : 4.0F, boss ? 1.4D : 0.9D);
-        getPersistentData().putLong("EndlessExposedUntil", time + (boss ? 55L : 40L));
     }
 
     private void slam(ServerLevel level, double radius, float damage, double knockback) {
-        level.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.25D, getZ(),
-                28, radius * 0.35D, 0.15D, radius * 0.35D, 0.04D);
+        level.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.25D, getZ(), 28,
+                radius * 0.35D, 0.15D, radius * 0.35D, 0.04D);
         level.playSound(null, blockPosition(), SoundEvents.GENERIC_EXPLODE.value(),
                 SoundSource.HOSTILE, 0.9F, 0.6F);
         for (Player player : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(radius))) {

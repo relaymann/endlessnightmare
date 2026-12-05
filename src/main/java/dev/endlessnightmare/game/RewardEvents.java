@@ -26,12 +26,13 @@ public final class RewardEvents {
         if (!(entity.level() instanceof ServerLevel)
                 || !BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getNamespace().equals(EndlessNightmare.MOD_ID)
                 || !(event.getSource().getEntity() instanceof ServerPlayer player)
-                || event.getAmount() <= 0.0F) {
-            return;
-        }
+                || event.getAmount() <= 0.0F || !Float.isFinite(event.getAmount())) return;
+
+        double creditedDamage = Math.min(event.getAmount(), Math.max(0.0F, entity.getHealth()));
+        if (creditedDamage <= 0.0D) return;
         CompoundTag contributions = entity.getPersistentData().getCompound(CONTRIBUTIONS);
         String key = player.getUUID().toString();
-        double total = contributions.getDouble(key) + event.getAmount();
+        double total = contributions.getDouble(key) + creditedDamage;
         if (Double.isFinite(total)) {
             contributions.putDouble(key, total);
             entity.getPersistentData().put(CONTRIBUTIONS, contributions);
