@@ -140,14 +140,14 @@ public final class EndlessWorldData extends SavedData {
         }
     }
 
-    public void setCore(BlockPos pos) {
+    public void setCore(ServerLevel level, BlockPos pos) {
         corePlaced = true;
         coreX = pos.getX();
         coreY = pos.getY();
         coreZ = pos.getZ();
         wave = 0;
         phase = Phase.PREPARATION.ordinal();
-        phaseEndTick = 0L;
+        phaseEndTick = level.getGameTime() + ENConfig.PREPARATION_MINUTES.get() * TICKS_PER_MINUTE;
         setDirty();
     }
 
