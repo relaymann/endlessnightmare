@@ -1,6 +1,7 @@
 package dev.endlessnightmare.entity;
 
 import dev.endlessnightmare.game.EndlessWorldData;
+import dev.endlessnightmare.game.EnemyTactics;
 import dev.endlessnightmare.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -34,18 +35,30 @@ public final class SiegebreakerEntity extends HollowEntity {
                 }
             }
         }
-        if (!(level() instanceof ServerLevel serverLevel) || getTarget() != null || tickCount % 40 != 0) {
+        if (!(level() instanceof ServerLevel serverLevel) || getTarget() != null || tickCount % 20 != 0) {
             return;
         }
 
-        BlockPos front = blockPosition().relative(getDirection());
-        BlockState state = serverLevel.getBlockState(front);
-        if (state.is(ModBlocks.BASE_CORE.get())) {
-            EndlessWorldData.get(serverLevel).damageCore(serverLevel, getPersistentData().getBoolean("EndlessBoss") ? 12 : 5);
+        EndlessWorldData data = EndlessWorldData.get(serverLevel);
+        if (!data.hasCore() || !serverLevel.hasChunkAt(data.getCorePos())) {
             return;
         }
-        if (!state.isAir() && state.getDestroySpeed(serverLevel, front) >= 0.0F && !state.hasBlockEntity()) {
-            serverLevel.destroyBlock(front, true, this);
+        BlockPos core = data.getCorePos();
+        if (distanceToSqr(core.getCenter()) <= 9.0D) {
+            if (tickCount % 40 == 0) {
+                data.damageCore(serverLevel, getPersistentData().getBoolean("EndlessBoss") ? 12 : 5);
+            }
+            return;
+        }
+
+        BlockPos weakPoint = EnemyTactics.findWeakPoint(serverLevel, core);
+        if (weakPoint == null) {
+            return;
+        }
+        if (distanceToSqr(weakPoint.getCenter()) <= 4.0D) {
+            serverLevel.destroyBlock(weakPoint, true, this);
+        } else {
+            getNavigation().moveTo(weakPoint.getX() + 0.5D, weakPoint.getY(), weakPoint.getZ() + 0.5D, 0.85D);
         }
     }
 }
