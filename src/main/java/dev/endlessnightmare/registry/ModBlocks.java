@@ -2,6 +2,8 @@ package dev.endlessnightmare.registry;
 
 import dev.endlessnightmare.EndlessNightmare;
 import dev.endlessnightmare.block.MachineGunTurretBlock;
+import dev.endlessnightmare.block.SniperTurretBlock;
+import dev.endlessnightmare.block.CannonTurretBlock;
 import dev.endlessnightmare.block.ShopTerminalBlock;
 import dev.endlessnightmare.block.ReinforcedWallBlock;
 import dev.endlessnightmare.block.SpikeTrapBlock;
@@ -21,6 +23,8 @@ public final class ModBlocks {
                     .strength(8.0F, 12.0F).sound(SoundType.NETHERITE_BLOCK).lightLevel(state -> 5)));
     public static final Supplier<Block> SHOP_TERMINAL = BLOCKS.register("shop_terminal", ShopTerminalBlock::new);
     public static final Supplier<Block> MACHINE_GUN_TURRET = BLOCKS.register("machine_gun_turret", MachineGunTurretBlock::new);
+    public static final Supplier<Block> SNIPER_TURRET = BLOCKS.register("sniper_turret", SniperTurretBlock::new);
+    public static final Supplier<Block> CANNON_TURRET = BLOCKS.register("cannon_turret", CannonTurretBlock::new);
     public static final Supplier<Block> REINFORCED_WALL = BLOCKS.register("reinforced_wall", ReinforcedWallBlock::new);
     public static final Supplier<Block> SPIKE_TRAP = BLOCKS.register("spike_trap", SpikeTrapBlock::new);
 

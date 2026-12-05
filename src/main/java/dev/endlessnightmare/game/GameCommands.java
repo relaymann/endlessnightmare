@@ -90,6 +90,8 @@ public final class GameCommands {
                             "Turret " + ENConfig.MACHINE_GUN_TURRET_PRICE.get()
                                     + " | Reinforced Wall " + ENConfig.REINFORCED_WALL_PRICE.get()
                                     + " | Spike Trap " + ENConfig.SPIKE_TRAP_PRICE.get()
+                                    + " | Sniper Turret " + ENConfig.SNIPER_TURRET_PRICE.get()
+                                    + " | Cannon Turret " + ENConfig.CANNON_TURRET_PRICE.get()
                                     + " | Repair " + ENConfig.CORE_REPAIR_PRICE.get() + " per 10 health"), false);
                     return Command.SINGLE_SUCCESS;
                 })
@@ -104,7 +106,13 @@ public final class GameCommands {
                                         ENConfig.REINFORCED_WALL_PRICE.get(), "Reinforced Wall")))
                         .then(Commands.literal("spikes")
                                 .executes(context -> purchase(context, ModItems.SPIKE_TRAP.get(),
-                                        ENConfig.SPIKE_TRAP_PRICE.get(), "Spike Trap")))));
+                                        ENConfig.SPIKE_TRAP_PRICE.get(), "Spike Trap")))
+                        .then(Commands.literal("sniper")
+                                .executes(context -> purchase(context, ModItems.SNIPER_TURRET.get(),
+                                        ENConfig.SNIPER_TURRET_PRICE.get(), "Sniper Turret")))
+                        .then(Commands.literal("cannon")
+                                .executes(context -> purchase(context, ModItems.CANNON_TURRET.get(),
+                                        ENConfig.CANNON_TURRET_PRICE.get(), "Cannon Turret")))));
 
         event.getDispatcher().register(Commands.literal("coins")
                 .executes(context -> {

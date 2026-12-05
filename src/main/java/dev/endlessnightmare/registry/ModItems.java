@@ -17,6 +17,10 @@ public final class ModItems {
             new BlockItem(ModBlocks.SHOP_TERMINAL.get(), new Item.Properties()));
     public static final Supplier<Item> MACHINE_GUN_TURRET = ITEMS.register("machine_gun_turret", () ->
             new BlockItem(ModBlocks.MACHINE_GUN_TURRET.get(), new Item.Properties()));
+    public static final Supplier<Item> SNIPER_TURRET = ITEMS.register("sniper_turret", () ->
+            new BlockItem(ModBlocks.SNIPER_TURRET.get(), new Item.Properties()));
+    public static final Supplier<Item> CANNON_TURRET = ITEMS.register("cannon_turret", () ->
+            new BlockItem(ModBlocks.CANNON_TURRET.get(), new Item.Properties()));
     public static final Supplier<Item> REINFORCED_WALL = ITEMS.register("reinforced_wall", () ->
             new BlockItem(ModBlocks.REINFORCED_WALL.get(), new Item.Properties()));
     public static final Supplier<Item> SPIKE_TRAP = ITEMS.register("spike_trap", () ->

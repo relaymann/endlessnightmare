@@ -5,11 +5,15 @@
   "block.endlessnightmare.base_core": "Base Core",
   "block.endlessnightmare.shop_terminal": "Defense Shop",
   "block.endlessnightmare.machine_gun_turret": "Machine Gun Turret",
+  "block.endlessnightmare.sniper_turret": "Sniper Turret",
+  "block.endlessnightmare.cannon_turret": "Cannon Turret",
   "block.endlessnightmare.reinforced_wall": "Reinforced Wall",
   "block.endlessnightmare.spike_trap": "Spike Trap",
   "item.endlessnightmare.base_core": "Base Core",
   "item.endlessnightmare.shop_terminal": "Defense Shop",
   "item.endlessnightmare.machine_gun_turret": "Machine Gun Turret",
+  "item.endlessnightmare.sniper_turret": "Sniper Turret",
+  "item.endlessnightmare.cannon_turret": "Cannon Turret",
   "item.endlessnightmare.reinforced_wall": "Reinforced Wall",
   "item.endlessnightmare.spike_trap": "Spike Trap"
 }
