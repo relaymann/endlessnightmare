@@ -1,11 +1,11 @@
 package dev.endlessnightmare.block;
 
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
 public final class CannonTurretBlock extends AutomatedTurretBlock {
     public CannonTurretBlock() {
-        super(BlockBehaviour.Properties.ofFullCopy(Blocks.BLAST_FURNACE).strength(5.0F, 8.0F));
+        super(BlockBehaviour.Properties.of().strength(5.0F, 8.0F).sound(SoundType.METAL));
     }
 
     @Override
