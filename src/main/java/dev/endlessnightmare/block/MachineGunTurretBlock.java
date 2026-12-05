@@ -11,6 +11,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluid;
 
@@ -48,7 +49,7 @@ public final class MachineGunTurretBlock extends Block {
                 target.getEyePosition(),
                 ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE,
-                null
+                CollisionContext.empty()
         )).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
     }
 }

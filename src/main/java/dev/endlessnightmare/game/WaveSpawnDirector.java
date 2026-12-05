@@ -4,7 +4,7 @@ import dev.endlessnightmare.entity.HollowEntity;
 import dev.endlessnightmare.entity.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.Heightmap;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 public final class WaveSpawnDirector {
     private WaveSpawnDirector() {
