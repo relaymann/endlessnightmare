@@ -5,6 +5,8 @@ import com.mojang.brigadier.context.CommandContext;
 import dev.endlessnightmare.EndlessNightmare;
 import dev.endlessnightmare.config.ENConfig;
 import dev.endlessnightmare.registry.ModItems;
+import dev.endlessnightmare.registry.ModBlocks;
+import net.minecraft.core.BlockPos;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -99,11 +101,14 @@ public final class GameCommands {
                                     + " | Spike Trap " + ENConfig.SPIKE_TRAP_PRICE.get()
                                     + " | Sniper Turret " + ENConfig.SNIPER_TURRET_PRICE.get()
                                     + " | Cannon Turret " + ENConfig.CANNON_TURRET_PRICE.get()
-                                    + " | Repair " + ENConfig.CORE_REPAIR_PRICE.get() + " per 10 health"), false);
+                                    + " | Repair " + ENConfig.CORE_REPAIR_PRICE.get() + " per 10 health"
+                                    + " | Turret upgrade " + ENConfig.TURRET_UPGRADE_PRICE.get() + " per level"), false);
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(Commands.literal("repair")
                         .executes(context -> repairCore(context)))
+                .then(Commands.literal("upgrade")
+                        .executes(context -> upgradeTurret(context)))
                 .then(Commands.literal("buy")
                         .then(Commands.literal("turret")
                                 .executes(context -> purchase(context, ModItems.MACHINE_GUN_TURRET.get(),
@@ -128,6 +133,53 @@ public final class GameCommands {
                     context.getSource().sendSuccess(() -> Component.literal(String.format("Coins: %.2f", balance)), false);
                     return Command.SINGLE_SUCCESS;
                 }));
+    }
+
+    private static int upgradeTurret(CommandContext<CommandSourceStack> context) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = context.getSource().getPlayerOrException();
+        ServerLevel level = player.serverLevel();
+        EndlessWorldData data = EndlessWorldData.get(level);
+        if (level != level.getServer().overworld() || !data.hasCore()
+                || player.blockPosition().distToCenterSqr(data.getCorePos().getCenter()) > 64.0D) {
+            context.getSource().sendFailure(Component.literal("Use the Defense Shop beside your Base Core."));
+            return 0;
+        }
+
+        BlockPos nearest = null;
+        double nearestDistance = 64.0D;
+        BlockPos playerPos = player.blockPosition();
+        for (BlockPos pos : BlockPos.betweenClosed(playerPos.offset(-4, -4, -4), playerPos.offset(4, 4, 4))) {
+            var state = level.getBlockState(pos);
+            if (!state.is(ModBlocks.MACHINE_GUN_TURRET.get())
+                    && !state.is(ModBlocks.SNIPER_TURRET.get())
+                    && !state.is(ModBlocks.CANNON_TURRET.get())) {
+                continue;
+            }
+            double distance = player.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
+            if (distance < nearestDistance) {
+                nearestDistance = distance;
+                nearest = pos.immutable();
+            }
+        }
+        if (nearest == null) {
+            context.getSource().sendFailure(Component.literal("No turret found nearby."));
+            return 0;
+        }
+
+        int currentLevel = data.getTurretUpgrade(nearest);
+        if (currentLevel >= 3) {
+            context.getSource().sendFailure(Component.literal("This turret is fully upgraded."));
+            return 0;
+        }
+        double price = ENConfig.TURRET_UPGRADE_PRICE.get() * (currentLevel + 1);
+        if (!data.spendCoins(player.getUUID(), price)) {
+            context.getSource().sendFailure(Component.literal("Not enough coins."));
+            return 0;
+        }
+        data.setTurretUpgrade(nearest, currentLevel + 1);
+        int nextLevel = currentLevel + 1;
+        context.getSource().sendSuccess(() -> Component.literal("Turret upgraded to level " + nextLevel + "."), false);
+        return Command.SINGLE_SUCCESS;
     }
 
     private static int repairCore(CommandContext<CommandSourceStack> context) throws com.mojang.brigadier.exceptions.CommandSyntaxException {

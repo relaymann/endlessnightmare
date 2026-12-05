@@ -1,6 +1,7 @@
 package dev.endlessnightmare.block;
 
 import dev.endlessnightmare.entity.ModEntities;
+import dev.endlessnightmare.game.EndlessWorldData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.monster.Monster;
@@ -29,13 +30,25 @@ public abstract class AutomatedTurretBlock extends Block {
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         super.onPlace(state, level, pos, oldState, movedByPiston);
         if (!level.isClientSide && !state.is(oldState.getBlock())) {
-            level.scheduleTick(pos, this, cooldown());
+            level.scheduleTick(pos, this, effectiveCooldown);
         }
     }
 
     @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!level.isClientSide && !state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel) {
+            EndlessWorldData.get(serverLevel).clearTurretUpgrade(pos);
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
+    }
+
+    @Override
     public void tick(BlockState state, ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource random) {
-        Monster target = level.getEntitiesOfClass(Monster.class, new AABB(pos).inflate(range()),
+        int upgrade = EndlessWorldData.get(level).getTurretUpgrade(pos);
+        double effectiveRange = range() + upgrade * 3.0D;
+        float effectiveDamage = damage() + upgrade * 1.5F;
+        int effectiveCooldown = Math.max(4, cooldown() - upgrade * 2);
+        Monster target = level.getEntitiesOfClass(Monster.class, new AABB(pos).inflate(effectiveRange),
                         entity -> entity.isAlive() && entity.getType() != ModEntities.WATCHER.get())
                 .stream()
                 .filter(entity -> hasClearShot(level, pos, entity))
@@ -43,7 +56,7 @@ public abstract class AutomatedTurretBlock extends Block {
                 .orElse(null);
 
         if (target != null) {
-            target.hurt(level.damageSources().magic(), damage());
+            target.hurt(level.damageSources().magic(), effectiveDamage);
         }
         level.scheduleTick(pos, this, cooldown());
     }

@@ -44,6 +44,7 @@ public final class EndlessWorldData extends SavedData {
     private int coreZ;
     private int coreHealth = 100;
     private final Map<UUID, Double> coins = new HashMap<>();
+    private final Map<Long, Integer> turretUpgrades = new HashMap<>();
 
     private static final Factory<EndlessWorldData> FACTORY = new Factory<>(
             EndlessWorldData::new, EndlessWorldData::load, null);
@@ -75,6 +76,11 @@ public final class EndlessWorldData extends SavedData {
             CompoundTag wallet = walletList.getCompound(i);
             data.coins.put(wallet.getUUID("Player"), wallet.getDouble("Coins"));
         }
+        ListTag upgradeList = tag.getList("TurretUpgrades", Tag.TAG_COMPOUND);
+        for (int i = 0; i < upgradeList.size(); i++) {
+            CompoundTag upgrade = upgradeList.getCompound(i);
+            data.turretUpgrades.put(upgrade.getLong("Position"), upgrade.getInt("Level"));
+        }
         return data;
     }
 
@@ -104,6 +110,15 @@ public final class EndlessWorldData extends SavedData {
             walletList.add(wallet);
         });
         tag.put("Wallets", walletList);
+
+        ListTag upgradeList = new ListTag();
+        turretUpgrades.forEach((position, level) -> {
+            CompoundTag upgrade = new CompoundTag();
+            upgrade.putLong("Position", position);
+            upgrade.putInt("Level", level);
+            upgradeList.add(upgrade);
+        });
+        tag.put("TurretUpgrades", upgradeList);
         return tag;
     }
 
@@ -172,6 +187,25 @@ public final class EndlessWorldData extends SavedData {
 
     public BlockPos getCorePos() {
         return new BlockPos(coreX, coreY, coreZ);
+    }
+
+    public int getTurretUpgrade(BlockPos pos) {
+        return turretUpgrades.getOrDefault(pos.asLong(), 0);
+    }
+
+    public void setTurretUpgrade(BlockPos pos, int level) {
+        if (level <= 0) {
+            turretUpgrades.remove(pos.asLong());
+        } else {
+            turretUpgrades.put(pos.asLong(), Math.min(3, level));
+        }
+        setDirty();
+    }
+
+    public void clearTurretUpgrade(BlockPos pos) {
+        if (turretUpgrades.remove(pos.asLong()) != null) {
+            setDirty();
+        }
     }
 
     public int getCoreHealth() {
