@@ -1,0 +1,70 @@
+package dev.endlessnightmare.item;
+
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.server.level.ServerLevel;
+
+public final class ManualCannonItem extends Item {
+    private static final double RANGE = 36.0D;
+    private static final double BLAST_RADIUS = 4.0D;
+    private static final float DAMAGE = 18.0F;
+    private static final int COOLDOWN = 60;
+
+    public ManualCannonItem(Properties properties) {
+        super(properties);
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (player.getCooldowns().isOnCooldown(this)) {
+            return InteractionResultHolder.fail(stack);
+        }
+        if (!level.isClientSide && level instanceof ServerLevel serverLevel) {
+            Vec3 start = player.getEyePosition();
+            Vec3 end = start.add(player.getLookAngle().scale(RANGE));
+            BlockHitResult blockHit = level.clip(new ClipContext(start, end,
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+            Vec3 impact = blockHit.getLocation();
+            AABB search = new AABB(start, impact).inflate(1.25D);
+            Monster hit = level.getEntitiesOfClass(Monster.class, search,
+                            entity -> entity.isAlive() && entity.getBoundingBox().clip(start, impact).isPresent())
+                    .stream()
+                    .min((a, b) -> Double.compare(a.distanceToSqr(start), b.distanceToSqr(start)))
+                    .orElse(null);
+            if (hit != null && (blockHit.getType() == BlockHitResult.Type.MISS
+                    || hit.distanceToSqr(player) < blockHit.getLocation().distanceToSqr(start))) {
+                impact = hit.position();
+            }
+            AABB blast = AABB.ofSize(impact, BLAST_RADIUS * 2.0D, BLAST_RADIUS * 2.0D, BLAST_RADIUS * 2.0D);
+            for (Monster target : level.getEntitiesOfClass(Monster.class, blast, Monster::isAlive)) {
+                double distance = target.position().distanceTo(impact);
+                if (distance > BLAST_RADIUS) {
+                    continue;
+                }
+                float scaledDamage = DAMAGE * (float) (1.0D - 0.45D * distance / BLAST_RADIUS);
+                target.hurt(level.damageSources().playerAttack(player), scaledDamage);
+                Vec3 knockback = target.position().subtract(impact).normalize().scale(1.1D);
+                target.push(knockback.x, 0.45D, knockback.z);
+            }
+            serverLevel.sendParticles(ParticleTypes.EXPLOSION, impact.x, impact.y, impact.z, 1, 0, 0, 0, 0);
+            serverLevel.sendParticles(ParticleTypes.SMOKE, impact.x, impact.y, impact.z, 18, 0.7D, 0.7D, 0.7D, 0.04D);
+            level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.2F, 0.85F);
+            player.getCooldowns().addCooldown(this, COOLDOWN);
+        }
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+}
