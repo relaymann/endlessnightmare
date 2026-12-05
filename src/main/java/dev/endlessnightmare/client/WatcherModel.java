@@ -13,7 +13,7 @@ public final class WatcherModel extends GeoModel<WatcherEntity> {
 
     @Override
     public ResourceLocation getTextureResource(WatcherEntity animatable) {
-        return ResourceLocation.fromNamespaceAndPath("minecraft", "textures/entity/zombie/zombie.png");
+        return ResourceLocation.fromNamespaceAndPath(EndlessNightmare.MOD_ID, "textures/entity/watcher.png");
     }
 
     @Override
