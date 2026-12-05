@@ -30,7 +30,7 @@ public final class MachineGunTurretBlock extends Block {
     @Override
     public void tick(BlockState state, ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource random) {
         Monster target = level.getEntitiesOfClass(Monster.class, new AABB(pos).inflate(14.0D),
-                        entity -> entity.isAlive() && entity.hasLineOfSight(null))
+                        Monster::isAlive)
                 .stream()
                 .filter(entity -> hasClearShot(level, pos, entity))
                 .min(java.util.Comparator.comparingDouble(entity -> entity.distanceToSqr(Vec3.atCenterOf(pos))))
@@ -49,6 +49,6 @@ public final class MachineGunTurretBlock extends Block {
                 ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE,
                 null
-        )).getType() == BlockHitResult.Type.MISS;
+        )).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
     }
 }
