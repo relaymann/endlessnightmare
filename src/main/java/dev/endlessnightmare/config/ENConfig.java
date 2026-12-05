@@ -15,6 +15,7 @@ public final class ENConfig {
     public static final ModConfigSpec.DoubleValue SPIKE_TRAP_PRICE;
     public static final ModConfigSpec.DoubleValue SNIPER_TURRET_PRICE;
     public static final ModConfigSpec.DoubleValue CANNON_TURRET_PRICE;
+    public static final ModConfigSpec.DoubleValue MANUAL_CANNON_PRICE;
     public static final ModConfigSpec.DoubleValue TURRET_UPGRADE_PRICE;
 
     static {
@@ -32,6 +33,7 @@ public final class ENConfig {
         SPIKE_TRAP_PRICE = builder.defineInRange("spikeTrapPrice", 3.0D, 0.1D, 10000.0D);
         SNIPER_TURRET_PRICE = builder.defineInRange("sniperTurretPrice", 12.0D, 0.1D, 10000.0D);
         CANNON_TURRET_PRICE = builder.defineInRange("cannonTurretPrice", 10.0D, 0.1D, 10000.0D);
+        MANUAL_CANNON_PRICE = builder.defineInRange("manualCannonPrice", 15.0D, 0.1D, 10000.0D);
         TURRET_UPGRADE_PRICE = builder.defineInRange("turretUpgradePrice", 10.0D, 0.1D, 10000.0D);
         builder.pop();
 
