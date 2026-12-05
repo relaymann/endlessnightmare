@@ -23,7 +23,7 @@ public final class SiegebreakerEntity extends HollowEntity {
         BlockPos front = blockPosition().relative(getDirection());
         BlockState state = serverLevel.getBlockState(front);
         if (state.is(ModBlocks.BASE_CORE.get())) {
-            EndlessWorldData.get(serverLevel).damageCore(serverLevel, 5);
+            EndlessWorldData.get(serverLevel).damageCore(serverLevel, getPersistentData().getBoolean("EndlessBoss") ? 12 : 5);
             return;
         }
         if (!state.isAir() && state.getDestroySpeed(serverLevel, front) >= 0.0F && !state.hasBlockEntity()) {
