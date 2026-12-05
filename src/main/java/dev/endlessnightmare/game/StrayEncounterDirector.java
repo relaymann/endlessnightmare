@@ -7,8 +7,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Heightmap;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 public final class StrayEncounterDirector {
     private StrayEncounterDirector() {
@@ -19,10 +20,13 @@ public final class StrayEncounterDirector {
             return;
         }
 
-        int active = level.getEntitiesOfClass(WatcherEntity.class, new AABB(
-                level.getWorldBorder().getMinX(), level.getMinBuildHeight(), level.getWorldBorder().getMinZ(),
-                level.getWorldBorder().getMaxX(), level.getMaxBuildHeight(), level.getWorldBorder().getMaxZ()
-        ), Entity::isAlive).size();
+        int active = 0;
+        for (Entity entity : level.getAllEntities()) {
+            if (entity instanceof Monster && entity.isAlive()
+                    && BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getNamespace().equals("endlessnightmare")) {
+                active++;
+            }
+        }
         if (active >= ENConfig.MAX_ACTIVE_HOSTILES.get()) {
             return;
         }
