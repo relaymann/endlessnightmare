@@ -7,6 +7,7 @@ import dev.endlessnightmare.block.CannonTurretBlock;
 import dev.endlessnightmare.block.ShopTerminalBlock;
 import dev.endlessnightmare.block.ReinforcedWallBlock;
 import dev.endlessnightmare.block.SpikeTrapBlock;
+import dev.endlessnightmare.block.GeoDefenseBlock;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -19,7 +20,7 @@ import java.util.function.Supplier;
 public final class ModBlocks {
     public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, EndlessNightmare.MOD_ID);
     public static final Supplier<Block> BASE_CORE = BLOCKS.register("base_core", () ->
-            new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.REINFORCED_DEEPSLATE)
+            new GeoDefenseBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.REINFORCED_DEEPSLATE)
                     .strength(8.0F, 12.0F).sound(SoundType.NETHERITE_BLOCK).lightLevel(state -> 5)));
     public static final Supplier<Block> SHOP_TERMINAL = BLOCKS.register("shop_terminal", ShopTerminalBlock::new);
     public static final Supplier<Block> MACHINE_GUN_TURRET = BLOCKS.register("machine_gun_turret", MachineGunTurretBlock::new);
