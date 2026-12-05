@@ -3,23 +3,37 @@
   "animations": {
     "animation.block.idle": {
       "loop": true,
-      "animation_length": 2,
+      "animation_length": 4,
       "bones": {
-        "front_plate": {
+        "front_reinforcement": {
           "position": {
             "0.0": [
               0,
               0,
               0
             ],
-            "1.0": [
+            "2.0": [
+              0,
+              0.08,
+              0
+            ],
+            "4.0": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "bolts": {
+          "rotation": {
+            "0.0": [
               0,
               0,
               0
             ],
-            "2.0": [
+            "4.0": [
               0,
-              0,
+              360,
               0
             ]
           }
