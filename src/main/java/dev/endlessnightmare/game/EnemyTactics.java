@@ -1,6 +1,7 @@
 package dev.endlessnightmare.game;
 
 import dev.endlessnightmare.entity.HollowEntity;
+import dev.endlessnightmare.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.monster.Monster;
@@ -43,7 +44,12 @@ public final class EnemyTactics {
                 continue;
             }
             var state = level.getBlockState(pos);
-            if (state.isAir() || state.hasBlockEntity() || !state.getMaterial().isSolid()) {
+            if (state.isAir() || state.hasBlockEntity()
+                    || !(state.is(ModBlocks.REINFORCED_WALL.get())
+                    || state.is(ModBlocks.MACHINE_GUN_TURRET.get())
+                    || state.is(ModBlocks.SNIPER_TURRET.get())
+                    || state.is(ModBlocks.CANNON_TURRET.get())
+                    || state.is(ModBlocks.SPIKE_TRAP.get()))) {
                 continue;
             }
             double distance = Math.sqrt(pos.distSqr(core));
