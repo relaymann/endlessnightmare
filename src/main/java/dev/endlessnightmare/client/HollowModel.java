@@ -17,7 +17,8 @@ public final class HollowModel extends GeoModel<HollowEntity> {
 
     @Override
     public ResourceLocation getTextureResource(HollowEntity animatable) {
-        return ResourceLocation.fromNamespaceAndPath(EndlessNightmare.MOD_ID, "textures/entity/hollow.png");
+        return ResourceLocation.fromNamespaceAndPath(EndlessNightmare.MOD_ID,
+                animatable.isRunner() ? "textures/entity/runner.png" : "textures/entity/hollow.png");
     }
 
     @Override

@@ -10,24 +10,24 @@ import software.bernie.geckolib.model.data.EntityModelData;
 import net.minecraft.util.Mth;
 
 public final class SiegebreakerModel extends GeoModel<SiegebreakerEntity> {
-    @Override
-    public ResourceLocation getModelResource(SiegebreakerEntity animatable) {
-        String type = animatable.getEncounterType().toLowerCase(java.util.Locale.ROOT);
-        String model = switch (type) {
-            case "harbinger" -> "harbinger";
-            case "bastion" -> "bastion";
-            case "ravager" -> "ravager";
-            case "breacher" -> "breacher";
-            case "hunter" -> "hunter";
-            case "warden" -> "warden";
+    private static String variant(SiegebreakerEntity entity) {
+        String type = entity.getEncounterType().toLowerCase(java.util.Locale.ROOT);
+        return switch (type) {
+            case "harbinger", "bastion", "ravager", "breacher", "hunter", "warden" -> type;
             default -> "siegebreaker";
         };
-        return ResourceLocation.fromNamespaceAndPath(EndlessNightmare.MOD_ID, "geo/" + model + ".geo.json");
+    }
+
+    @Override
+    public ResourceLocation getModelResource(SiegebreakerEntity animatable) {
+        return ResourceLocation.fromNamespaceAndPath(EndlessNightmare.MOD_ID,
+                "geo/" + variant(animatable) + ".geo.json");
     }
 
     @Override
     public ResourceLocation getTextureResource(SiegebreakerEntity animatable) {
-        return ResourceLocation.fromNamespaceAndPath(EndlessNightmare.MOD_ID, "textures/entity/siegebreaker.png");
+        return ResourceLocation.fromNamespaceAndPath(EndlessNightmare.MOD_ID,
+                "textures/entity/" + variant(animatable) + ".png");
     }
 
     @Override
