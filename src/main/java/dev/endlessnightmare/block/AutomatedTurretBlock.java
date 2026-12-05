@@ -5,6 +5,7 @@ import dev.endlessnightmare.game.EndlessWorldData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -57,8 +58,15 @@ public abstract class AutomatedTurretBlock extends GeoDefenseBlock {
                 .min(java.util.Comparator.comparingDouble(entity -> entity.distanceToSqr(Vec3.atCenterOf(pos))))
                 .orElse(null);
 
-        if (target != null) {
-            target.hurt(level.damageSources().magic(), effectiveDamage);
+        if (target != null && target.hurt(level.damageSources().magic(), effectiveDamage)) {
+            ServerPlayer defender = level.players().stream()
+                    .filter(ServerPlayer::isAlive)
+                    .filter(player -> player.distanceToSqr(Vec3.atCenterOf(pos)) <= 64.0D * 64.0D)
+                    .min(java.util.Comparator.comparingDouble(player -> player.distanceToSqr(Vec3.atCenterOf(pos))))
+                    .orElse(null);
+            if (defender != null) {
+                target.getPersistentData().putUUID("EndlessDefenseRewardPlayer", defender.getUUID());
+            }
         }
         level.scheduleTick(pos, this, effectiveCooldown);
     }
