@@ -1,6 +1,7 @@
 package dev.endlessnightmare;
 
 import dev.endlessnightmare.config.ENConfig;
+import dev.endlessnightmare.entity.ModEntities;
 import dev.endlessnightmare.registry.ModBlocks;
 import dev.endlessnightmare.registry.ModItems;
 import net.neoforged.bus.api.IEventBus;
@@ -14,6 +15,7 @@ public final class EndlessNightmare {
     public EndlessNightmare(IEventBus modEventBus, ModContainer modContainer) {
         ModBlocks.BLOCKS.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
+        ModEntities.ENTITY_TYPES.register(modEventBus);
         modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.COMMON, ENConfig.SPEC);
     }
 }
