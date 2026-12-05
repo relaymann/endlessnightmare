@@ -2,12 +2,15 @@ package dev.endlessnightmare.block;
 
 import dev.endlessnightmare.entity.ModEntities;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 public final class SpikeTrapBlock extends GeoDefenseBlock {
     public SpikeTrapBlock() {
@@ -27,6 +30,16 @@ public final class SpikeTrapBlock extends GeoDefenseBlock {
             return;
         }
         entity.getPersistentData().putLong("EndlessSpikeHit", level.getGameTime());
-        monster.hurt(level.damageSources().magic(), 2.0F);
+        if (monster.hurt(level.damageSources().magic(), 2.0F)
+                && level instanceof ServerLevel serverLevel) {
+            ServerPlayer defender = serverLevel.players().stream()
+                    .filter(ServerPlayer::isAlive)
+                    .filter(player -> player.distanceToSqr(Vec3.atCenterOf(pos)) <= 64.0D * 64.0D)
+                    .min(java.util.Comparator.comparingDouble(player -> player.distanceToSqr(Vec3.atCenterOf(pos))))
+                    .orElse(null);
+            if (defender != null) {
+                monster.getPersistentData().putUUID("EndlessDefenseRewardPlayer", defender.getUUID());
+            }
+        }
     }
 }
