@@ -2,11 +2,13 @@ package dev.endlessnightmare.game;
 
 import com.mojang.brigadier.Command;
 import dev.endlessnightmare.EndlessNightmare;
+import dev.endlessnightmare.config.ENConfig;
 import dev.endlessnightmare.registry.ModItems;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -61,6 +63,34 @@ public final class GameCommands {
                             state + " | Wave " + data.getWave() + " | " + (seconds / 60L) + "m " + (seconds % 60L) + "s remaining"), false);
                     return Command.SINGLE_SUCCESS;
                 }));
+
+        event.getDispatcher().register(Commands.literal("shop")
+                .executes(context -> {
+                    context.getSource().sendSuccess(() -> Component.literal(
+                            "Defense Shop: Machine Gun Turret - " + ENConfig.MACHINE_GUN_TURRET_PRICE.get()
+                                    + " coins. Buy with /shop buy turret"), false);
+                    return Command.SINGLE_SUCCESS;
+                })
+                .then(Commands.literal("buy")
+                        .then(Commands.literal("turret")
+                                .executes(context -> {
+                                    ServerPlayer player = context.getSource().getPlayerOrException();
+                                    EndlessWorldData data = EndlessWorldData.get(player.serverLevel());
+                                    double price = ENConfig.MACHINE_GUN_TURRET_PRICE.get();
+                                    if (data.getCoins(player.getUUID()) < price) {
+                                        context.getSource().sendFailure(Component.literal("Not enough coins."));
+                                        return 0;
+                                    }
+                                    if (!data.spendCoins(player.getUUID(), price)) {
+                                        return 0;
+                                    }
+                                    ItemStack turret = new ItemStack(dev.endlessnightmare.registry.ModItems.MACHINE_GUN_TURRET.get());
+                                    if (!player.getInventory().add(turret)) {
+                                        player.drop(turret, false);
+                                    }
+                                    context.getSource().sendSuccess(() -> Component.literal("Machine Gun Turret purchased."), false);
+                                    return Command.SINGLE_SUCCESS;
+                                }))));
 
         event.getDispatcher().register(Commands.literal("coins")
                 .executes(context -> {
