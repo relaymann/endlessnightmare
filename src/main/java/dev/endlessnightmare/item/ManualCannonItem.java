@@ -13,6 +13,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.server.level.ServerLevel;
 
@@ -44,7 +45,7 @@ public final class ManualCannonItem extends Item {
                     .stream()
                     .min((a, b) -> Double.compare(a.distanceToSqr(start), b.distanceToSqr(start)))
                     .orElse(null);
-            if (hit != null && (blockHit.getType() == BlockHitResult.Type.MISS
+            if (hit != null && (blockHit.getType() == HitResult.Type.MISS
                     || hit.distanceToSqr(player) < blockHit.getLocation().distanceToSqr(start))) {
                 impact = hit.position();
             }
