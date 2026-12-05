@@ -13,6 +13,8 @@ public final class ModItems {
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, EndlessNightmare.MOD_ID);
     public static final Supplier<Item> BASE_CORE = ITEMS.register("base_core", () ->
             new BaseCoreItem(new Item.Properties().stacksTo(1)));
+    public static final Supplier<Item> SHOP_TERMINAL = ITEMS.register("shop_terminal", () ->
+            new BlockItem(ModBlocks.SHOP_TERMINAL.get(), new Item.Properties()));
     public static final Supplier<Item> MACHINE_GUN_TURRET = ITEMS.register("machine_gun_turret", () ->
             new BlockItem(ModBlocks.MACHINE_GUN_TURRET.get(), new Item.Properties()));
 
