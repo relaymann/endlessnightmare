@@ -149,6 +149,22 @@ public final class WaveSpawnDirector {
         return false;
     }
 
+    private static String regularRank(int wave) {
+        if (wave < 25) return "REGULAR_1";
+        if (wave < 50) return "REGULAR_2";
+        if (wave < 100) return "REGULAR_3";
+        if (wave < 200) return "REGULAR_4";
+        if (wave < 400) return "REGULAR_5";
+        return "REGULAR_6";
+    }
+
+    private static String eliteRank(int wave) {
+        if (wave < 50) return "ELITE_1";
+        if (wave < 100) return "ELITE_2";
+        if (wave < 200) return "ELITE_3";
+        return "ELITE_4";
+    }
+
     private static String bossRank(int wave) {
         if (wave < 50) return "BOSS_1";
         if (wave < 100) return "BOSS_2";
@@ -184,7 +200,7 @@ public final class WaveSpawnDirector {
                     level.random.nextFloat() * 360.0F, 0.0F);
             if (!level.noCollision(enemy)) continue;
 
-            enemy.getPersistentData().putString("EndlessRank", siege ? "ELITE_1" : runner ? "REGULAR_2" : "REGULAR_1");
+            enemy.getPersistentData().putString("EndlessRank", siege ? eliteRank(wave) : runner ? regularRank(Math.max(5, wave)) : regularRank(wave));
             enemy.getPersistentData().putBoolean("EndlessWaveEnemy", true);
 
             if (siege && enemy instanceof SiegebreakerEntity breaker) {

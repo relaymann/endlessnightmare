@@ -60,9 +60,9 @@ public final class EndlessWorldData extends SavedData {
         data.worldStartTick = tag.getLong("WorldStartTick");
         data.phaseEndTick = tag.getLong("PhaseEndTick");
         data.nextWaveSpawnTick = tag.getLong("NextWaveSpawnTick");
-        data.wave = tag.getInt("Wave");
-        data.waveEnemiesToSpawn = tag.getInt("WaveEnemiesToSpawn");
-        data.waveEnemiesAlive = tag.getInt("WaveEnemiesAlive");
+        data.wave = Math.max(0, tag.getInt("Wave"));
+        data.waveEnemiesToSpawn = Math.max(0, tag.getInt("WaveEnemiesToSpawn"));
+        data.waveEnemiesAlive = Math.max(0, tag.getInt("WaveEnemiesAlive"));
         data.bossSpawnPending = tag.getBoolean("BossSpawnPending");
         data.miniBossSpawnPending = tag.getBoolean("MiniBossSpawnPending");
         data.phase = tag.getInt("Phase");
@@ -73,17 +73,19 @@ public final class EndlessWorldData extends SavedData {
         data.coreX = tag.getInt("CoreX");
         data.coreY = tag.getInt("CoreY");
         data.coreZ = tag.getInt("CoreZ");
-        data.coreHealth = tag.contains("CoreHealth") ? tag.getInt("CoreHealth") : (data.corePlaced ? 100 : 0);
+        data.coreHealth = Math.max(0, Math.min(100, tag.contains("CoreHealth") ? tag.getInt("CoreHealth") : (data.corePlaced ? 100 : 0)));
 
         ListTag walletList = tag.getList("Wallets", Tag.TAG_COMPOUND);
         for (int i = 0; i < walletList.size(); i++) {
             CompoundTag wallet = walletList.getCompound(i);
-            data.coins.put(wallet.getUUID("Player"), wallet.getDouble("Coins"));
+            double balance = wallet.getDouble("Coins");
+            if (Double.isFinite(balance) && balance >= 0.0D) data.coins.put(wallet.getUUID("Player"), balance);
         }
         ListTag upgradeList = tag.getList("TurretUpgrades", Tag.TAG_COMPOUND);
         for (int i = 0; i < upgradeList.size(); i++) {
             CompoundTag upgrade = upgradeList.getCompound(i);
-            data.turretUpgrades.put(upgrade.getLong("Position"), upgrade.getInt("Level"));
+            int level = Math.max(0, Math.min(3, upgrade.getInt("Level")));
+            if (level > 0) data.turretUpgrades.put(upgrade.getLong("Position"), level);
         }
         return data;
     }
@@ -262,6 +264,10 @@ public final class EndlessWorldData extends SavedData {
         return waveEnemiesToSpawn;
     }
 
+    public int getWaveEnemiesAlive() {
+        return waveEnemiesAlive;
+    }
+
     public boolean hasBossPending() {
         return bossSpawnPending;
     }
@@ -303,7 +309,7 @@ public final class EndlessWorldData extends SavedData {
     }
 
     public void waveEnemyDied() {
-        if (waveEnemiesAlive > 0) {
+        if (getPhase() == Phase.INVASION && waveEnemiesAlive > 0) {
             waveEnemiesAlive--;
             setDirty();
         }

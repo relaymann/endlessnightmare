@@ -67,10 +67,24 @@ public final class GameEvents {
     public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity().level() instanceof ServerLevel level) {
             EndlessWorldData data = EndlessWorldData.get(level);
+            net.minecraft.server.level.ServerPlayer player = (net.minecraft.server.level.ServerPlayer) event.getEntity();
             if (data.isFailed()) {
-                ((net.minecraft.server.level.ServerPlayer) event.getEntity()).connection.disconnect(
-                        net.minecraft.network.chat.Component.literal("This Endless Nightmare world is locked."));
+                player.connection.disconnect(net.minecraft.network.chat.Component.literal("This Endless Nightmare world is locked."));
+                return;
             }
+            String state = switch (data.getPhase()) {
+                case WAITING_FOR_CORE -> "Place the Base Core before the deadline.";
+                case PREPARATION -> {
+                    long seconds = data.getRemainingTicks(level.getGameTime()) / 20L;
+                    yield "Preparation: " + (seconds / 60L) + "m " + (seconds % 60L) + "s remaining.";
+                }
+                case INVASION -> "Invasion " + data.getWave() + " · " + data.getWaveEnemiesAlive()
+                        + " active · " + data.getWaveEnemiesToSpawn() + " yet to spawn.";
+                case FAILED -> "This world is locked.";
+            };
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "Endless Nightmare · " + state + " Base Core: " + data.getCoreHealth() + "% · Coins: "
+                            + String.format("%.2f", data.getCoins(player.getUUID()))));
         }
     }
 }
