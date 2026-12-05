@@ -93,7 +93,11 @@ public final class PowerNetwork {
 
     public static boolean consume(ServerLevel level, BlockPos defense, int amount) {
         BlockPos generator = findGenerator(level, defense);
-        return generator != null && PowerGridData.get(level).consume(level, generator.asLong(), amount);
+        if (generator == null || !PowerGridData.get(level).consume(level, generator.asLong(), amount)) {
+            return false;
+        }
+        level.scheduleTick(generator, ModBlocks.POWER_GENERATOR.get(), 20);
+        return true;
     }
 
     public static int charge(ServerLevel level, BlockPos defense) {

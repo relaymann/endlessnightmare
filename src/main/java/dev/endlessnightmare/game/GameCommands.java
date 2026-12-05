@@ -86,6 +86,11 @@ public final class GameCommands {
                         case INVASION -> "Invasion";
                         case FAILED -> "World locked";
                     };
+                    if (data.isFailed()) {
+                        context.getSource().sendSuccess(() -> Component.literal("World locked | " + data.getWave()
+                                + " waves survived"), false);
+                        return Command.SINGLE_SUCCESS;
+                    }
                     if (!data.hasCore()) {
                         long seconds = data.getCoreDeadlineRemainingTicks(level.getServer().overworld().getGameTime()) / 20L;
                         context.getSource().sendSuccess(() -> Component.literal(state + " | " + (seconds / 60L)

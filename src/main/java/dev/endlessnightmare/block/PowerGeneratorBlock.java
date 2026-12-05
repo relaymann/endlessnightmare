@@ -40,8 +40,11 @@ public final class PowerGeneratorBlock extends GeoDefenseBlock {
         PowerGridData data = PowerGridData.get(level);
         int current = data.getCharge(level, pos.asLong());
         if (current < 3000) {
-            data.setCharge(level, pos.asLong(), Math.min(3000, current + 5));
+            int next = Math.min(3000, current + 5);
+            data.setCharge(level, pos.asLong(), next);
+            if (next < 3000) {
+                level.scheduleTick(pos, this, 20);
+            }
         }
-        level.scheduleTick(pos, this, 20);
     }
 }

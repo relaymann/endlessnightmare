@@ -363,7 +363,7 @@ public final class EndlessWorldData extends SavedData {
         if (getPhase() != Phase.PREPARATION || (voter.isSpectator() || voter.isCreative())) return -1;
         Set<UUID> eligible = new HashSet<>();
         for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) {
-            if (!player.isSpectator() && !player.isCreative()) eligible.add(player.getUUID());
+            if (player.isAlive() && !player.isSpectator() && !player.isCreative()) eligible.add(player.getUUID());
         }
         if (eligible.isEmpty()) return -1;
         skipVotes.retainAll(eligible);

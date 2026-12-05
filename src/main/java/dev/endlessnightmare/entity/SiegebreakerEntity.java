@@ -9,13 +9,51 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public final class SiegebreakerEntity extends HollowEntity {
+    private static final EntityDataAccessor<String> ENCOUNTER_TYPE =
+            SynchedEntityData.defineId(SiegebreakerEntity.class, EntityDataSerializers.STRING);
     public SiegebreakerEntity(EntityType<? extends net.minecraft.world.entity.monster.Monster> type, Level level) {
         super(type, level);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(ENCOUNTER_TYPE, "");
+    }
+
+    @Override
+    protected void addAdditionalSaveData(CompoundTag compound) {
+        super.addAdditionalSaveData(compound);
+        compound.putString("EndlessEncounterType", getEntityData().get(ENCOUNTER_TYPE));
+    }
+
+    @Override
+    protected void readAdditionalSaveData(CompoundTag compound) {
+        super.readAdditionalSaveData(compound);
+        String type = compound.getString("EndlessEncounterType");
+        if (type.isEmpty()) type = getPersistentData().getString("EndlessBossType");
+        getEntityData().set(ENCOUNTER_TYPE, type);
+    }
+
+    public void setEncounterType(String type) {
+        String value = type == null ? "" : type.toUpperCase(java.util.Locale.ROOT);
+        getPersistentData().putString("EndlessBossType", value);
+        getEntityData().set(ENCOUNTER_TYPE, value);
+    }
+
+    public String getEncounterType() {
+        String synchronizedType = getEntityData().get(ENCOUNTER_TYPE);
+        return synchronizedType.isEmpty()
+                ? getPersistentData().getString("EndlessBossType") : synchronizedType;
     }
 
     @Override

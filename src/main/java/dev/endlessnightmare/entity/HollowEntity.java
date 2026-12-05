@@ -2,6 +2,10 @@ package dev.endlessnightmare.entity;
 
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.LivingEntity;
 import dev.endlessnightmare.game.EndlessWorldData;
 import dev.endlessnightmare.game.EnemyTactics;
@@ -43,11 +47,41 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.hollow.idle");
     private static final RawAnimation ATTACK = RawAnimation.begin().thenPlay("animation.hollow.attack");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.hollow.walk");
+    private static final EntityDataAccessor<Boolean> RUNNER =
+            SynchedEntityData.defineId(HollowEntity.class, EntityDataSerializers.BOOLEAN);
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
     public HollowEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
         this.xpReward = 0;
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(RUNNER, false);
+    }
+
+    @Override
+    protected void addAdditionalSaveData(CompoundTag compound) {
+        super.addAdditionalSaveData(compound);
+        compound.putBoolean("EndlessRunnerVariant", getEntityData().get(RUNNER));
+    }
+
+    @Override
+    protected void readAdditionalSaveData(CompoundTag compound) {
+        super.readAdditionalSaveData(compound);
+        getEntityData().set(RUNNER, compound.getBoolean("EndlessRunnerVariant")
+                || getPersistentData().getBoolean("EndlessRunner"));
+    }
+
+    public void setRunner(boolean runner) {
+        getPersistentData().putBoolean("EndlessRunner", runner);
+        getEntityData().set(RUNNER, runner);
+    }
+
+    public boolean isRunner() {
+        return getEntityData().get(RUNNER);
     }
 
     @Override
@@ -72,7 +106,7 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
             if (level() instanceof net.minecraft.server.level.ServerLevel serverLevel && hasLineOfSight(target)) {
                 EnemyTactics.rememberTarget(this, target, serverLevel);
             }
-            getNavigation().moveTo(target, getPersistentData().getBoolean("EndlessRunner") ? 1.18D : 0.9D);
+            getNavigation().moveTo(target, isRunner() ? 1.18D : 0.9D);
             return;
         }
         if (level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {

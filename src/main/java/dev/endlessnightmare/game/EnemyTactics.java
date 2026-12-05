@@ -70,16 +70,23 @@ public final class EnemyTactics {
     public static void reportNoise(ServerLevel level, BlockPos pos, double radius) {
         double radiusSqr = radius * radius;
         AABB area = new AABB(pos).inflate(radius);
+        long now = level.getGameTime();
         for (HollowEntity enemy : level.getEntitiesOfClass(HollowEntity.class, area,
                 entity -> entity.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) <= radiusSqr)) {
-            enemy.getPersistentData().putInt("EndlessNoiseX", pos.getX());
-            enemy.getPersistentData().putInt("EndlessNoiseY", pos.getY());
-            enemy.getPersistentData().putInt("EndlessNoiseZ", pos.getZ());
-            enemy.getPersistentData().putLong("EndlessNoiseUntil", level.getGameTime() + 160L);
-            enemy.getPersistentData().putInt("EndlessRouteX", pos.getX());
-            enemy.getPersistentData().putInt("EndlessRouteY", pos.getY());
-            enemy.getPersistentData().putInt("EndlessRouteZ", pos.getZ());
-            enemy.getPersistentData().putLong("EndlessRouteUntil", level.getGameTime() + 600L);
+            var memory = enemy.getPersistentData();
+            long previousReport = memory.getLong("EndlessNoiseLastReport");
+            double previousStrength = memory.getDouble("EndlessNoiseStrength");
+            if (now - previousReport < 20L && radius <= previousStrength) continue;
+            memory.putInt("EndlessNoiseX", pos.getX());
+            memory.putInt("EndlessNoiseY", pos.getY());
+            memory.putInt("EndlessNoiseZ", pos.getZ());
+            memory.putLong("EndlessNoiseUntil", now + 160L);
+            memory.putLong("EndlessNoiseLastReport", now);
+            memory.putDouble("EndlessNoiseStrength", radius);
+            memory.putInt("EndlessRouteX", pos.getX());
+            memory.putInt("EndlessRouteY", pos.getY());
+            memory.putInt("EndlessRouteZ", pos.getZ());
+            memory.putLong("EndlessRouteUntil", now + 600L);
         }
     }
 

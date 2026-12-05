@@ -12,7 +12,7 @@ import net.minecraft.util.Mth;
 public final class HollowModel extends GeoModel<HollowEntity> {
     @Override
     public ResourceLocation getModelResource(HollowEntity animatable) {
-        return ResourceLocation.fromNamespaceAndPath(EndlessNightmare.MOD_ID, animatable.getPersistentData().getBoolean("EndlessRunner") ? "geo/runner.geo.json" : "geo/hollow.geo.json");
+        return ResourceLocation.fromNamespaceAndPath(EndlessNightmare.MOD_ID, animatable.isRunner() ? "geo/runner.geo.json" : "geo/hollow.geo.json");
     }
 
     @Override

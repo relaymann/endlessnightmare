@@ -47,7 +47,8 @@ public final class GameEvents {
 
     @SubscribeEvent
     public static void onPlayerFootsteps(PlayerTickEvent.Post event) {
-        if (event.getEntity().tickCount % 10 != 0 || !event.getEntity().onGround()
+        if (event.getEntity().isCreative() || event.getEntity().isSpectator()
+                || event.getEntity().tickCount % 10 != 0 || !event.getEntity().onGround()
                 || event.getEntity().getDeltaMovement().horizontalDistanceSqr() < 0.012D
                 || !(event.getEntity().level() instanceof ServerLevel level)) {
             return;

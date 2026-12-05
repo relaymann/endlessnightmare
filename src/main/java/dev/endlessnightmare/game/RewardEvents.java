@@ -80,8 +80,10 @@ public final class RewardEvents {
             data.waveEnemyDied();
         }
         if (entity instanceof ServerPlayer player) {
+            if (player.isCreative() || player.isSpectator()) return;
             boolean anotherAlive = level.getServer().getPlayerList().getPlayers().stream()
-                    .anyMatch(other -> other != player && other.isAlive());
+                    .anyMatch(other -> other != player && other.isAlive()
+                            && !other.isCreative() && !other.isSpectator());
             if (!anotherAlive) data.failWorld(level, "All players have fallen.");
             return;
         }

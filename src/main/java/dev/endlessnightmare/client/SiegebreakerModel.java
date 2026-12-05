@@ -12,7 +12,7 @@ import net.minecraft.util.Mth;
 public final class SiegebreakerModel extends GeoModel<SiegebreakerEntity> {
     @Override
     public ResourceLocation getModelResource(SiegebreakerEntity animatable) {
-        String type = animatable.getPersistentData().getString("EndlessBossType").toLowerCase(java.util.Locale.ROOT);
+        String type = animatable.getEncounterType().toLowerCase(java.util.Locale.ROOT);
         String model = switch (type) {
             case "harbinger" -> "harbinger";
             case "bastion" -> "bastion";

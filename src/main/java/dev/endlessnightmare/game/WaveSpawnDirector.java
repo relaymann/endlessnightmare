@@ -26,7 +26,8 @@ public final class WaveSpawnDirector {
         BlockPos corePosition = data.getCorePos();
         AABB defenseArea = new AABB(corePosition).inflate(128.0D, 64.0D, 128.0D);
         int active = level.getEntitiesOfClass(Monster.class, defenseArea, entity ->
-                entity.isAlive() && BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType())
+                entity.isAlive() && entity.getType() != ModEntities.WATCHER.get()
+                        && BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType())
                         .getNamespace().equals("endlessnightmare")).size();
         if (active >= ENConfig.MAX_ACTIVE_HOSTILES.get()) {
             data.deferWaveSpawn(level.getGameTime());
@@ -89,7 +90,7 @@ public final class WaveSpawnDirector {
             boss.getPersistentData().putString("EndlessRank", bossRank(wave));
             boss.getPersistentData().putBoolean("EndlessWaveEnemy", true);
             boss.getPersistentData().putBoolean("EndlessBoss", true);
-            boss.getPersistentData().putString("EndlessBossType", archetype);
+            boss.setEncounterType(archetype);
             String bossName = switch (archetype) {
                 case "HARBINGER" -> "The Harbinger";
                 case "BASTION" -> "The Bastion";
@@ -140,7 +141,7 @@ public final class WaveSpawnDirector {
             mini.getPersistentData().putString("EndlessRank", rank);
             mini.getPersistentData().putBoolean("EndlessWaveEnemy", true);
             mini.getPersistentData().putBoolean("EndlessMiniBoss", true);
-            mini.getPersistentData().putString("EndlessBossType", type);
+            mini.setEncounterType(type);
             mini.setCustomName(net.minecraft.network.chat.Component.literal(name));
             mini.setCustomNameVisible(true);
             return level.addFreshEntity(mini);
@@ -218,7 +219,7 @@ public final class WaveSpawnDirector {
                     health *= 0.8D;
                     damage *= 1.15D;
                     speed += 0.08D;
-                    hollow.getPersistentData().putBoolean("EndlessRunner", true);
+                    hollow.setRunner(true);
                 }
                 hollow.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
                 hollow.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(damage);
