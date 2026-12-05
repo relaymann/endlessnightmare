@@ -42,6 +42,7 @@ public final class EndlessWorldData extends SavedData {
     private int coreX;
     private int coreY;
     private int coreZ;
+    private int coreHealth = 100;
     private final Map<UUID, Double> coins = new HashMap<>();
 
     private static final Factory<EndlessWorldData> FACTORY = new Factory<>(
@@ -67,6 +68,7 @@ public final class EndlessWorldData extends SavedData {
         data.coreX = tag.getInt("CoreX");
         data.coreY = tag.getInt("CoreY");
         data.coreZ = tag.getInt("CoreZ");
+        data.coreHealth = tag.getInt("CoreHealth");
 
         ListTag walletList = tag.getList("Wallets", Tag.TAG_COMPOUND);
         for (int i = 0; i < walletList.size(); i++) {
@@ -92,6 +94,7 @@ public final class EndlessWorldData extends SavedData {
         tag.putInt("CoreX", coreX);
         tag.putInt("CoreY", coreY);
         tag.putInt("CoreZ", coreZ);
+        tag.putInt("CoreHealth", coreHealth);
 
         ListTag walletList = new ListTag();
         coins.forEach((uuid, amount) -> {
@@ -112,7 +115,7 @@ public final class EndlessWorldData extends SavedData {
         worldStartTick = gameTime;
         setDirty();
         level.players().forEach(player -> player.sendSystemMessage(
-                Component.literal("Place your Base Core within 30 minutes. Use /base to receive it.")));
+                Component.literal("Place your Base Core within " + ENConfig.BASE_PLACEMENT_MINUTES.get() + " minutes. Use /base to receive it.")));
     }
 
     public void tick(ServerLevel level) {
@@ -123,7 +126,7 @@ public final class EndlessWorldData extends SavedData {
             long elapsed = Math.max(0L, level.getGameTime() - worldStartTick);
             int[] minutes = {25, 20, 15, 10, 8, 6, 4, 2, 1};
             for (int i = 0; i < minutes.length; i++) {
-                long threshold = (30L - minutes[i]) * TICKS_PER_MINUTE;
+                long threshold = Math.max(0L, (long) (ENConfig.BASE_PLACEMENT_MINUTES.get() - minutes[i]) * TICKS_PER_MINUTE);
                 int bit = 1 << i;
                 if (elapsed >= threshold && (warningMask & bit) == 0) {
                     warningMask |= bit;
@@ -131,7 +134,7 @@ public final class EndlessWorldData extends SavedData {
                     broadcast(level, minutes[i] + " minute" + (minutes[i] == 1 ? "" : "s") + " remain to place the Base Core.");
                 }
             }
-            if (elapsed >= 30L * TICKS_PER_MINUTE) {
+            if (elapsed >= (long) ENConfig.BASE_PLACEMENT_MINUTES.get() * TICKS_PER_MINUTE) {
                 fail(level, "The Base Core deadline expired.");
             }
             return;
@@ -153,6 +156,7 @@ public final class EndlessWorldData extends SavedData {
         coreX = pos.getX();
         coreY = pos.getY();
         coreZ = pos.getZ();
+        coreHealth = 100;
         wave = 0;
         phase = Phase.PREPARATION.ordinal();
         phaseEndTick = level.getGameTime() + ENConfig.PREPARATION_MINUTES.get() * TICKS_PER_MINUTE;
@@ -165,6 +169,38 @@ public final class EndlessWorldData extends SavedData {
 
     public BlockPos getCorePos() {
         return new BlockPos(coreX, coreY, coreZ);
+    }
+
+    public int getCoreHealth() {
+        return coreHealth;
+    }
+
+    public int repairCore(int amount) {
+        if (!corePlaced || failed || amount <= 0) {
+            return 0;
+        }
+        int repaired = Math.min(amount, 100 - coreHealth);
+        if (repaired > 0) {
+            coreHealth += repaired;
+            setDirty();
+        }
+        return repaired;
+    }
+
+    public void damageCore(ServerLevel level, int amount) {
+        if (!corePlaced || failed || amount <= 0) {
+            return;
+        }
+        coreHealth = Math.max(0, coreHealth - amount);
+        setDirty();
+        if (coreHealth == 0) {
+            if (level.hasChunkAt(getCorePos())) {
+                level.setBlock(getCorePos(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            }
+            fail(level, "The Base Core has been destroyed.");
+        } else if (coreHealth % 20 == 0) {
+            broadcast(level, "Base Core integrity: " + coreHealth + "%");
+        }
     }
 
     public boolean isFailed() {

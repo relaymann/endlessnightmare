@@ -25,6 +25,10 @@ public final class GameCommands {
                     ServerPlayer player = context.getSource().getPlayerOrException();
                     ServerLevel level = player.serverLevel();
                     EndlessWorldData data = EndlessWorldData.get(level);
+                    if (level != level.getServer().overworld()) {
+                        context.getSource().sendFailure(Component.literal("The Base Core must be placed in the Overworld."));
+                        return 0;
+                    }
                     if (data.isFailed() || data.hasCore()) {
                         context.getSource().sendFailure(Component.literal("A Base Core cannot be issued in this world."));
                         return 0;
@@ -63,12 +67,12 @@ public final class GameCommands {
                     };
                     if (data.getPhase() == EndlessWorldData.Phase.INVASION) {
                         context.getSource().sendSuccess(() -> Component.literal(
-                                state + " | Wave " + data.getWave() + " | " + data.getWaveEnemiesRemaining() + " enemies remaining"), false);
+                                state + " | Wave " + data.getWave() + " | " + data.getWaveEnemiesRemaining() + " enemies remaining | Core " + data.getCoreHealth() + "%"), false);
                         return Command.SINGLE_SUCCESS;
                     }
                     long seconds = data.getRemainingTicks(level.getGameTime()) / 20L;
                     context.getSource().sendSuccess(() -> Component.literal(
-                            state + " | Wave " + data.getWave() + " | " + (seconds / 60L) + "m " + (seconds % 60L) + "s remaining"), false);
+                            state + " | Wave " + data.getWave() + " | " + (seconds / 60L) + "m " + (seconds % 60L) + "s remaining | Core " + data.getCoreHealth() + "%"), false);
                     return Command.SINGLE_SUCCESS;
                 }));
 
@@ -79,6 +83,29 @@ public final class GameCommands {
                                     + " coins. Buy with /shop buy turret"), false);
                     return Command.SINGLE_SUCCESS;
                 })
+                .then(Commands.literal("repair")
+                        .executes(context -> {
+                            ServerPlayer player = context.getSource().getPlayerOrException();
+                            ServerLevel level = player.serverLevel();
+                            EndlessWorldData data = EndlessWorldData.get(level);
+                            if (level != level.getServer().overworld() || !data.hasCore()
+                                    || player.blockPosition().distToCenterSqr(data.getCorePos().getCenter()) > 64.0D) {
+                                context.getSource().sendFailure(Component.literal("Stand near the Base Core to repair it."));
+                                return 0;
+                            }
+                            if (data.getCoreHealth() >= 100) {
+                                context.getSource().sendFailure(Component.literal("The Base Core is already fully repaired."));
+                                return 0;
+                            }
+                            double price = ENConfig.CORE_REPAIR_PRICE.get();
+                            if (!data.spendCoins(player.getUUID(), price)) {
+                                context.getSource().sendFailure(Component.literal("Not enough coins."));
+                                return 0;
+                            }
+                            int repaired = data.repairCore(10);
+                            context.getSource().sendSuccess(() -> Component.literal("Base Core repaired by " + repaired + " health."), false);
+                            return Command.SINGLE_SUCCESS;
+                        }))
                 .then(Commands.literal("buy")
                         .then(Commands.literal("turret")
                                 .executes(context -> {

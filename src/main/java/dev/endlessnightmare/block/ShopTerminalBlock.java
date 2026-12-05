@@ -19,7 +19,7 @@ public final class ShopTerminalBlock extends Block {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide) {
-            player.displayClientMessage(Component.literal("Defense Shop | /shop buy turret"), false);
+            player.displayClientMessage(Component.literal("Defense Shop | /shop buy turret | /shop repair"), false);
         }
         return InteractionResult.SUCCESS;
     }

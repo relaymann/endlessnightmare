@@ -23,7 +23,7 @@ public final class BaseCoreItem extends Item {
         if (level.isClientSide) {
             return InteractionResult.SUCCESS;
         }
-        if (!(level instanceof ServerLevel serverLevel)) {
+        if (!(level instanceof ServerLevel serverLevel) || serverLevel != serverLevel.getServer().overworld()) {
             return InteractionResult.FAIL;
         }
 

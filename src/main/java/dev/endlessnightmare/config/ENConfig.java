@@ -9,6 +9,8 @@ public final class ENConfig {
     public static final ModConfigSpec.IntValue MAX_ACTIVE_HOSTILES;
     public static final ModConfigSpec.DoubleValue STRAY_ENCOUNTER_CHANCE;
     public static final ModConfigSpec.DoubleValue MACHINE_GUN_TURRET_PRICE;
+    public static final ModConfigSpec.DoubleValue CORE_REPAIR_PRICE;
+    public static final ModConfigSpec.DoubleValue STRAY_ATTACK_CHANCE;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -19,6 +21,8 @@ public final class ENConfig {
         MAX_ACTIVE_HOSTILES = builder.defineInRange("maxActiveHostiles", 12, 1, 64);
         STRAY_ENCOUNTER_CHANCE = builder.defineInRange("strayEncounterChance", 0.18D, 0.0D, 1.0D);
         MACHINE_GUN_TURRET_PRICE = builder.defineInRange("machineGunTurretPrice", 5.0D, 1.0D, 10000.0D);
+        CORE_REPAIR_PRICE = builder.defineInRange("coreRepairPrice", 1.0D, 0.1D, 10000.0D);
+        STRAY_ATTACK_CHANCE = builder.defineInRange("strayAttackChance", 0.08D, 0.0D, 1.0D);
         builder.pop();
 
         SPEC = builder.build();

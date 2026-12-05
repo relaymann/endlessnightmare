@@ -2,6 +2,7 @@ package dev.endlessnightmare.game;
 
 import dev.endlessnightmare.config.ENConfig;
 import dev.endlessnightmare.entity.ModEntities;
+import dev.endlessnightmare.entity.HollowEntity;
 import dev.endlessnightmare.entity.WatcherEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -35,13 +36,42 @@ public final class StrayEncounterDirector {
             if (active >= ENConfig.MAX_ACTIVE_HOSTILES.get()) {
                 return;
             }
-            if (level.random.nextDouble() >= ENConfig.STRAY_ENCOUNTER_CHANCE.get()) {
-                continue;
+            if (level.random.nextDouble() < ENConfig.STRAY_ENCOUNTER_CHANCE.get()) {
+                if (spawnWatcher(level, data, player)) {
+                    active++;
+                }
             }
-            if (spawnWatcher(level, data, player)) {
+            if (active < ENConfig.MAX_ACTIVE_HOSTILES.get()
+                    && level.random.nextDouble() < ENConfig.STRAY_ATTACK_CHANCE.get()
+                    && spawnHollow(level, data, player)) {
                 active++;
             }
         }
+    }
+
+    private static boolean spawnHollow(ServerLevel level, EndlessWorldData data, ServerPlayer player) {
+        double angle = level.random.nextDouble() * Math.PI * 2.0D;
+        int distance = 15 + level.random.nextInt(7);
+        int x = net.minecraft.util.Mth.floor(player.getX() + Math.cos(angle) * distance);
+        int z = net.minecraft.util.Mth.floor(player.getZ() + Math.sin(angle) * distance);
+        BlockPos column = new BlockPos(x, level.getMinBuildHeight(), z);
+        if (!level.hasChunkAt(column)) {
+            return false;
+        }
+        BlockPos pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
+        if (!level.getBlockState(pos).isAir() || !level.getBlockState(pos.above()).isAir()
+                || level.getMaxLocalRawBrightness(pos) > 8
+                || pos.distToCenterSqr(data.getCorePos().getCenter()) < 144.0D) {
+            return false;
+        }
+        HollowEntity hollow = ModEntities.HOLLOW.get().create(level);
+        if (hollow == null) {
+            return false;
+        }
+        hollow.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D,
+                level.random.nextFloat() * 360.0F, 0.0F);
+        hollow.getPersistentData().putString("EndlessRank", "REGULAR_1");
+        return level.addFreshEntity(hollow);
     }
 
     private static boolean spawnWatcher(ServerLevel level, EndlessWorldData data, ServerPlayer player) {

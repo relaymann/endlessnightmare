@@ -3,6 +3,7 @@ package dev.endlessnightmare.entity;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import dev.endlessnightmare.game.EndlessWorldData;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
@@ -54,8 +55,23 @@ public final class HollowEntity extends Monster implements SmartBrainOwner<Hollo
         }
         if (target != null && target.isAlive()) {
             getNavigation().moveTo(target, 0.9D);
-        } else {
-            getNavigation().stop();
+            return;
+        }
+        if (level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            EndlessWorldData data = EndlessWorldData.get(serverLevel);
+            if (data.hasCore() && serverLevel.hasChunkAt(data.getCorePos())) {
+                net.minecraft.core.BlockPos core = data.getCorePos();
+                double distance = distanceToSqr(core.getCenter());
+                if (distance <= 4.0D) {
+                    getNavigation().stop();
+                    if (tickCount % 60 == 0) {
+                        swing(InteractionHand.MAIN_HAND);
+                        data.damageCore(serverLevel, 1);
+                    }
+                } else if (tickCount % 10 == 0) {
+                    getNavigation().moveTo(core.getX() + 0.5D, core.getY(), core.getZ() + 0.5D, 0.75D);
+                }
+            }
         }
     }
 
