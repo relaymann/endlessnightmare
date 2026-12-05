@@ -29,7 +29,9 @@ public final class BaseCoreItem extends Item {
 
         EndlessWorldData data = EndlessWorldData.get(serverLevel);
         if (data.hasCore() || data.isFailed()) {
-            context.getPlayer().displayClientMessage(Component.literal("A Base Core cannot be placed in this world."), true);
+            if (context.getPlayer() != null) {
+                context.getPlayer().displayClientMessage(Component.literal("A Base Core cannot be placed in this world."), true);
+            }
             return InteractionResult.FAIL;
         }
 
@@ -45,7 +47,7 @@ public final class BaseCoreItem extends Item {
             return InteractionResult.FAIL;
         }
 
-        data.setCore(target);
+        data.setCore(serverLevel, target);
         if (context.getPlayer() != null && !context.getPlayer().getAbilities().instabuild) {
             context.getItemInHand().shrink(1);
         }
