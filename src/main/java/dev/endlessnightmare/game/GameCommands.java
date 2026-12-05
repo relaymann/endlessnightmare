@@ -61,6 +61,11 @@ public final class GameCommands {
                         case INVASION -> "Invasion";
                         case FAILED -> "World locked";
                     };
+                    if (data.getPhase() == EndlessWorldData.Phase.INVASION) {
+                        context.getSource().sendSuccess(() -> Component.literal(
+                                state + " | Wave " + data.getWave() + " | " + data.getWaveEnemiesRemaining() + " enemies remaining"), false);
+                        return Command.SINGLE_SUCCESS;
+                    }
                     long seconds = data.getRemainingTicks(level.getGameTime()) / 20L;
                     context.getSource().sendSuccess(() -> Component.literal(
                             state + " | Wave " + data.getWave() + " | " + (seconds / 60L) + "m " + (seconds % 60L) + "s remaining"), false);

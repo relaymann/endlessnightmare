@@ -183,6 +183,10 @@ public final class EndlessWorldData extends SavedData {
         return waveEnemiesToSpawn;
     }
 
+    public int getWaveEnemiesRemaining() {
+        return waveEnemiesToSpawn + waveEnemiesAlive;
+    }
+
     public long getNextWaveSpawnTick() {
         return nextWaveSpawnTick;
     }

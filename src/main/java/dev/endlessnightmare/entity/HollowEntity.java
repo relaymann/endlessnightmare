@@ -33,7 +33,6 @@ public final class HollowEntity extends Monster implements SmartBrainOwner<Hollo
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.hollow.idle");
     private static final RawAnimation ATTACK = RawAnimation.begin().thenPlay("animation.hollow.attack");
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
-    private int navigationUpdateTick;
 
     public HollowEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
