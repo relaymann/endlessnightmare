@@ -30,7 +30,10 @@ public final class EndlessWorldData extends SavedData {
 
     private long worldStartTick = -1L;
     private long phaseEndTick;
+    private long nextWaveSpawnTick;
     private int wave;
+    private int waveEnemiesToSpawn;
+    private int waveEnemiesAlive;
     private int phase = Phase.WAITING_FOR_CORE.ordinal();
     private int warningMask;
     private boolean initialized;
@@ -52,7 +55,10 @@ public final class EndlessWorldData extends SavedData {
         EndlessWorldData data = new EndlessWorldData();
         data.worldStartTick = tag.getLong("WorldStartTick");
         data.phaseEndTick = tag.getLong("PhaseEndTick");
+        data.nextWaveSpawnTick = tag.getLong("NextWaveSpawnTick");
         data.wave = tag.getInt("Wave");
+        data.waveEnemiesToSpawn = tag.getInt("WaveEnemiesToSpawn");
+        data.waveEnemiesAlive = tag.getInt("WaveEnemiesAlive");
         data.phase = tag.getInt("Phase");
         data.warningMask = tag.getInt("WarningMask");
         data.initialized = tag.getBoolean("Initialized");
@@ -74,7 +80,10 @@ public final class EndlessWorldData extends SavedData {
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putLong("WorldStartTick", worldStartTick);
         tag.putLong("PhaseEndTick", phaseEndTick);
+        tag.putLong("NextWaveSpawnTick", nextWaveSpawnTick);
         tag.putInt("Wave", wave);
+        tag.putInt("WaveEnemiesToSpawn", waveEnemiesToSpawn);
+        tag.putInt("WaveEnemiesAlive", waveEnemiesAlive);
         tag.putInt("Phase", phase);
         tag.putInt("WarningMask", warningMask);
         tag.putBoolean("Initialized", initialized);
@@ -128,10 +137,9 @@ public final class EndlessWorldData extends SavedData {
             return;
         }
 
-        Phase current = getPhase();
-        if (current == Phase.PREPARATION && level.getGameTime() >= phaseEndTick) {
+        if (getPhase() == Phase.PREPARATION && level.getGameTime() >= phaseEndTick) {
             startWave(level);
-        } else if (current == Phase.INVASION && level.getGameTime() >= phaseEndTick) {
+        } else if (getPhase() == Phase.INVASION && waveEnemiesToSpawn == 0 && waveEnemiesAlive == 0) {
             finishWave(level);
         }
 
@@ -171,6 +179,35 @@ public final class EndlessWorldData extends SavedData {
         return wave;
     }
 
+    public int getWaveEnemiesToSpawn() {
+        return waveEnemiesToSpawn;
+    }
+
+    public long getNextWaveSpawnTick() {
+        return nextWaveSpawnTick;
+    }
+
+    public void waveEnemySpawned(long gameTime) {
+        if (waveEnemiesToSpawn > 0) {
+            waveEnemiesToSpawn--;
+            waveEnemiesAlive++;
+            nextWaveSpawnTick = gameTime + 100L;
+            setDirty();
+        }
+    }
+
+    public void deferWaveSpawn(long gameTime) {
+        nextWaveSpawnTick = gameTime + 20L;
+        setDirty();
+    }
+
+    public void waveEnemyDied() {
+        if (waveEnemiesAlive > 0) {
+            waveEnemiesAlive--;
+            setDirty();
+        }
+    }
+
     public long getRemainingTicks(long gameTime) {
         return Math.max(0L, phaseEndTick - gameTime);
     }
@@ -202,12 +239,28 @@ public final class EndlessWorldData extends SavedData {
         return true;
     }
 
+    public void failWorld(ServerLevel level, String reason) {
+        fail(level, reason);
+    }
+
     private void startWave(ServerLevel level) {
         wave++;
         phase = Phase.INVASION.ordinal();
-        phaseEndTick = level.getGameTime() + getWaveDuration(wave);
+        waveEnemiesToSpawn = getWaveEnemyCount(wave);
+        waveEnemiesAlive = 0;
+        nextWaveSpawnTick = level.getGameTime();
+        phaseEndTick = 0L;
         setDirty();
         broadcast(level, "Invasion " + wave + " has begun.");
+    }
+
+    private int getWaveEnemyCount(int currentWave) {
+        if (currentWave <= 25) return 2 + currentWave / 5;
+        if (currentWave <= 50) return 7 + (currentWave - 25) / 3;
+        if (currentWave <= 100) return 15 + (currentWave - 50) / 2;
+        if (currentWave <= 200) return 40 + (currentWave - 100) / 4;
+        if (currentWave <= 500) return 65 + (currentWave - 200) / 5;
+        return 125 + (currentWave - 500) / 8;
     }
 
     private void finishWave(ServerLevel level) {
@@ -215,11 +268,6 @@ public final class EndlessWorldData extends SavedData {
         phaseEndTick = level.getGameTime() + ENConfig.PREPARATION_MINUTES.get() * TICKS_PER_MINUTE;
         setDirty();
         broadcast(level, "Invasion " + wave + " repelled. 15 minutes to prepare. Use /skip to begin early.");
-    }
-
-    private long getWaveDuration(int currentWave) {
-        int minutes = currentWave <= 25 ? 3 : currentWave <= 50 ? 4 : currentWave <= 100 ? 5 : 6;
-        return minutes * TICKS_PER_MINUTE;
     }
 
     private void fail(ServerLevel level, String reason) {

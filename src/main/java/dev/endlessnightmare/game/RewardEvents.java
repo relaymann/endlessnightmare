@@ -15,10 +15,29 @@ public final class RewardEvents {
     }
 
     @SubscribeEvent
-    public static void onEnemyDeath(LivingDeathEvent event) {
+    public static void onLivingDeath(LivingDeathEvent event) {
         LivingEntity entity = event.getEntity();
-        if (!(entity.level() instanceof ServerLevel level)
-                || !(event.getSource().getEntity() instanceof ServerPlayer player)
+        if (!(entity.level() instanceof ServerLevel level)) {
+            return;
+        }
+
+        EndlessWorldData data = EndlessWorldData.get(level);
+        if (entity.getPersistentData().getBoolean("EndlessWaveEnemy")
+                && !entity.getPersistentData().getBoolean("EndlessWaveCountedDown")) {
+            entity.getPersistentData().putBoolean("EndlessWaveCountedDown", true);
+            data.waveEnemyDied();
+        }
+
+        if (entity instanceof ServerPlayer player) {
+            boolean anotherAlive = level.getServer().getPlayerList().getPlayers().stream()
+                    .anyMatch(other -> other != player && other.isAlive());
+            if (!anotherAlive) {
+                data.failWorld(level, "All players have fallen.");
+            }
+            return;
+        }
+
+        if (!(event.getSource().getEntity() instanceof ServerPlayer killer)
                 || !BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getNamespace().equals(EndlessNightmare.MOD_ID)
                 || entity.getPersistentData().getBoolean("EndlessRewarded")) {
             return;
@@ -26,9 +45,8 @@ public final class RewardEvents {
 
         entity.getPersistentData().putBoolean("EndlessRewarded", true);
         EnemyRank rank = EnemyRank.fromId(entity.getPersistentData().getString("EndlessRank"));
-        EndlessWorldData data = EndlessWorldData.get(level);
-        data.addCoins(player.getUUID(), rank.reward());
-        player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+        data.addCoins(killer.getUUID(), rank.reward());
+        killer.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                 String.format("+%.2f coins", rank.reward())));
     }
 }
