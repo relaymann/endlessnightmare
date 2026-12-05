@@ -193,7 +193,7 @@ public final class GameCommands {
             return 0;
         }
 
-        int currentLevel = data.getTurretUpgrade(nearest);
+        int currentLevel = data.getTurretUpgrade(level, nearest);
         if (currentLevel >= 3) {
             context.getSource().sendFailure(Component.literal("This turret is fully upgraded."));
             return 0;
@@ -208,7 +208,7 @@ public final class GameCommands {
             context.getSource().sendFailure(Component.literal("Not enough coins."));
             return 0;
         }
-        data.setTurretUpgrade(nearest, currentLevel + 1);
+        data.setTurretUpgrade(level, nearest, currentLevel + 1);
         int nextLevel = currentLevel + 1;
         context.getSource().sendSuccess(() -> Component.literal("Turret upgraded to level " + nextLevel + "."), false);
         return Command.SINGLE_SUCCESS;

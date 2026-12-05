@@ -25,8 +25,14 @@ public final class ElectricFenceBlock extends GeoDefenseBlock {
             Block.box(12, 0, 1, 15, 16, 4),
             Block.box(1, 0, 12, 4, 16, 15),
             Block.box(12, 0, 12, 15, 16, 15),
-            Block.box(2, 5, 2, 14, 7, 14),
-            Block.box(2, 11, 2, 14, 13, 14));
+            Block.box(2, 5, 2, 14, 7, 4),
+            Block.box(2, 5, 12, 14, 7, 14),
+            Block.box(2, 5, 4, 4, 7, 12),
+            Block.box(12, 5, 4, 14, 7, 12),
+            Block.box(2, 11, 2, 14, 13, 4),
+            Block.box(2, 11, 12, 14, 13, 14),
+            Block.box(2, 11, 4, 4, 13, 12),
+            Block.box(12, 11, 4, 14, 13, 12));
 
     public ElectricFenceBlock() {
         super(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BARS)

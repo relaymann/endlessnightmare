@@ -62,7 +62,8 @@ public final class SiegebreakerEntity extends HollowEntity {
                 : ("HUNTER".equals(type) ? 105L : 135L);
         if (time % interval != 0L) return;
         Player target = level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(20.0D),
-                        player -> player.isAlive() && !player.isCreative() && !player.isSpectator())
+                        player -> player.isAlive() && !player.isCreative() && !player.isSpectator()
+                                && player.distanceToSqr(this) <= 400.0D)
                 .stream().min(java.util.Comparator.comparingDouble(player -> distanceToSqr(player))).orElse(null);
         if (target != null) {
             Vec3 direction = target.position().subtract(position()).normalize();
@@ -79,7 +80,8 @@ public final class SiegebreakerEntity extends HollowEntity {
         level.playSound(null, blockPosition(), SoundEvents.GENERIC_EXPLODE.value(),
                 SoundSource.HOSTILE, 0.9F, 0.6F);
         for (Player player : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(radius))) {
-            if (!player.isAlive() || player.isCreative() || player.isSpectator()) continue;
+            if (!player.isAlive() || player.isCreative() || player.isSpectator()
+                    || player.distanceToSqr(this) > radius * radius) continue;
             player.hurt(damageSources().mobAttack(this), damage);
             Vec3 push = player.position().subtract(position()).normalize();
             player.push(push.x * knockback, 0.4D, push.z * knockback);
