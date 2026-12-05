@@ -17,6 +17,9 @@ public final class ENConfig {
     public static final ModConfigSpec.DoubleValue CANNON_TURRET_PRICE;
     public static final ModConfigSpec.DoubleValue MANUAL_CANNON_PRICE;
     public static final ModConfigSpec.DoubleValue TURRET_UPGRADE_PRICE;
+    public static final ModConfigSpec.DoubleValue POWER_GENERATOR_PRICE;
+    public static final ModConfigSpec.DoubleValue POWER_CABLE_PRICE;
+    public static final ModConfigSpec.DoubleValue ELECTRIC_FENCE_PRICE;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -35,6 +38,9 @@ public final class ENConfig {
         CANNON_TURRET_PRICE = builder.defineInRange("cannonTurretPrice", 10.0D, 0.1D, 10000.0D);
         MANUAL_CANNON_PRICE = builder.defineInRange("manualCannonPrice", 15.0D, 0.1D, 10000.0D);
         TURRET_UPGRADE_PRICE = builder.defineInRange("turretUpgradePrice", 10.0D, 0.1D, 10000.0D);
+        POWER_GENERATOR_PRICE = builder.defineInRange("powerGeneratorPrice", 20.0D, 0.1D, 10000.0D);
+        POWER_CABLE_PRICE = builder.defineInRange("powerCablePrice", 0.25D, 0.1D, 10000.0D);
+        ELECTRIC_FENCE_PRICE = builder.defineInRange("electricFencePrice", 4.0D, 0.1D, 10000.0D);
         builder.pop();
 
         SPEC = builder.build();

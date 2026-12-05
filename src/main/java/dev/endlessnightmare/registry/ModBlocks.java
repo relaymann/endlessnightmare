@@ -8,6 +8,9 @@ import dev.endlessnightmare.block.ShopTerminalBlock;
 import dev.endlessnightmare.block.ReinforcedWallBlock;
 import dev.endlessnightmare.block.SpikeTrapBlock;
 import dev.endlessnightmare.block.GeoDefenseBlock;
+import dev.endlessnightmare.block.PowerGeneratorBlock;
+import dev.endlessnightmare.block.PowerCableBlock;
+import dev.endlessnightmare.block.ElectricFenceBlock;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -28,6 +31,9 @@ public final class ModBlocks {
     public static final Supplier<Block> CANNON_TURRET = BLOCKS.register("cannon_turret", CannonTurretBlock::new);
     public static final Supplier<Block> REINFORCED_WALL = BLOCKS.register("reinforced_wall", ReinforcedWallBlock::new);
     public static final Supplier<Block> SPIKE_TRAP = BLOCKS.register("spike_trap", SpikeTrapBlock::new);
+    public static final Supplier<Block> POWER_GENERATOR = BLOCKS.register("power_generator", PowerGeneratorBlock::new);
+    public static final Supplier<Block> POWER_CABLE = BLOCKS.register("power_cable", PowerCableBlock::new);
+    public static final Supplier<Block> ELECTRIC_FENCE = BLOCKS.register("electric_fence", ElectricFenceBlock::new);
 
     private ModBlocks() {
     }

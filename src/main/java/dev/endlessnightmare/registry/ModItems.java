@@ -28,6 +28,12 @@ public final class ModItems {
             new BlockItem(ModBlocks.REINFORCED_WALL.get(), new Item.Properties()));
     public static final Supplier<Item> SPIKE_TRAP = ITEMS.register("spike_trap", () ->
             new BlockItem(ModBlocks.SPIKE_TRAP.get(), new Item.Properties()));
+    public static final Supplier<Item> POWER_GENERATOR = ITEMS.register("power_generator", () ->
+            new BlockItem(ModBlocks.POWER_GENERATOR.get(), new Item.Properties()));
+    public static final Supplier<Item> POWER_CABLE = ITEMS.register("power_cable", () ->
+            new BlockItem(ModBlocks.POWER_CABLE.get(), new Item.Properties()));
+    public static final Supplier<Item> ELECTRIC_FENCE = ITEMS.register("electric_fence", () ->
+            new BlockItem(ModBlocks.ELECTRIC_FENCE.get(), new Item.Properties()));
 
     private ModItems() {
     }

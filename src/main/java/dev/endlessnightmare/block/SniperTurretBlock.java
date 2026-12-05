@@ -22,4 +22,9 @@ public final class SniperTurretBlock extends AutomatedTurretBlock {
     protected int cooldown() {
         return 30;
     }
+
+    @Override
+    protected int energyUse() {
+        return 4;
+    }
 }

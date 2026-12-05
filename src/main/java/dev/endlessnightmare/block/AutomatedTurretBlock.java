@@ -2,6 +2,7 @@ package dev.endlessnightmare.block;
 
 import dev.endlessnightmare.entity.ModEntities;
 import dev.endlessnightmare.game.EndlessWorldData;
+import dev.endlessnightmare.game.PowerNetwork;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
@@ -25,6 +26,8 @@ public abstract class AutomatedTurretBlock extends GeoDefenseBlock {
     protected abstract float damage();
 
     protected abstract int cooldown();
+
+    protected abstract int energyUse();
 
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
@@ -58,7 +61,8 @@ public abstract class AutomatedTurretBlock extends GeoDefenseBlock {
                 .min(java.util.Comparator.comparingDouble(entity -> entity.distanceToSqr(Vec3.atCenterOf(pos))))
                 .orElse(null);
 
-        if (target != null && target.hurt(level.damageSources().magic(), effectiveDamage)) {
+        if (target != null && PowerNetwork.consume(level, pos, energyUse())
+                && target.hurt(level.damageSources().magic(), effectiveDamage)) {
             ServerPlayer defender = level.players().stream()
                     .filter(ServerPlayer::isAlive)
                     .filter(player -> player.distanceToSqr(Vec3.atCenterOf(pos)) <= 64.0D * 64.0D)

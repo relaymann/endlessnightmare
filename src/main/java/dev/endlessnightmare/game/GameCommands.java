@@ -103,7 +103,10 @@ public final class GameCommands {
                                     + " | Cannon Turret " + ENConfig.CANNON_TURRET_PRICE.get()
                                     + " | Manual Cannon " + ENConfig.MANUAL_CANNON_PRICE.get()
                                     + " | Repair " + ENConfig.CORE_REPAIR_PRICE.get() + " per 10 health"
-                                    + " | Turret upgrade " + ENConfig.TURRET_UPGRADE_PRICE.get() + " per level"), false);
+                                    + " | Turret upgrade " + ENConfig.TURRET_UPGRADE_PRICE.get() + " per level"
+                                    + " | Generator " + ENConfig.POWER_GENERATOR_PRICE.get()
+                                    + " | Cable " + ENConfig.POWER_CABLE_PRICE.get()
+                                    + " | Electric Fence " + ENConfig.ELECTRIC_FENCE_PRICE.get()), false);
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(Commands.literal("repair")
@@ -128,7 +131,27 @@ public final class GameCommands {
                                         ENConfig.CANNON_TURRET_PRICE.get(), "Cannon Turret")))
                         .then(Commands.literal("manual_cannon")
                                 .executes(context -> purchase(context, ModItems.MANUAL_CANNON.get(),
-                                        ENConfig.MANUAL_CANNON_PRICE.get(), "Manual Cannon")))));
+                                        ENConfig.MANUAL_CANNON_PRICE.get(), "Manual Cannon")))
+                        .then(Commands.literal("generator")
+                                .executes(context -> purchase(context, ModItems.POWER_GENERATOR.get(),
+                                        ENConfig.POWER_GENERATOR_PRICE.get(), "Power Generator")))
+                        .then(Commands.literal("cable")
+                                .executes(context -> purchase(context, ModItems.POWER_CABLE.get(),
+                                        ENConfig.POWER_CABLE_PRICE.get(), "Power Cable")))
+                        .then(Commands.literal("fence")
+                                .executes(context -> purchase(context, ModItems.ELECTRIC_FENCE.get(),
+                                        ENConfig.ELECTRIC_FENCE_PRICE.get(), "Electric Fence")))));
+
+        event.getDispatcher().register(Commands.literal("power")
+                .executes(context -> {
+                    ServerPlayer player = context.getSource().getPlayerOrException();
+                    ServerLevel level = player.serverLevel();
+                    int charge = PowerNetwork.charge(level, player.blockPosition());
+                    context.getSource().sendSuccess(() -> Component.literal(charge > 0
+                            ? "Connected grid charge: " + charge + " / 3000"
+                            : "No powered generator connection. Place a generator nearby or connect it with power cables."), false);
+                    return Command.SINGLE_SUCCESS;
+                }));
 
         event.getDispatcher().register(Commands.literal("coins")
                 .executes(context -> {

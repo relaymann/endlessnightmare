@@ -16,5 +16,11 @@
   "item.endlessnightmare.cannon_turret": "Cannon Turret",
   "item.endlessnightmare.manual_cannon": "Manual Cannon",
   "item.endlessnightmare.reinforced_wall": "Reinforced Wall",
-  "item.endlessnightmare.spike_trap": "Spike Trap"
+  "item.endlessnightmare.spike_trap": "Spike Trap",
+  "block.endlessnightmare.power_generator": "Power Generator",
+  "block.endlessnightmare.power_cable": "Power Cable",
+  "block.endlessnightmare.electric_fence": "Electric Fence",
+  "item.endlessnightmare.power_generator": "Power Generator",
+  "item.endlessnightmare.power_cable": "Power Cable",
+  "item.endlessnightmare.electric_fence": "Electric Fence"
 }

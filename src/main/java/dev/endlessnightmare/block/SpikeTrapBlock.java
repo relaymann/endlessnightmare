@@ -1,6 +1,7 @@
 package dev.endlessnightmare.block;
 
 import dev.endlessnightmare.entity.ModEntities;
+import dev.endlessnightmare.game.PowerNetwork;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,9 +30,11 @@ public final class SpikeTrapBlock extends GeoDefenseBlock {
         if (level.getGameTime() - lastHit < 20L) {
             return;
         }
+        if (!(level instanceof ServerLevel serverLevel) || !PowerNetwork.consume(serverLevel, pos, 1)) {
+            return;
+        }
         entity.getPersistentData().putLong("EndlessSpikeHit", level.getGameTime());
-        if (monster.hurt(level.damageSources().magic(), 2.0F)
-                && level instanceof ServerLevel serverLevel) {
+        if (monster.hurt(level.damageSources().magic(), 2.0F)) {
             ServerPlayer defender = serverLevel.players().stream()
                     .filter(ServerPlayer::isAlive)
                     .filter(player -> player.distanceToSqr(Vec3.atCenterOf(pos)) <= 64.0D * 64.0D)

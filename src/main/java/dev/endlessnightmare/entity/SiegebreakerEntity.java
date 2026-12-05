@@ -2,6 +2,7 @@ package dev.endlessnightmare.entity;
 
 import dev.endlessnightmare.game.EndlessWorldData;
 import dev.endlessnightmare.game.EnemyTactics;
+import dev.endlessnightmare.game.EnemyTactics;
 import dev.endlessnightmare.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -51,8 +52,9 @@ public final class SiegebreakerEntity extends HollowEntity {
             return;
         }
 
-        BlockPos weakPoint = EnemyTactics.findWeakPoint(serverLevel, core);
+        BlockPos weakPoint = EnemyTactics.coordinateSiege(this, serverLevel, core);
         if (weakPoint == null) {
+            getNavigation().moveTo(core.getX() + 0.5D, core.getY(), core.getZ() + 0.5D, 0.9D);
             return;
         }
         if (distanceToSqr(weakPoint.getCenter()) <= 4.0D) {

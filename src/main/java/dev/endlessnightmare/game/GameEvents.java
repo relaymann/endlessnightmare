@@ -5,6 +5,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.minecraft.tags.BlockTags;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -38,6 +41,24 @@ public final class GameEvents {
     @SubscribeEvent
     public static void onBlockPlace(BlockEvent.EntityPlaceEvent event) {
         if (event.getLevel() instanceof ServerLevel level) {
+            EnemyTactics.reportNoise(level, event.getPos(), 20.0D);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerFootsteps(PlayerTickEvent.Post event) {
+        if (event.getEntity().tickCount % 10 != 0 || !event.getEntity().onGround()
+                || event.getEntity().getDeltaMovement().horizontalDistanceSqr() < 0.012D
+                || !(event.getEntity().level() instanceof ServerLevel level)) {
+            return;
+        }
+        EnemyTactics.reportNoise(level, event.getEntity().blockPosition(), 14.0D);
+    }
+
+    @SubscribeEvent
+    public static void onDoorInteraction(PlayerInteractEvent.RightClickBlock event) {
+        if (event.getLevel() instanceof ServerLevel level
+                && level.getBlockState(event.getPos()).is(BlockTags.DOORS)) {
             EnemyTactics.reportNoise(level, event.getPos(), 20.0D);
         }
     }
