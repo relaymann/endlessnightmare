@@ -29,7 +29,10 @@ public final class GameCommands {
                         context.getSource().sendFailure(Component.literal("A Base Core cannot be issued in this world."));
                         return 0;
                     }
-                    player.getInventory().add(ModItems.BASE_CORE.get().getDefaultInstance());
+                    net.minecraft.world.item.ItemStack core = ModItems.BASE_CORE.get().getDefaultInstance();
+                    if (!player.getInventory().add(core)) {
+                        player.drop(core, false);
+                    }
                     context.getSource().sendSuccess(() -> Component.literal("Base Core received. Place it on a solid surface."), false);
                     return Command.SINGLE_SUCCESS;
                 }));

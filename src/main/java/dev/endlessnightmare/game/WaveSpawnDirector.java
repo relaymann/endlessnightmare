@@ -31,7 +31,11 @@ public final class WaveSpawnDirector {
             int distance = 14 + level.random.nextInt(9);
             int x = net.minecraft.util.Mth.floor(core.getX() + Math.cos(angle) * distance);
             int z = net.minecraft.util.Mth.floor(core.getZ() + Math.sin(angle) * distance);
-            BlockPos pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z));
+            BlockPos column = new BlockPos(x, level.getMinBuildHeight(), z);
+            if (!level.hasChunkAt(column)) {
+                continue;
+            }
+            BlockPos pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
 
             if (!level.hasChunkAt(pos)
                     || !level.getBlockState(pos).isAir()

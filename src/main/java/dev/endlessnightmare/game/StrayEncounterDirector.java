@@ -50,7 +50,11 @@ public final class StrayEncounterDirector {
             int distance = 20 + level.random.nextInt(13);
             int x = net.minecraft.util.Mth.floor(player.getX() + Math.cos(angle) * distance);
             int z = net.minecraft.util.Mth.floor(player.getZ() + Math.sin(angle) * distance);
-            BlockPos pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z));
+            BlockPos column = new BlockPos(x, level.getMinBuildHeight(), z);
+            if (!level.hasChunkAt(column)) {
+                continue;
+            }
+            BlockPos pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
 
             if (!level.hasChunkAt(pos) || !level.getBlockState(pos).isAir()
                     || !level.getBlockState(pos.above()).isAir()

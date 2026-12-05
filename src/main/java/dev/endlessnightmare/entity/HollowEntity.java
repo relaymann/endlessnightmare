@@ -33,6 +33,7 @@ public final class HollowEntity extends Monster implements SmartBrainOwner<Hollo
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.hollow.idle");
     private static final RawAnimation ATTACK = RawAnimation.begin().thenPlay("animation.hollow.attack");
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    private int navigationUpdateTick;
 
     public HollowEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -49,6 +50,9 @@ public final class HollowEntity extends Monster implements SmartBrainOwner<Hollo
         super.customServerAiStep();
         tickBrain(this);
         LivingEntity target = getTarget();
+        if (tickCount % 10 != 0) {
+            return;
+        }
         if (target != null && target.isAlive()) {
             getNavigation().moveTo(target, 0.9D);
         } else {

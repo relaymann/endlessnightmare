@@ -30,7 +30,7 @@ public final class MachineGunTurretBlock extends Block {
     @Override
     public void tick(BlockState state, ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource random) {
         Monster target = level.getEntitiesOfClass(Monster.class, new AABB(pos).inflate(14.0D),
-                        Monster::isAlive)
+                        entity -> entity.isAlive() && entity.getType() != dev.endlessnightmare.entity.ModEntities.WATCHER.get())
                 .stream()
                 .filter(entity -> hasClearShot(level, pos, entity))
                 .min(java.util.Comparator.comparingDouble(entity -> entity.distanceToSqr(Vec3.atCenterOf(pos))))
