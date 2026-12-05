@@ -2,6 +2,8 @@ package dev.endlessnightmare.client;
 
 import dev.endlessnightmare.EndlessNightmare;
 import dev.endlessnightmare.entity.ModEntities;
+import dev.endlessnightmare.registry.ModBlockEntities;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -17,5 +19,6 @@ public final class ClientEvents {
         event.registerEntityRenderer(ModEntities.WATCHER.get(), WatcherRenderer::new);
         event.registerEntityRenderer(ModEntities.HOLLOW.get(), HollowRenderer::new);
         event.registerEntityRenderer(ModEntities.SIEGEBREAKER.get(), SiegebreakerRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.DEFENSE_BLOCK_ENTITY.get(), context -> new DefenseBlockRenderer());
     }
 }
