@@ -1,0 +1,56 @@
+package dev.endlessnightmare.item;
+
+import dev.endlessnightmare.game.EndlessWorldData;
+import dev.endlessnightmare.registry.ModBlocks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+
+public final class BaseCoreItem extends Item {
+    public BaseCoreItem(Properties properties) {
+        super(properties);
+    }
+
+    @Override
+    public InteractionResult useOn(UseOnContext context) {
+        Level level = context.getLevel();
+        if (level.isClientSide) {
+            return InteractionResult.SUCCESS;
+        }
+        if (!(level instanceof ServerLevel serverLevel)) {
+            return InteractionResult.FAIL;
+        }
+
+        EndlessWorldData data = EndlessWorldData.get(serverLevel);
+        if (data.hasCore() || data.isFailed()) {
+            context.getPlayer().displayClientMessage(Component.literal("A Base Core cannot be placed in this world."), true);
+            return InteractionResult.FAIL;
+        }
+
+        BlockPos target = context.getClickedPos().relative(context.getClickedFace());
+        BlockState support = level.getBlockState(context.getClickedPos());
+        if (!level.getBlockState(target).canBeReplaced()
+                || !support.isFaceSturdy(level, context.getClickedPos(), context.getClickedFace())
+                || !level.getEntities(null, new AABB(target)).isEmpty()) {
+            return InteractionResult.FAIL;
+        }
+
+        if (!level.setBlock(target, ModBlocks.BASE_CORE.get().defaultBlockState(), 3)) {
+            return InteractionResult.FAIL;
+        }
+
+        data.setCore(target);
+        if (context.getPlayer() != null && !context.getPlayer().getAbilities().instabuild) {
+            context.getItemInHand().shrink(1);
+        }
+        level.players().forEach(player -> player.displayClientMessage(
+                Component.literal("Base Core established. First invasion begins after preparation."), false));
+        return InteractionResult.SUCCESS;
+    }
+}
