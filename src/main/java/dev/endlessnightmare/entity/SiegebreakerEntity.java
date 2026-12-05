@@ -4,6 +4,9 @@ import dev.endlessnightmare.game.EndlessWorldData;
 import dev.endlessnightmare.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -18,6 +21,10 @@ public final class SiegebreakerEntity extends HollowEntity {
     protected void customServerAiStep() {
         super.customServerAiStep();
         if (getPersistentData().getBoolean("EndlessBoss") && tickCount % 100 == 0) {
+            if (level() instanceof ServerLevel bossLevel) {
+                bossLevel.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.25D, getZ(), 20, 1.5D, 0.15D, 1.5D, 0.03D);
+                bossLevel.playSound(null, blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 0.8F, 0.65F);
+            }
             for (Player player : level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(4.5D))) {
                 if (player.isAlive() && !player.isCreative() && !player.isSpectator()) {
                     player.hurt(damageSources().mobAttack(this), 4.0F);
