@@ -135,7 +135,7 @@ public final class EndlessWorldData extends SavedData {
             finishWave(level);
         }
 
-        if (corePlaced && !level.getBlockState(getCorePos()).is(ModBlocks.BASE_CORE.get())) {
+        if (corePlaced && level.hasChunkAt(getCorePos()) && !level.getBlockState(getCorePos()).is(ModBlocks.BASE_CORE.get())) {
             fail(level, "The Base Core has been destroyed.");
         }
     }
