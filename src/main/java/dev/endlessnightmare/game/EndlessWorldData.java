@@ -34,6 +34,7 @@ public final class EndlessWorldData extends SavedData {
     private int wave;
     private int waveEnemiesToSpawn;
     private int waveEnemiesAlive;
+    private boolean bossSpawnPending;
     private int phase = Phase.WAITING_FOR_CORE.ordinal();
     private int warningMask;
     private boolean initialized;
@@ -61,6 +62,7 @@ public final class EndlessWorldData extends SavedData {
         data.wave = tag.getInt("Wave");
         data.waveEnemiesToSpawn = tag.getInt("WaveEnemiesToSpawn");
         data.waveEnemiesAlive = tag.getInt("WaveEnemiesAlive");
+        data.bossSpawnPending = tag.getBoolean("BossSpawnPending");
         data.phase = tag.getInt("Phase");
         data.warningMask = tag.getInt("WarningMask");
         data.initialized = tag.getBoolean("Initialized");
@@ -92,6 +94,7 @@ public final class EndlessWorldData extends SavedData {
         tag.putInt("Wave", wave);
         tag.putInt("WaveEnemiesToSpawn", waveEnemiesToSpawn);
         tag.putInt("WaveEnemiesAlive", waveEnemiesAlive);
+        tag.putBoolean("BossSpawnPending", bossSpawnPending);
         tag.putInt("Phase", phase);
         tag.putInt("WarningMask", warningMask);
         tag.putBoolean("Initialized", initialized);
@@ -256,6 +259,15 @@ public final class EndlessWorldData extends SavedData {
         return waveEnemiesToSpawn;
     }
 
+    public boolean hasBossPending() {
+        return bossSpawnPending;
+    }
+
+    public void bossSpawned() {
+        bossSpawnPending = false;
+        setDirty();
+    }
+
     public int getWaveEnemiesRemaining() {
         return waveEnemiesToSpawn + waveEnemiesAlive;
     }
@@ -331,11 +343,19 @@ public final class EndlessWorldData extends SavedData {
         wave++;
         phase = Phase.INVASION.ordinal();
         waveEnemiesToSpawn = getWaveEnemyCount(wave);
+        bossSpawnPending = isBossMilestone(wave) || (wave >= 10 && level.random.nextFloat() < 0.02F);
+        if (bossSpawnPending) {
+            waveEnemiesToSpawn++;
+        }
         waveEnemiesAlive = 0;
         nextWaveSpawnTick = level.getGameTime();
         phaseEndTick = 0L;
         setDirty();
         broadcast(level, "Invasion " + wave + " has begun.");
+    }
+
+    private boolean isBossMilestone(int currentWave) {
+        return currentWave == 25 || currentWave == 50 || currentWave >= 100 && currentWave % 50 == 0;
     }
 
     private int getWaveEnemyCount(int currentWave) {
