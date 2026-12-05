@@ -1,0 +1,70 @@
+package dev.endlessnightmare.game;
+
+import dev.endlessnightmare.config.ENConfig;
+import dev.endlessnightmare.entity.ModEntities;
+import dev.endlessnightmare.entity.WatcherEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Heightmap;
+import net.minecraft.world.phys.AABB;
+
+public final class StrayEncounterDirector {
+    private StrayEncounterDirector() {
+    }
+
+    public static void tick(ServerLevel level, EndlessWorldData data) {
+        if (data.getPhase() != EndlessWorldData.Phase.PREPARATION || data.isFailed()) {
+            return;
+        }
+
+        int active = level.getEntitiesOfClass(WatcherEntity.class, new AABB(
+                level.getWorldBorder().getMinX(), level.getMinBuildHeight(), level.getWorldBorder().getMinZ(),
+                level.getWorldBorder().getMaxX(), level.getMaxBuildHeight(), level.getWorldBorder().getMaxZ()
+        ), Entity::isAlive).size();
+        if (active >= ENConfig.MAX_ACTIVE_HOSTILES.get()) {
+            return;
+        }
+
+        for (ServerPlayer player : level.players()) {
+            if (active >= ENConfig.MAX_ACTIVE_HOSTILES.get()) {
+                return;
+            }
+            if (level.random.nextDouble() >= ENConfig.STRAY_ENCOUNTER_CHANCE.get()) {
+                continue;
+            }
+            if (spawnWatcher(level, data, player)) {
+                active++;
+            }
+        }
+    }
+
+    private static boolean spawnWatcher(ServerLevel level, EndlessWorldData data, ServerPlayer player) {
+        for (int attempt = 0; attempt < 6; attempt++) {
+            double angle = level.random.nextDouble() * Math.PI * 2.0D;
+            int distance = 20 + level.random.nextInt(13);
+            int x = net.minecraft.util.Mth.floor(player.getX() + Math.cos(angle) * distance);
+            int z = net.minecraft.util.Mth.floor(player.getZ() + Math.sin(angle) * distance);
+            BlockPos pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z));
+
+            if (!level.hasChunkAt(pos) || !level.getBlockState(pos).isAir()
+                    || !level.getBlockState(pos.above()).isAir()
+                    || level.getMaxLocalRawBrightness(pos) > 8
+                    || pos.distToCenterSqr(data.getCorePos().getCenter()) < 144.0D) {
+                continue;
+            }
+
+            WatcherEntity watcher = ModEntities.WATCHER.get().create(level);
+            if (watcher == null) {
+                return false;
+            }
+            watcher.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D,
+                    level.random.nextFloat() * 360.0F, 0.0F);
+            watcher.getPersistentData().putString("EndlessRank", "REGULAR_1");
+            watcher.setSilent(true);
+            return level.addFreshEntity(watcher);
+        }
+        return false;
+    }
+}
