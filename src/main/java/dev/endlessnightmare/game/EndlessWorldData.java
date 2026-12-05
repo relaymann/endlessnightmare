@@ -214,6 +214,16 @@ public final class EndlessWorldData extends SavedData {
         setDirty();
     }
 
+    public void moveCore(BlockPos pos) {
+        if (!corePlaced || failed || getPhase() != Phase.PREPARATION) {
+            return;
+        }
+        coreX = pos.getX();
+        coreY = pos.getY();
+        coreZ = pos.getZ();
+        setDirty();
+    }
+
     public boolean hasCore() {
         return corePlaced;
     }

@@ -34,7 +34,7 @@ public final class GameCommands {
                         context.getSource().sendFailure(Component.literal("The Base Core must be placed in the Overworld."));
                         return 0;
                     }
-                    if (data.isFailed() || data.hasCore() || data.isCorePlacementExpired(level.getGameTime())) {
+                    if (data.isFailed() || (!data.hasCore() && data.isCorePlacementExpired(level.getGameTime()))) {
                         context.getSource().sendFailure(Component.literal("A Base Core cannot be issued in this world."));
                         return 0;
                     }
@@ -42,7 +42,10 @@ public final class GameCommands {
                     if (!player.getInventory().add(core)) {
                         player.drop(core, false);
                     }
-                    context.getSource().sendSuccess(() -> Component.literal("Base Core received. Place it on a solid surface."), false);
+                    String message = data.hasCore()
+                            ? "Base Core received. Place it during preparation to relocate the active Base Core."
+                            : "Base Core received. Place it on a solid surface.";
+                    context.getSource().sendSuccess(() -> Component.literal(message), false);
                     return Command.SINGLE_SUCCESS;
                 }));
 

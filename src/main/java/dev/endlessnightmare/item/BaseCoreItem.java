@@ -28,9 +28,24 @@ public final class BaseCoreItem extends Item {
         }
 
         EndlessWorldData data = EndlessWorldData.get(serverLevel);
-        if (data.hasCore() || data.isFailed() || data.isCorePlacementExpired(serverLevel.getGameTime())) {
+        if (data.isFailed() || (!data.hasCore() && data.isCorePlacementExpired(serverLevel.getGameTime()))) {
             if (context.getPlayer() != null) {
                 context.getPlayer().displayClientMessage(Component.literal("A Base Core cannot be placed in this world."), true);
+            }
+            return InteractionResult.FAIL;
+        }
+
+        boolean relocating = data.hasCore();
+        BlockPos previousCore = relocating ? data.getCorePos() : null;
+        if (relocating && data.getPhase() != EndlessWorldData.Phase.PREPARATION) {
+            if (context.getPlayer() != null) {
+                context.getPlayer().displayClientMessage(Component.literal("The Base Core can only be relocated during preparation."), true);
+            }
+            return InteractionResult.FAIL;
+        }
+        if (relocating && !level.hasChunkAt(previousCore)) {
+            if (context.getPlayer() != null) {
+                context.getPlayer().displayClientMessage(Component.literal("Load the current Base Core's area before relocating it."), true);
             }
             return InteractionResult.FAIL;
         }
@@ -47,7 +62,14 @@ public final class BaseCoreItem extends Item {
             return InteractionResult.FAIL;
         }
 
-        data.setCore(serverLevel, target);
+        if (relocating) {
+            if (level.getBlockState(previousCore).is(ModBlocks.BASE_CORE.get())) {
+                level.setBlock(previousCore, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            }
+            data.moveCore(target);
+        } else {
+            data.setCore(serverLevel, target);
+        }
         for (net.minecraft.core.Direction direction : net.minecraft.core.Direction.Plane.HORIZONTAL) {
             BlockPos shopPos = target.relative(direction);
             BlockPos shopFloor = shopPos.below();
@@ -60,8 +82,10 @@ public final class BaseCoreItem extends Item {
         if (context.getPlayer() != null && !context.getPlayer().getAbilities().instabuild) {
             context.getItemInHand().shrink(1);
         }
-        level.players().forEach(player -> player.displayClientMessage(
-                Component.literal("Base Core established. First invasion begins after preparation."), false));
+        String message = relocating
+                ? "Base Core relocated. Its health and wave progress were preserved."
+                : "Base Core established. First invasion begins after preparation.";
+        level.players().forEach(player -> player.displayClientMessage(Component.literal(message), false));
         return InteractionResult.SUCCESS;
     }
 }
