@@ -1,6 +1,8 @@
 package dev.endlessnightmare.registry;
 
 import dev.endlessnightmare.EndlessNightmare;
+import dev.endlessnightmare.block.MachineGunTurretBlock;
+import dev.endlessnightmare.block.ShopTerminalBlock;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -15,6 +17,8 @@ public final class ModBlocks {
     public static final Supplier<Block> BASE_CORE = BLOCKS.register("base_core", () ->
             new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.REINFORCED_DEEPSLATE)
                     .strength(8.0F, 12.0F).sound(SoundType.NETHERITE_BLOCK).lightLevel(state -> 5)));
+    public static final Supplier<Block> SHOP_TERMINAL = BLOCKS.register("shop_terminal", ShopTerminalBlock::new);
+    public static final Supplier<Block> MACHINE_GUN_TURRET = BLOCKS.register("machine_gun_turret", MachineGunTurretBlock::new);
 
     private ModBlocks() {
     }
