@@ -16,6 +16,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.server.level.ServerLevel;
+import java.util.Comparator;
 
 public final class ManualCannonItem extends Item {
     private static final double RANGE = 36.0D;
@@ -41,13 +42,15 @@ public final class ManualCannonItem extends Item {
             Vec3 impact = blockHit.getLocation();
             AABB search = new AABB(start, impact).inflate(1.25D);
             Monster hit = level.getEntitiesOfClass(Monster.class, search,
-                            entity -> entity.isAlive() && entity.getBoundingBox().clip(start, impact).isPresent())
+                            entity -> entity.isAlive() && entity.getBoundingBox().clip(start, end).isPresent())
                     .stream()
-                    .min((a, b) -> Double.compare(a.distanceToSqr(start), b.distanceToSqr(start)))
+                    .min(Comparator.comparingDouble(entity -> entity.getBoundingBox().clip(start, end)
+                            .map(start::distanceToSqr).orElse(Double.MAX_VALUE)))
                     .orElse(null);
-            if (hit != null && (blockHit.getType() == HitResult.Type.MISS
-                    || hit.distanceToSqr(player) < blockHit.getLocation().distanceToSqr(start))) {
-                impact = hit.position();
+            Vec3 entityImpact = hit == null ? null : hit.getBoundingBox().clip(start, end).orElse(null);
+            if (entityImpact != null && (blockHit.getType() == HitResult.Type.MISS
+                    || entityImpact.distanceToSqr(start) < blockHit.getLocation().distanceToSqr(start))) {
+                impact = entityImpact;
             }
             AABB blast = AABB.ofSize(impact, BLAST_RADIUS * 2.0D, BLAST_RADIUS * 2.0D, BLAST_RADIUS * 2.0D);
             for (Monster target : level.getEntitiesOfClass(Monster.class, blast, Monster::isAlive)) {
@@ -62,7 +65,7 @@ public final class ManualCannonItem extends Item {
             }
             serverLevel.sendParticles(ParticleTypes.EXPLOSION, impact.x, impact.y, impact.z, 1, 0, 0, 0, 0);
             serverLevel.sendParticles(ParticleTypes.SMOKE, impact.x, impact.y, impact.z, 18, 0.7D, 0.7D, 0.7D, 0.04D);
-            level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.2F, 0.85F);
+            level.playSound(null, impact.x, impact.y, impact.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.2F, 0.85F);
             player.getCooldowns().addCooldown(this, COOLDOWN);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
