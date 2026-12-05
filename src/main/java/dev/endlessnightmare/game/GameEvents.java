@@ -25,7 +25,7 @@ public final class GameEvents {
             data.tick(level);
             WaveSpawnDirector.tick(level, data);
         }
-        if (level.getGameTime() % 1200L == 0L) {
+        if (level.getGameTime() % 600L == 0L) {
             StrayEncounterDirector.tick(level, data);
         }
     }

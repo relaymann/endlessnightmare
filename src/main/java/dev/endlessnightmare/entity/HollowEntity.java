@@ -9,6 +9,12 @@ import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.tslat.smartbrainlib.api.SmartBrainOwner;
 import net.tslat.smartbrainlib.api.core.BrainActivityGroup;
 import net.tslat.smartbrainlib.api.core.SmartBrainProvider;
@@ -63,6 +69,7 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
                 return;
             }
             EndlessWorldData data = EndlessWorldData.get(serverLevel);
+            if (data.getPhase() == EndlessWorldData.Phase.PREPARATION && tickCount % 40 == 0) testNearbyDefenses(serverLevel);
             if (data.hasCore() && serverLevel.hasChunkAt(data.getCorePos())) {
                 net.minecraft.core.BlockPos core = data.getCorePos();
                 double distance = distanceToSqr(core.getCenter());
@@ -79,6 +86,42 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
         }
     }
 
+    private void testNearbyDefenses(net.minecraft.server.level.ServerLevel level) {
+        var memory = getPersistentData();
+        if (memory.getLong("EndlessDoorCloseAt") > 0L && level.getGameTime() >= memory.getLong("EndlessDoorCloseAt")) {
+            BlockPos doorPos = new BlockPos(memory.getInt("EndlessDoorX"), memory.getInt("EndlessDoorY"), memory.getInt("EndlessDoorZ"));
+            var doorState = level.getBlockState(doorPos);
+            if (doorState.is(BlockTags.DOORS) && doorState.hasProperty(DoorBlock.OPEN) && doorState.getValue(DoorBlock.OPEN)) {
+                level.setBlock(doorPos, doorState.setValue(DoorBlock.OPEN, false), 3);
+                level.playSound(null, doorPos, SoundEvents.WOODEN_DOOR_CLOSE, SoundSource.BLOCKS, 0.65F, 0.7F);
+            }
+            memory.putLong("EndlessDoorCloseAt", 0L);
+        }
+        for (BlockPos pos : BlockPos.betweenClosed(blockPosition().offset(-2, -1, -2), blockPosition().offset(2, 2, 2))) {
+            var state = level.getBlockState(pos);
+            if (state.is(BlockTags.DOORS) && state.hasProperty(DoorBlock.OPEN) && !state.getValue(DoorBlock.OPEN)) {
+                level.setBlock(pos, state.setValue(DoorBlock.OPEN, true), 3);
+                level.playSound(null, pos, SoundEvents.WOODEN_DOOR_OPEN, SoundSource.BLOCKS, 0.7F, 0.65F);
+                memory.putInt("EndlessDoorX", pos.getX());
+                memory.putInt("EndlessDoorY", pos.getY());
+                memory.putInt("EndlessDoorZ", pos.getZ());
+                memory.putLong("EndlessDoorCloseAt", level.getGameTime() + 30L);
+                return;
+            }
+        }
+        if (tickCount % 120 == 0) {
+            for (BlockPos pos : BlockPos.betweenClosed(blockPosition().offset(-2, -1, -2), blockPosition().offset(2, 2, 2))) {
+                var state = level.getBlockState(pos);
+                if (pos.getY() >= blockPosition().getY() - 1 && state.isSolidRender(level, pos)
+                        && state.getDestroySpeed(level, pos) >= 0.0F && state.getDestroySpeed(level, pos) <= 30.0F) {
+                    level.playSound(null, pos, SoundEvents.STONE_HIT, SoundSource.BLOCKS, 0.55F, 0.55F);
+                    level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), pos.getX() + 0.5D,
+                            pos.getY() + 0.5D, pos.getZ() + 0.5D, 5, 0.2D, 0.2D, 0.2D, 0.04D);
+                    return;
+                }
+            }
+        }
+    }
     @Override
     public List<ExtendedSensor<HollowEntity>> getSensors() {
         return List.of(new NearbyLivingEntitySensor<>(), new NearbyPlayersSensor<>(), new HurtBySensor<>());

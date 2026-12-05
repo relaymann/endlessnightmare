@@ -10,6 +10,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.core.registries.BuiltInRegistries;
 
 public final class StrayEncounterDirector {
@@ -46,9 +49,26 @@ public final class StrayEncounterDirector {
                     && spawnHollow(level, data, player)) {
                 active++;
             }
+            if (level.random.nextDouble() < 0.22D) createDisturbance(level, player);
         }
     }
 
+    private static void createDisturbance(ServerLevel level, ServerPlayer player) {
+        double angle = level.random.nextDouble() * Math.PI * 2.0D;
+        double distance = 9.0D + level.random.nextDouble() * 13.0D;
+        BlockPos column = BlockPos.containing(player.getX() + Math.cos(angle) * distance, player.getY(),
+                player.getZ() + Math.sin(angle) * distance);
+        if (!level.hasChunkAt(column)) return;
+        BlockPos pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
+        if (!level.hasChunkAt(pos) || !level.getBlockState(pos).isAir()) return;
+        if (level.random.nextBoolean()) {
+            level.playSound(null, pos, SoundEvents.WOODEN_DOOR_OPEN, SoundSource.BLOCKS, 0.45F, 0.7F);
+        } else {
+            level.playSound(null, pos, SoundEvents.STONE_HIT, SoundSource.BLOCKS, 0.35F, 0.45F);
+            level.sendParticles(ParticleTypes.SMOKE, pos.getX() + 0.5D, pos.getY() + 0.2D,
+                    pos.getZ() + 0.5D, 3, 0.25D, 0.1D, 0.25D, 0.005D);
+        }
+    }
     private static boolean spawnHollow(ServerLevel level, EndlessWorldData data, ServerPlayer player) {
         double angle = level.random.nextDouble() * Math.PI * 2.0D;
         int distance = 12 + level.random.nextInt(7);
