@@ -41,6 +41,7 @@ import java.util.List;
 public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntity>, GeoEntity {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.hollow.idle");
     private static final RawAnimation ATTACK = RawAnimation.begin().thenPlay("animation.hollow.attack");
+    private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.hollow.walk");
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
     public HollowEntity(EntityType<? extends Monster> type, Level level) {
@@ -149,7 +150,7 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "hollow", 4, state -> state.setAndContinue(IDLE))
+        controllers.add(new AnimationController<>(this, "hollow", 4, state -> state.setAndContinue(state.isMoving() ? WALK : IDLE))
                 .triggerableAnim("attack", ATTACK));
     }
 

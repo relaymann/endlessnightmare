@@ -8,7 +8,17 @@ import software.bernie.geckolib.model.GeoModel;
 public final class SiegebreakerModel extends GeoModel<SiegebreakerEntity> {
     @Override
     public ResourceLocation getModelResource(SiegebreakerEntity animatable) {
-        return ResourceLocation.fromNamespaceAndPath(EndlessNightmare.MOD_ID, "geo/siegebreaker.geo.json");
+        String type = animatable.getPersistentData().getString("EndlessBossType").toLowerCase(java.util.Locale.ROOT);
+        String model = switch (type) {
+            case "harbringer" -> "harbinger";
+            case "bastion" -> "bastion";
+            case "ravager" -> "ravager";
+            case "breacher" -> "breacher";
+            case "hunter" -> "hunter";
+            case "warden" -> "warden";
+            default -> "siegebreaker";
+        };
+        return ResourceLocation.fromNamespaceAndPath(EndlessNightmare.MOD_ID, "geo/" + model + ".geo.json");
     }
 
     @Override
