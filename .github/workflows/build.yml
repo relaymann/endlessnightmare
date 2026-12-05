@@ -6,7 +6,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: endlessnightmare-build
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -24,7 +28,16 @@ jobs:
         run: gradle --no-daemon build
       - uses: actions/upload-artifact@v4
         with:
-          name: EndlessNightmare-${{ github.sha }}
+          name: EndlessNightmare
           path: build/libs/*.jar
           if-no-files-found: error
           retention-days: 90
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Endless Nightmare - Latest Build
+          target_commitish: main
+          prerelease: true
+          make_latest: true
+          overwrite_files: true
+          files: build/libs/*.jar
