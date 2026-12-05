@@ -8,7 +8,7 @@ import software.bernie.geckolib.model.GeoModel;
 public final class HollowModel extends GeoModel<HollowEntity> {
     @Override
     public ResourceLocation getModelResource(HollowEntity animatable) {
-        return ResourceLocation.fromNamespaceAndPath(EndlessNightmare.MOD_ID, "geo/watcher.geo.json");
+        return ResourceLocation.fromNamespaceAndPath(EndlessNightmare.MOD_ID, "geo/hollow.geo.json");
     }
 
     @Override
