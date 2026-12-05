@@ -30,7 +30,7 @@ public abstract class AutomatedTurretBlock extends Block {
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         super.onPlace(state, level, pos, oldState, movedByPiston);
         if (!level.isClientSide && !state.is(oldState.getBlock())) {
-            level.scheduleTick(pos, this, effectiveCooldown);
+            level.scheduleTick(pos, this, cooldown());
         }
     }
 
@@ -58,7 +58,7 @@ public abstract class AutomatedTurretBlock extends Block {
         if (target != null) {
             target.hurt(level.damageSources().magic(), effectiveDamage);
         }
-        level.scheduleTick(pos, this, cooldown());
+        level.scheduleTick(pos, this, effectiveCooldown);
     }
 
     private boolean hasClearShot(ServerLevel level, BlockPos pos, Monster target) {
