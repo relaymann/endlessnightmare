@@ -30,7 +30,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.List;
 
-public final class HollowEntity extends Monster implements SmartBrainOwner<HollowEntity>, GeoEntity {
+public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntity>, GeoEntity {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.hollow.idle");
     private static final RawAnimation ATTACK = RawAnimation.begin().thenPlay("animation.hollow.attack");
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);

@@ -16,5 +16,6 @@ public final class ClientEvents {
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.WATCHER.get(), WatcherRenderer::new);
         event.registerEntityRenderer(ModEntities.HOLLOW.get(), HollowRenderer::new);
+        event.registerEntityRenderer(ModEntities.SIEGEBREAKER.get(), SiegebreakerRenderer::new);
     }
 }

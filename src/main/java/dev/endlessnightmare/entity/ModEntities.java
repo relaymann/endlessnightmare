@@ -14,6 +14,8 @@ public final class ModEntities {
             EntityType.Builder.of(WatcherEntity::new, MobCategory.MONSTER).sized(0.6F, 2.1F).clientTrackingRange(8).build("watcher"));
     public static final Supplier<EntityType<HollowEntity>> HOLLOW = ENTITY_TYPES.register("hollow", () ->
             EntityType.Builder.of(HollowEntity::new, MobCategory.MONSTER).sized(0.7F, 2.0F).clientTrackingRange(8).build("hollow"));
+    public static final Supplier<EntityType<SiegebreakerEntity>> SIEGEBREAKER = ENTITY_TYPES.register("siegebreaker", () ->
+            EntityType.Builder.of(SiegebreakerEntity::new, MobCategory.MONSTER).sized(0.85F, 2.2F).clientTrackingRange(8).build("siegebreaker"));
 
     private ModEntities() {
     }

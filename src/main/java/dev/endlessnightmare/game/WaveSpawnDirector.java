@@ -1,15 +1,17 @@
+
 package dev.endlessnightmare.game;
 
 import dev.endlessnightmare.config.ENConfig;
 import dev.endlessnightmare.entity.HollowEntity;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.monster.Monster;
 import dev.endlessnightmare.entity.ModEntities;
+import dev.endlessnightmare.entity.SiegebreakerEntity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.level.Heightmap;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 
 public final class WaveSpawnDirector {
     private WaveSpawnDirector() {
@@ -34,14 +36,14 @@ public final class WaveSpawnDirector {
             return;
         }
 
-        if (spawnHollow(level, data)) {
+        if (spawnEnemy(level, data)) {
             data.waveEnemySpawned(level.getGameTime());
         } else {
             data.deferWaveSpawn(level.getGameTime());
         }
     }
 
-    private static boolean spawnHollow(ServerLevel level, EndlessWorldData data) {
+    private static boolean spawnEnemy(ServerLevel level, EndlessWorldData data) {
         BlockPos core = data.getCorePos();
         for (int attempt = 0; attempt < 10; attempt++) {
             double angle = level.random.nextDouble() * Math.PI * 2.0D;
@@ -61,23 +63,29 @@ public final class WaveSpawnDirector {
                 continue;
             }
 
-            HollowEntity hollow = ModEntities.HOLLOW.get().create(level);
-            if (hollow == null) {
+            boolean siege = data.getWave() >= 10
+                    && level.random.nextDouble() < Math.min(0.4D, data.getWave() / 500.0D);
+            Monster enemy = siege
+                    ? ModEntities.SIEGEBREAKER.get().create(level)
+                    : ModEntities.HOLLOW.get().create(level);
+            if (enemy == null) {
                 return false;
             }
-            hollow.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D,
+            enemy.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D,
                     level.random.nextFloat() * 360.0F, 0.0F);
-            int wave = data.getWave();
-            double health = 12.0D + Math.min(12.0D, wave / 20.0D);
-            double damage = 2.0D + Math.min(4.0D, wave / 50.0D);
-            double speed = 0.24D + Math.min(0.08D, wave / 5000.0D);
-            hollow.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
-            hollow.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(damage);
-            hollow.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(speed);
-            hollow.setHealth((float) health);
-            hollow.getPersistentData().putString("EndlessRank", "REGULAR_1");
-            hollow.getPersistentData().putBoolean("EndlessWaveEnemy", true);
-            return level.addFreshEntity(hollow);
+            enemy.getPersistentData().putString("EndlessRank", siege ? "ELITE_1" : "REGULAR_1");
+            enemy.getPersistentData().putBoolean("EndlessWaveEnemy", true);
+            if (!siege && enemy instanceof HollowEntity hollow) {
+                int wave = data.getWave();
+                double health = 12.0D + Math.min(12.0D, wave / 20.0D);
+                double damage = 2.0D + Math.min(4.0D, wave / 50.0D);
+                double speed = 0.24D + Math.min(0.08D, wave / 5000.0D);
+                hollow.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
+                hollow.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(damage);
+                hollow.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(speed);
+                hollow.setHealth((float) health);
+            }
+            return level.addFreshEntity(enemy);
         }
         return false;
     }
