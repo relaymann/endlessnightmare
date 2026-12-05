@@ -5,12 +5,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 
-public final class SpikeTrapBlock extends Block {
+public final class SpikeTrapBlock extends GeoDefenseBlock {
     public SpikeTrapBlock() {
         super(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK)
                 .strength(3.0F, 5.0F)
