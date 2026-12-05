@@ -5,6 +5,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 @EventBusSubscriber(modid = EndlessNightmare.MOD_ID)
@@ -23,6 +24,21 @@ public final class GameEvents {
         }
         if (level.getGameTime() % 1200L == 0L) {
             StrayEncounterDirector.tick(level, data);
+        }
+    }
+
+
+    @SubscribeEvent
+    public static void onBlockBreak(BlockEvent.BreakEvent event) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            EnemyTactics.reportNoise(level, event.getPos(), 24.0D);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onBlockPlace(BlockEvent.EntityPlaceEvent event) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            EnemyTactics.reportNoise(level, event.getPos(), 20.0D);
         }
     }
 
