@@ -8,7 +8,7 @@ import software.bernie.geckolib.model.GeoModel;
 public final class SiegebreakerModel extends GeoModel<SiegebreakerEntity> {
     @Override
     public ResourceLocation getModelResource(SiegebreakerEntity animatable) {
-        return ResourceLocation.fromNamespaceAndPath(EndlessNightmare.MOD_ID, "geo/watcher.geo.json");
+        return ResourceLocation.fromNamespaceAndPath(EndlessNightmare.MOD_ID, "geo/siegebreaker.geo.json");
     }
 
     @Override
