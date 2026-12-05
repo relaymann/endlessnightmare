@@ -36,6 +36,7 @@ public final class StrayEncounterDirector {
         }
 
         for (ServerPlayer player : level.players()) {
+            if (!player.isAlive() || player.isCreative() || player.isSpectator()) continue;
             if (active >= ENConfig.MAX_ACTIVE_HOSTILES.get()) {
                 return;
             }
@@ -80,7 +81,7 @@ public final class StrayEncounterDirector {
         }
         BlockPos pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
         if (!level.getBlockState(pos).isAir() || !level.getBlockState(pos.above()).isAir()
-                || level.getMaxLocalRawBrightness(pos) > 8
+                || !level.getFluidState(pos).isEmpty() || level.getMaxLocalRawBrightness(pos) > 8
                 || pos.distToCenterSqr(data.getCorePos().getCenter()) < 144.0D) {
             return false;
         }
@@ -90,6 +91,7 @@ public final class StrayEncounterDirector {
         }
         hollow.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D,
                 level.random.nextFloat() * 360.0F, 0.0F);
+        if (!level.noCollision(hollow)) return false;
         hollow.getPersistentData().putString("EndlessRank", "REGULAR_1");
         return level.addFreshEntity(hollow);
     }
@@ -107,7 +109,7 @@ public final class StrayEncounterDirector {
             BlockPos pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
 
             if (!level.hasChunkAt(pos) || !level.getBlockState(pos).isAir()
-                    || !level.getBlockState(pos.above()).isAir()
+                    || !level.getBlockState(pos.above()).isAir() || !level.getFluidState(pos).isEmpty()
                     || level.getMaxLocalRawBrightness(pos) > 8
                     || pos.distToCenterSqr(data.getCorePos().getCenter()) < 144.0D) {
                 continue;
@@ -119,7 +121,8 @@ public final class StrayEncounterDirector {
             }
             watcher.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D,
                     level.random.nextFloat() * 360.0F, 0.0F);
-            watcher.getPersistentData().putString("EndlessRank", "REGULAR_1");
+            if (!level.noCollision(watcher)) continue;
+            watcher.getPersistentData().putBoolean("EndlessNoReward", true);
             watcher.setSilent(true);
             return level.addFreshEntity(watcher);
         }

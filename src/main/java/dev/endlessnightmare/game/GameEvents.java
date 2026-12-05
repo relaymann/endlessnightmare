@@ -75,7 +75,7 @@ public final class GameEvents {
             String state = switch (data.getPhase()) {
                 case WAITING_FOR_CORE -> "Place the Base Core before the deadline.";
                 case PREPARATION -> {
-                    long seconds = data.getRemainingTicks(level.getGameTime()) / 20L;
+                    long seconds = data.getRemainingTicks(level.getServer().overworld().getGameTime()) / 20L;
                     yield "Preparation: " + (seconds / 60L) + "m " + (seconds % 60L) + "s remaining.";
                 }
                 case INVASION -> "Invasion " + data.getWave() + " · " + data.getWaveEnemiesAlive()

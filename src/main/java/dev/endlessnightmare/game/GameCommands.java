@@ -34,7 +34,7 @@ public final class GameCommands {
                         context.getSource().sendFailure(Component.literal("The Base Core must be placed in the Overworld."));
                         return 0;
                     }
-                    if (data.isFailed() || data.hasCore()) {
+                    if (data.isFailed() || data.hasCore() || data.isCorePlacementExpired(level.getGameTime())) {
                         context.getSource().sendFailure(Component.literal("A Base Core cannot be issued in this world."));
                         return 0;
                     }
@@ -56,10 +56,22 @@ public final class GameCommands {
                     }
                     EndlessWorldData data = EndlessWorldData.get(level);
                     if (data.getPhase() != EndlessWorldData.Phase.PREPARATION) {
-                        context.getSource().sendFailure(Component.literal("There is no preparation period to skip."));
+                        context.getSource().sendFailure(Component.literal("There is no preparation period to vote through."));
                         return 0;
                     }
-                    data.skipPreparation(level);
+                    int remaining = data.voteSkipPreparation(level, player);
+                    if (remaining < 0) {
+                        context.getSource().sendFailure(Component.literal("Only survival and adventure players can vote to skip preparation."));
+                        return 0;
+                    }
+                    if (remaining == 0) {
+                        context.getSource().getServer().getPlayerList().broadcastSystemMessage(
+                                Component.literal("Preparation vote passed. Invasion " + data.getWave() + " begins."), false);
+                    } else {
+                        context.getSource().getServer().getPlayerList().broadcastSystemMessage(
+                                Component.literal(player.getGameProfile().getName() + " voted to skip preparation. "
+                                        + remaining + " more vote" + (remaining == 1 ? "" : "s") + " needed."), false);
+                    }
                     return Command.SINGLE_SUCCESS;
                 }));
 

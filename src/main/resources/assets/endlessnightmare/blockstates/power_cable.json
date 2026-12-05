@@ -1,1 +1,67 @@
-{"variants":{"":{"model":"endlessnightmare:block/power_cable"}}}
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "endlessnightmare:block/power_cable_hub"
+      }
+    },
+    {
+      "when": {
+        "north": "true"
+      },
+      "apply": {
+        "model": "endlessnightmare:block/power_cable_arm"
+      }
+    },
+    {
+      "when": {
+        "east": "true"
+      },
+      "apply": {
+        "model": "endlessnightmare:block/power_cable_arm",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "south": "true"
+      },
+      "apply": {
+        "model": "endlessnightmare:block/power_cable_arm",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "west": "true"
+      },
+      "apply": {
+        "model": "endlessnightmare:block/power_cable_arm",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "up": "true"
+      },
+      "apply": {
+        "model": "endlessnightmare:block/power_cable_arm",
+        "x": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "down": "true"
+      },
+      "apply": {
+        "model": "endlessnightmare:block/power_cable_arm",
+        "x": 270,
+        "uvlock": true
+      }
+    }
+  ]
+}

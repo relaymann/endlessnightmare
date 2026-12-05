@@ -17,7 +17,7 @@ public final class EntityAttributes {
     public static void register(EntityAttributeCreationEvent event) {
         AttributeSupplier.Builder watcher = Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 24.0D)
-                .add(Attributes.MOVEMENT_SPEED, 0.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.16D)
                 .add(Attributes.FOLLOW_RANGE, 32.0D);
         AttributeSupplier.Builder hollow = Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 12.0D)

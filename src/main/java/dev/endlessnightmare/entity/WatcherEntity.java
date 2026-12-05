@@ -2,6 +2,10 @@ package dev.endlessnightmare.entity;
 
 import dev.endlessnightmare.EndlessNightmare;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
@@ -26,12 +30,21 @@ import java.util.List;
 
 public final class WatcherEntity extends Monster implements SmartBrainOwner<WatcherEntity>, GeoEntity {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.watcher.idle");
+    private static final RawAnimation STALK = RawAnimation.begin().thenLoop("animation.watcher.stalk");
+    private static final EntityDataAccessor<Boolean> STALKING =
+            SynchedEntityData.defineId(WatcherEntity.class, EntityDataSerializers.BOOLEAN);
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private int observedTicks;
 
     public WatcherEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
         this.xpReward = 0;
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(STALKING, false);
     }
 
     @Override
@@ -66,7 +79,8 @@ public final class WatcherEntity extends Monster implements SmartBrainOwner<Watc
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "watcher", 5, state -> state.setAndContinue(IDLE)));
+        controllers.add(new AnimationController<>(this, "watcher", 5,
+                state -> state.setAndContinue(getEntityData().get(STALKING) ? STALK : IDLE)));
     }
 
     @Override
@@ -80,26 +94,29 @@ public final class WatcherEntity extends Monster implements SmartBrainOwner<Watc
         if (level().isClientSide || !isAlive()) {
             return;
         }
-        net.minecraft.world.entity.player.Player observer = level().getNearestPlayer(this, 28.0D);
+        Player observer = level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(28.0D),
+                        player -> player.isAlive() && !player.isCreative() && !player.isSpectator())
+                .stream().min(java.util.Comparator.comparingDouble(player -> distanceToSqr(player))).orElse(null);
         if (observer == null) {
+            getEntityData().set(STALKING, false);
             observedTicks = Math.max(0, observedTicks - 1);
             return;
         }
 
         double distance = distanceToSqr(observer);
         if (distance <= 25.0D) {
+            getEntityData().set(STALKING, false);
             discard();
             return;
         }
 
         net.minecraft.world.phys.Vec3 towardWatcher = position().subtract(observer.getEyePosition()).normalize();
         boolean watched = observer.getLookAngle().dot(towardWatcher) > 0.94D && observer.hasLineOfSight(this);
+        getEntityData().set(STALKING, watched);
         if (watched) {
             observedTicks++;
             getNavigation().stop();
-            if (observedTicks >= 50) {
-                discard();
-            }
+            if (observedTicks >= 50) discard();
         } else {
             observedTicks = Math.max(0, observedTicks - 2);
             if (tickCount % 60 == 0 && distance > 64.0D) {

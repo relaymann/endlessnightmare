@@ -1,6 +1,9 @@
 package dev.endlessnightmare.block;
 
+import dev.endlessnightmare.EndlessNightmare;
 import dev.endlessnightmare.entity.ModEntities;
+import dev.endlessnightmare.game.RewardEvents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import dev.endlessnightmare.game.PowerNetwork;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -33,6 +36,7 @@ public final class SpikeTrapBlock extends GeoDefenseBlock {
     private void trigger(Level level, BlockPos pos, Entity entity) {
         if (level.isClientSide || !(entity instanceof Monster monster)
                 || !monster.isAlive() || monster.getType() == ModEntities.WATCHER.get()
+                || !BuiltInRegistries.ENTITY_TYPE.getKey(monster.getType()).getNamespace().equals(EndlessNightmare.MOD_ID)
                 || !(level instanceof ServerLevel serverLevel)) return;
 
         long lastHit = entity.getPersistentData().getLong("EndlessSpikeHit");
@@ -40,15 +44,10 @@ public final class SpikeTrapBlock extends GeoDefenseBlock {
         entity.getPersistentData().putLong("EndlessSpikeHit", level.getGameTime());
         if (!PowerNetwork.consume(serverLevel, pos, 1)) return;
 
-        if (monster.hurt(level.damageSources().magic(), 2.0F)) {
-            ServerPlayer defender = serverLevel.players().stream()
-                    .filter(ServerPlayer::isAlive)
-                    .filter(player -> player.distanceToSqr(Vec3.atCenterOf(pos)) <= 64.0D * 64.0D)
-                    .min(java.util.Comparator.comparingDouble(player -> player.distanceToSqr(Vec3.atCenterOf(pos))))
-                    .orElse(null);
-            if (defender != null) {
-                monster.getPersistentData().putUUID("EndlessDefenseRewardPlayer", defender.getUUID());
-            }
-        }
+        java.util.List<ServerPlayer> contributors = serverLevel.players().stream()
+                .filter(player -> player.isAlive() && !player.isCreative() && !player.isSpectator())
+                .filter(player -> player.distanceToSqr(Vec3.atCenterOf(pos)) <= 64.0D * 64.0D)
+                .toList();
+        RewardEvents.applyDefenseDamage(monster, level.damageSources().magic(), 2.0F, contributors);
     }
 }

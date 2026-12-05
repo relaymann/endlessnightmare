@@ -60,15 +60,24 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
         super.customServerAiStep();
         tickBrain(this);
         LivingEntity target = getTarget();
+        if (target != null && (!target.isAlive()
+                || target instanceof Player player && (player.isCreative() || player.isSpectator()))) {
+            setTarget(null);
+            target = null;
+        }
         if (tickCount % 10 != 0) {
             return;
         }
         if (target != null && target.isAlive()) {
-            getNavigation().moveTo(target, 0.9D);
+            if (level() instanceof net.minecraft.server.level.ServerLevel serverLevel && hasLineOfSight(target)) {
+                EnemyTactics.rememberTarget(this, target, serverLevel);
+            }
+            getNavigation().moveTo(target, getPersistentData().getBoolean("EndlessRunner") ? 1.18D : 0.9D);
             return;
         }
         if (level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-            if (EnemyTactics.investigateNoise(this, serverLevel)) {
+            if (EnemyTactics.searchLastKnown(this, serverLevel)
+                    || EnemyTactics.investigateNoise(this, serverLevel)) {
                 return;
             }
             EndlessWorldData data = EndlessWorldData.get(serverLevel);
@@ -94,7 +103,7 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
         if (memory.getLong("EndlessDoorCloseAt") > 0L && level.getGameTime() >= memory.getLong("EndlessDoorCloseAt")) {
             BlockPos doorPos = new BlockPos(memory.getInt("EndlessDoorX"), memory.getInt("EndlessDoorY"), memory.getInt("EndlessDoorZ"));
             var doorState = level.getBlockState(doorPos);
-            if (doorState.is(BlockTags.DOORS) && doorState.hasProperty(DoorBlock.OPEN) && doorState.getValue(DoorBlock.OPEN)) {
+            if (doorState.is(BlockTags.WOODEN_DOORS) && doorState.hasProperty(DoorBlock.OPEN) && doorState.getValue(DoorBlock.OPEN)) {
                 level.setBlock(doorPos, doorState.setValue(DoorBlock.OPEN, false), 3);
                 level.playSound(null, doorPos, SoundEvents.WOODEN_DOOR_CLOSE, SoundSource.BLOCKS, 0.65F, 0.7F);
             }
@@ -102,7 +111,7 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
         }
         for (BlockPos pos : BlockPos.betweenClosed(blockPosition().offset(-2, -1, -2), blockPosition().offset(2, 2, 2))) {
             var state = level.getBlockState(pos);
-            if (state.is(BlockTags.DOORS) && state.hasProperty(DoorBlock.OPEN) && !state.getValue(DoorBlock.OPEN)) {
+            if (state.is(BlockTags.WOODEN_DOORS) && state.hasProperty(DoorBlock.OPEN) && !state.getValue(DoorBlock.OPEN)) {
                 level.setBlock(pos, state.setValue(DoorBlock.OPEN, true), 3);
                 level.playSound(null, pos, SoundEvents.WOODEN_DOOR_OPEN, SoundSource.BLOCKS, 0.7F, 0.65F);
                 memory.putInt("EndlessDoorX", pos.getX());
@@ -139,7 +148,8 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
     @Override
     public BrainActivityGroup<HollowEntity> getIdleTasks() {
         return BrainActivityGroup.idleTasks(
-                new TargetOrRetaliate<HollowEntity>().attackablePredicate(entity -> entity instanceof Player),
+                new TargetOrRetaliate<HollowEntity>().attackablePredicate(entity -> entity instanceof Player player
+                        && player.isAlive() && !player.isCreative() && !player.isSpectator()),
                 new SetPlayerLookTarget<>(),
                 new SetRandomLookTarget<>()
         );

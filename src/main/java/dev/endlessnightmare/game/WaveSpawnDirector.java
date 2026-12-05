@@ -7,7 +7,7 @@ import dev.endlessnightmare.entity.SiegebreakerEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -23,13 +23,11 @@ public final class WaveSpawnDirector {
             return;
         }
 
-        int active = 0;
-        for (Entity entity : level.getAllEntities()) {
-            if (entity instanceof Monster && entity.isAlive()
-                    && BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getNamespace().equals("endlessnightmare")) {
-                active++;
-            }
-        }
+        BlockPos corePosition = data.getCorePos();
+        AABB defenseArea = new AABB(corePosition).inflate(128.0D, 64.0D, 128.0D);
+        int active = level.getEntitiesOfClass(Monster.class, defenseArea, entity ->
+                entity.isAlive() && BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType())
+                        .getNamespace().equals("endlessnightmare")).size();
         if (active >= ENConfig.MAX_ACTIVE_HOSTILES.get()) {
             data.deferWaveSpawn(level.getGameTime());
             return;
@@ -87,12 +85,13 @@ public final class WaveSpawnDirector {
             boss.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D,
                     level.random.nextFloat() * 360.0F, 0.0F);
             if (!level.noCollision(boss)) continue;
-            String archetype = wave < 75 ? "HARBRINGER" : wave < 200 ? "BASTION" : "RAVAGER";
+            String archetype = wave < 75 ? "HARBINGER" : wave < 200 ? "BASTION" : "RAVAGER";
             boss.getPersistentData().putString("EndlessRank", bossRank(wave));
             boss.getPersistentData().putBoolean("EndlessWaveEnemy", true);
             boss.getPersistentData().putBoolean("EndlessBoss", true);
             boss.getPersistentData().putString("EndlessBossType", archetype);
             String bossName = switch (archetype) {
+                case "HARBINGER" -> "The Harbinger";
                 case "BASTION" -> "The Bastion";
                 case "RAVAGER" -> "The Ravager";
                 default -> "The Harbinger";

@@ -1,6 +1,7 @@
 package dev.endlessnightmare.item;
 
 import dev.endlessnightmare.entity.ModEntities;
+import dev.endlessnightmare.game.EnemyTactics;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -71,6 +72,7 @@ public final class ManualCannonItem extends Item {
             serverLevel.sendParticles(ParticleTypes.EXPLOSION, impact.x, impact.y, impact.z, 1, 0, 0, 0, 0);
             serverLevel.sendParticles(ParticleTypes.SMOKE, impact.x, impact.y, impact.z, 18, 0.7D, 0.7D, 0.7D, 0.04D);
             level.playSound(null, impact.x, impact.y, impact.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.2F, 0.85F);
+            EnemyTactics.reportNoise(serverLevel, player.blockPosition(), 56.0D);
             player.getCooldowns().addCooldown(this, COOLDOWN);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);

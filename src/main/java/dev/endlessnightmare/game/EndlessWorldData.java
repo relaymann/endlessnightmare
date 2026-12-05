@@ -14,7 +14,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 public final class EndlessWorldData extends SavedData {
@@ -46,6 +48,7 @@ public final class EndlessWorldData extends SavedData {
     private int coreZ;
     private int coreHealth = 100;
     private final Map<UUID, Double> coins = new HashMap<>();
+    private final Set<UUID> skipVotes = new HashSet<>();
     private final Map<String, Integer> turretUpgrades = new HashMap<>();
 
     private static final Factory<EndlessWorldData> FACTORY = new Factory<>(
@@ -58,11 +61,11 @@ public final class EndlessWorldData extends SavedData {
     private static EndlessWorldData load(CompoundTag tag, HolderLookup.Provider registries) {
         EndlessWorldData data = new EndlessWorldData();
         data.worldStartTick = tag.getLong("WorldStartTick");
-        data.phaseEndTick = tag.getLong("PhaseEndTick");
-        data.nextWaveSpawnTick = tag.getLong("NextWaveSpawnTick");
+        data.phaseEndTick = Math.max(0L, tag.getLong("PhaseEndTick"));
+        data.nextWaveSpawnTick = Math.max(0L, tag.getLong("NextWaveSpawnTick"));
         data.wave = Math.max(0, tag.getInt("Wave"));
-        data.waveEnemiesToSpawn = Math.max(0, tag.getInt("WaveEnemiesToSpawn"));
-        data.waveEnemiesAlive = Math.max(0, tag.getInt("WaveEnemiesAlive"));
+        data.waveEnemiesToSpawn = Math.max(0, Math.min(1_000_000, tag.getInt("WaveEnemiesToSpawn")));
+        data.waveEnemiesAlive = Math.max(0, Math.min(1_000_000, tag.getInt("WaveEnemiesAlive")));
         data.bossSpawnPending = tag.getBoolean("BossSpawnPending");
         data.miniBossSpawnPending = tag.getBoolean("MiniBossSpawnPending");
         data.phase = Math.max(0, Math.min(Phase.values().length - 1, tag.getInt("Phase")));
@@ -78,6 +81,15 @@ public final class EndlessWorldData extends SavedData {
         if (data.failed || data.phase == Phase.FAILED.ordinal() || data.corePlaced && data.coreHealth == 0) {
             data.failed = true;
             data.phase = Phase.FAILED.ordinal();
+        }
+        if (data.bossSpawnPending) data.miniBossSpawnPending = false;
+        if (data.phase != Phase.INVASION.ordinal()) {
+            data.waveEnemiesToSpawn = 0;
+            data.waveEnemiesAlive = 0;
+            data.bossSpawnPending = false;
+            data.miniBossSpawnPending = false;
+        } else if ((data.bossSpawnPending || data.miniBossSpawnPending) && data.waveEnemiesToSpawn == 0) {
+            data.waveEnemiesToSpawn = 1;
         }
 
         ListTag walletList = tag.getList("Wallets", Tag.TAG_COMPOUND);
@@ -347,10 +359,22 @@ public final class EndlessWorldData extends SavedData {
         return Math.max(0L, phaseEndTick - gameTime);
     }
 
-    public void skipPreparation(ServerLevel level) {
-        if (getPhase() == Phase.PREPARATION) {
-            startWave(level);
+    public int voteSkipPreparation(ServerLevel level, ServerPlayer voter) {
+        if (getPhase() != Phase.PREPARATION || (voter.isSpectator() || voter.isCreative())) return -1;
+        Set<UUID> eligible = new HashSet<>();
+        for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) {
+            if (!player.isSpectator() && !player.isCreative()) eligible.add(player.getUUID());
         }
+        if (eligible.isEmpty()) return -1;
+        skipVotes.retainAll(eligible);
+        skipVotes.add(voter.getUUID());
+        int required = eligible.size() / 2 + 1;
+        if (skipVotes.size() >= required) {
+            skipVotes.clear();
+            startWave(level);
+            return 0;
+        }
+        return required - skipVotes.size();
     }
 
     public double getCoins(UUID player) {
@@ -362,6 +386,7 @@ public final class EndlessWorldData extends SavedData {
             return;
         }
         double current = getCoins(player);
+        if (!Double.isFinite(current) || current < 0.0D) current = 0.0D;
         double updated = current + amount;
         if (!Double.isFinite(updated)) return;
         coins.put(player, updated);
@@ -369,10 +394,12 @@ public final class EndlessWorldData extends SavedData {
     }
 
     public boolean spendCoins(UUID player, double amount) {
-        if (amount <= 0.0D || !Double.isFinite(amount) || getCoins(player) + 1.0E-8D < amount) {
+        double balance = getCoins(player);
+        if (amount <= 0.0D || !Double.isFinite(amount) || !Double.isFinite(balance)
+                || balance < 0.0D || balance + 1.0E-8D < amount) {
             return false;
         }
-        coins.put(player, Math.max(0.0D, getCoins(player) - amount));
+        coins.put(player, Math.max(0.0D, balance - amount));
         setDirty();
         return true;
     }
@@ -382,6 +409,7 @@ public final class EndlessWorldData extends SavedData {
     }
 
     private void startWave(ServerLevel level) {
+        skipVotes.clear();
         wave++;
         phase = Phase.INVASION.ordinal();
         waveEnemiesToSpawn = getWaveEnemyCount(wave);
@@ -412,6 +440,7 @@ public final class EndlessWorldData extends SavedData {
     }
 
     private void finishWave(ServerLevel level) {
+        skipVotes.clear();
         phase = Phase.PREPARATION.ordinal();
         phaseEndTick = level.getGameTime() + ENConfig.PREPARATION_MINUTES.get() * TICKS_PER_MINUTE;
         setDirty();
@@ -422,6 +451,7 @@ public final class EndlessWorldData extends SavedData {
         if (failed) {
             return;
         }
+        skipVotes.clear();
         failed = true;
         phase = Phase.FAILED.ordinal();
         setDirty();

@@ -18,7 +18,8 @@ public final class ShopTerminalBlock extends GeoDefenseBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide) {
-            player.displayClientMessage(Component.literal("Defense Shop | /shop | /shop buy turret | sniper | cannon | wall | spikes | /shop repair | /shop upgrade"), false);
+            player.displayClientMessage(Component.literal(
+                    "Defense Shop | /shop | /shop buy turret|sniper|cannon|manual_cannon|wall|spikes|generator|cable|fence | /shop repair | /shop upgrade"), false);
         }
         return InteractionResult.SUCCESS;
     }

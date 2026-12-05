@@ -5,12 +5,14 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
+import java.util.List;
 import java.util.UUID;
 
 @EventBusSubscriber(modid = EndlessNightmare.MOD_ID)
@@ -29,14 +31,41 @@ public final class RewardEvents {
                 || event.getAmount() <= 0.0F || !Float.isFinite(event.getAmount())) return;
 
         double creditedDamage = Math.min(event.getAmount(), Math.max(0.0F, entity.getHealth()));
-        if (creditedDamage <= 0.0D) return;
-        CompoundTag contributions = entity.getPersistentData().getCompound(CONTRIBUTIONS);
-        String key = player.getUUID().toString();
-        double total = contributions.getDouble(key) + creditedDamage;
-        if (Double.isFinite(total)) {
-            contributions.putDouble(key, total);
-            entity.getPersistentData().put(CONTRIBUTIONS, contributions);
+        changeContribution(entity, player.getUUID(), creditedDamage);
+    }
+
+    public static boolean applyDefenseDamage(LivingEntity target, DamageSource source, float amount,
+                                             List<ServerPlayer> contributors) {
+        if (amount <= 0.0F || !Float.isFinite(amount)) return false;
+        List<ServerPlayer> eligible = contributors.stream()
+                .filter(player -> player.isAlive() && !player.isCreative() && !player.isSpectator()
+                        && player.level() == target.level())
+                .toList();
+        if (eligible.isEmpty()) return target.hurt(source, amount);
+
+        double creditedDamage = Math.min(amount, Math.max(0.0F, target.getHealth()));
+        double share = creditedDamage / eligible.size();
+        for (ServerPlayer player : eligible) {
+            changeContribution(target, player.getUUID(), share);
         }
+        boolean hurt = target.hurt(source, amount);
+        if (!hurt) {
+            for (ServerPlayer player : eligible) {
+                changeContribution(target, player.getUUID(), -share);
+            }
+        }
+        return hurt;
+    }
+
+    private static void changeContribution(LivingEntity entity, UUID playerId, double amount) {
+        if (!Double.isFinite(amount) || amount == 0.0D) return;
+        CompoundTag contributions = entity.getPersistentData().getCompound(CONTRIBUTIONS);
+        String key = playerId.toString();
+        double updated = contributions.getDouble(key) + amount;
+        if (!Double.isFinite(updated)) return;
+        if (updated <= 0.0D) contributions.remove(key);
+        else contributions.putDouble(key, updated);
+        entity.getPersistentData().put(CONTRIBUTIONS, contributions);
     }
 
     @SubscribeEvent
@@ -57,6 +86,7 @@ public final class RewardEvents {
             return;
         }
         if (!BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getNamespace().equals(EndlessNightmare.MOD_ID)
+                || entity.getPersistentData().getBoolean("EndlessNoReward")
                 || entity.getPersistentData().getBoolean("EndlessRewarded")) return;
 
         entity.getPersistentData().putBoolean("EndlessRewarded", true);

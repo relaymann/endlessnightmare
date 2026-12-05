@@ -2,7 +2,9 @@ package dev.endlessnightmare.block;
 
 import dev.endlessnightmare.entity.ModEntities;
 import dev.endlessnightmare.game.EndlessWorldData;
+import dev.endlessnightmare.game.EnemyTactics;
 import dev.endlessnightmare.game.PowerNetwork;
+import dev.endlessnightmare.game.RewardEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
@@ -39,8 +41,7 @@ public abstract class AutomatedTurretBlock extends GeoDefenseBlock {
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (!level.isClientSide && !state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel
-                && serverLevel == serverLevel.getServer().overworld()) {
+        if (!level.isClientSide && !state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel) {
             EndlessWorldData.get(serverLevel).clearTurretUpgrade(serverLevel, pos);
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
@@ -63,16 +64,13 @@ public abstract class AutomatedTurretBlock extends GeoDefenseBlock {
                 .min(java.util.Comparator.comparingDouble(entity -> entity.distanceToSqr(Vec3.atCenterOf(pos))))
                 .orElse(null);
 
-        if (target != null && PowerNetwork.consume(level, pos, energyUse())
-                && target.hurt(level.damageSources().magic(), effectiveDamage)) {
-            ServerPlayer defender = level.players().stream()
-                    .filter(ServerPlayer::isAlive)
+        if (target != null && PowerNetwork.consume(level, pos, energyUse())) {
+            java.util.List<ServerPlayer> contributors = level.players().stream()
+                    .filter(player -> player.isAlive() && !player.isCreative() && !player.isSpectator())
                     .filter(player -> player.distanceToSqr(Vec3.atCenterOf(pos)) <= 64.0D * 64.0D)
-                    .min(java.util.Comparator.comparingDouble(player -> player.distanceToSqr(Vec3.atCenterOf(pos))))
-                    .orElse(null);
-            if (defender != null) {
-                target.getPersistentData().putUUID("EndlessDefenseRewardPlayer", defender.getUUID());
-            }
+                    .toList();
+            RewardEvents.applyDefenseDamage(target, level.damageSources().magic(), effectiveDamage, contributors);
+            if (level.getGameTime() % 40L == 0L) EnemyTactics.reportNoise(level, pos, 28.0D);
         }
         level.scheduleTick(pos, this, effectiveCooldown);
     }

@@ -11,6 +11,62 @@ public final class EnemyTactics {
     private EnemyTactics() {
     }
 
+    public static void rememberTarget(HollowEntity enemy, net.minecraft.world.entity.LivingEntity target,
+                                      ServerLevel level) {
+        var memory = enemy.getPersistentData();
+        memory.putInt("EndlessLastSeenX", net.minecraft.util.Mth.floor(target.getX()));
+        memory.putInt("EndlessLastSeenY", net.minecraft.util.Mth.floor(target.getY()));
+        memory.putInt("EndlessLastSeenZ", net.minecraft.util.Mth.floor(target.getZ()));
+        memory.putLong("EndlessLastSeenUntil", level.getGameTime() + 200L);
+        memory.remove("EndlessSearchPathX");
+        memory.remove("EndlessSearchPathY");
+        memory.remove("EndlessSearchPathZ");
+    }
+
+    public static boolean searchLastKnown(HollowEntity enemy, ServerLevel level) {
+        var memory = enemy.getPersistentData();
+        long now = level.getGameTime();
+        if (memory.getLong("EndlessLastSeenUntil") < now) {
+            memory.remove("EndlessLastSeenUntil");
+            memory.remove("EndlessSearchPathX");
+            memory.remove("EndlessSearchPathY");
+            memory.remove("EndlessSearchPathZ");
+            return false;
+        }
+        BlockPos lastSeen = new BlockPos(memory.getInt("EndlessLastSeenX"),
+                memory.getInt("EndlessLastSeenY"), memory.getInt("EndlessLastSeenZ"));
+        if (!level.hasChunkAt(lastSeen)) {
+            memory.remove("EndlessLastSeenUntil");
+            return false;
+        }
+        if (enemy.blockPosition().distSqr(lastSeen) <= 4.0D) {
+            memory.remove("EndlessLastSeenUntil");
+            memory.remove("EndlessSearchPathX");
+            memory.remove("EndlessSearchPathY");
+            memory.remove("EndlessSearchPathZ");
+            return false;
+        }
+        boolean changed = !memory.contains("EndlessSearchPathX")
+                || memory.getInt("EndlessSearchPathX") != lastSeen.getX()
+                || memory.getInt("EndlessSearchPathY") != lastSeen.getY()
+                || memory.getInt("EndlessSearchPathZ") != lastSeen.getZ();
+        if (changed || enemy.getNavigation().isDone()) {
+            if (!enemy.getNavigation().moveTo(lastSeen.getX() + 0.5D, lastSeen.getY(),
+                    lastSeen.getZ() + 0.5D, 1.0D)) {
+                memory.remove("EndlessLastSeenUntil");
+                memory.remove("EndlessSearchPathX");
+                memory.remove("EndlessSearchPathY");
+                memory.remove("EndlessSearchPathZ");
+                enemy.getNavigation().stop();
+                return false;
+            }
+            memory.putInt("EndlessSearchPathX", lastSeen.getX());
+            memory.putInt("EndlessSearchPathY", lastSeen.getY());
+            memory.putInt("EndlessSearchPathZ", lastSeen.getZ());
+        }
+        return true;
+    }
+
     public static void reportNoise(ServerLevel level, BlockPos pos, double radius) {
         double radiusSqr = radius * radius;
         AABB area = new AABB(pos).inflate(radius);
@@ -50,9 +106,29 @@ public final class EnemyTactics {
         if (enemy.blockPosition().distSqr(noise) <= 4.0D) {
             memory.remove("EndlessNoiseUntil");
             memory.remove("EndlessRouteUntil");
+            memory.remove("EndlessPathX");
+            memory.remove("EndlessPathY");
+            memory.remove("EndlessPathZ");
             return false;
         }
-        enemy.getNavigation().moveTo(noise.getX() + 0.5D, noise.getY(), noise.getZ() + 0.5D, 1.05D);
+        boolean destinationChanged = !memory.contains("EndlessPathX")
+                || memory.getInt("EndlessPathX") != noise.getX()
+                || memory.getInt("EndlessPathY") != noise.getY()
+                || memory.getInt("EndlessPathZ") != noise.getZ();
+        if (destinationChanged || enemy.getNavigation().isDone()) {
+            if (!enemy.getNavigation().moveTo(noise.getX() + 0.5D, noise.getY() + 0.5D, noise.getZ() + 0.5D, 1.05D)) {
+                memory.remove("EndlessNoiseUntil");
+                memory.remove("EndlessRouteUntil");
+                memory.remove("EndlessPathX");
+                memory.remove("EndlessPathY");
+                memory.remove("EndlessPathZ");
+                enemy.getNavigation().stop();
+                return false;
+            }
+            memory.putInt("EndlessPathX", noise.getX());
+            memory.putInt("EndlessPathY", noise.getY());
+            memory.putInt("EndlessPathZ", noise.getZ());
+        }
         return true;
     }
 
@@ -66,11 +142,14 @@ public final class EnemyTactics {
             if (isWeakPoint(level, cached)) target = cached;
         }
         if (target == null) {
+            if (memory.getLong("EndlessNoWeakPointUntil") > now) return null;
             target = findWeakPoint(level, core);
             if (target == null) {
                 memory.remove("EndlessSiegeTargetUntil");
+                memory.putLong("EndlessNoWeakPointUntil", now + 60L);
                 return null;
             }
+            memory.remove("EndlessNoWeakPointUntil");
             for (SiegebreakerEntity ally : level.getEntitiesOfClass(
                     SiegebreakerEntity.class, new AABB(leader.blockPosition()).inflate(24.0D))) {
                 ally.getPersistentData().putInt("EndlessSiegeTargetX", target.getX());
