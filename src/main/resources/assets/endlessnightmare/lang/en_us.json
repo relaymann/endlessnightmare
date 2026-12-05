@@ -1,4 +1,8 @@
 {
   "block.endlessnightmare.base_core": "Base Core",
-  "item.endlessnightmare.base_core": "Base Core"
+  "block.endlessnightmare.shop_terminal": "Defense Shop",
+  "block.endlessnightmare.machine_gun_turret": "Machine Gun Turret",
+  "item.endlessnightmare.base_core": "Base Core",
+  "item.endlessnightmare.shop_terminal": "Defense Shop",
+  "item.endlessnightmare.machine_gun_turret": "Machine Gun Turret"
 }
