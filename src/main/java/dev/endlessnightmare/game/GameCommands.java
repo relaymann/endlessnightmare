@@ -47,12 +47,17 @@ public final class GameCommands {
         event.getDispatcher().register(Commands.literal("skip")
                 .executes(context -> {
                     ServerPlayer player = context.getSource().getPlayerOrException();
-                    EndlessWorldData data = EndlessWorldData.get(player.serverLevel());
+                    ServerLevel level = player.serverLevel();
+                    if (level != level.getServer().overworld()) {
+                        context.getSource().sendFailure(Component.literal("Use /skip in the Overworld."));
+                        return 0;
+                    }
+                    EndlessWorldData data = EndlessWorldData.get(level);
                     if (data.getPhase() != EndlessWorldData.Phase.PREPARATION) {
                         context.getSource().sendFailure(Component.literal("There is no preparation period to skip."));
                         return 0;
                     }
-                    data.skipPreparation(player.serverLevel());
+                    data.skipPreparation(level);
                     return Command.SINGLE_SUCCESS;
                 }));
 
@@ -68,7 +73,9 @@ public final class GameCommands {
                         case FAILED -> "World locked";
                     };
                     if (!data.hasCore()) {
-                        context.getSource().sendSuccess(() -> Component.literal(state + " | Wave " + data.getWave() + " | Base Core not placed"), false);
+                        long seconds = data.getCoreDeadlineRemainingTicks(level.getServer().overworld().getGameTime()) / 20L;
+                        context.getSource().sendSuccess(() -> Component.literal(state + " | " + (seconds / 60L)
+                                + "m " + (seconds % 60L) + "s to place the Base Core"), false);
                         return Command.SINGLE_SUCCESS;
                     }
                     if (data.getPhase() == EndlessWorldData.Phase.INVASION) {
@@ -77,7 +84,7 @@ public final class GameCommands {
                                         + " enemies remaining | Core " + data.getCoreHealth() + "%"), false);
                         return Command.SINGLE_SUCCESS;
                     }
-                    long seconds = data.getRemainingTicks(level.getGameTime()) / 20L;
+                    long seconds = data.getRemainingTicks(level.getServer().overworld().getGameTime()) / 20L;
                     context.getSource().sendSuccess(() -> Component.literal(
                             state + " | Wave " + data.getWave() + " | " + (seconds / 60L) + "m "
                                     + (seconds % 60L) + "s remaining | Core " + data.getCoreHealth() + "%"), false);

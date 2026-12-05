@@ -251,6 +251,13 @@ public final class EndlessWorldData extends SavedData {
         }
     }
 
+    public long getCoreDeadlineRemainingTicks(long gameTime) {
+        if (!initialized || corePlaced) {
+            return 0L;
+        }
+        return Math.max(0L, worldStartTick + (long) ENConfig.BASE_PLACEMENT_MINUTES.get() * TICKS_PER_MINUTE - gameTime);
+    }
+
     public long getRemainingTicks(long gameTime) {
         return Math.max(0L, phaseEndTick - gameTime);
     }
