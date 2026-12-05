@@ -101,6 +101,7 @@ public final class GameCommands {
                                     + " | Spike Trap " + ENConfig.SPIKE_TRAP_PRICE.get()
                                     + " | Sniper Turret " + ENConfig.SNIPER_TURRET_PRICE.get()
                                     + " | Cannon Turret " + ENConfig.CANNON_TURRET_PRICE.get()
+                                    + " | Manual Cannon " + ENConfig.MANUAL_CANNON_PRICE.get()
                                     + " | Repair " + ENConfig.CORE_REPAIR_PRICE.get() + " per 10 health"
                                     + " | Turret upgrade " + ENConfig.TURRET_UPGRADE_PRICE.get() + " per level"), false);
                     return Command.SINGLE_SUCCESS;
@@ -124,7 +125,10 @@ public final class GameCommands {
                                         ENConfig.SNIPER_TURRET_PRICE.get(), "Sniper Turret")))
                         .then(Commands.literal("cannon")
                                 .executes(context -> purchase(context, ModItems.CANNON_TURRET.get(),
-                                        ENConfig.CANNON_TURRET_PRICE.get(), "Cannon Turret")))));
+                                        ENConfig.CANNON_TURRET_PRICE.get(), "Cannon Turret")))
+                        .then(Commands.literal("manual_cannon")
+                                .executes(context -> purchase(context, ModItems.MANUAL_CANNON.get(),
+                                        ENConfig.MANUAL_CANNON_PRICE.get(), "Manual Cannon")))));
 
         event.getDispatcher().register(Commands.literal("coins")
                 .executes(context -> {
