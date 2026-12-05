@@ -36,11 +36,67 @@ public final class WaveSpawnDirector {
             return;
         }
 
+        if (data.hasBossPending()) {
+            if (spawnBoss(level, data)) {
+                data.bossSpawned();
+                data.waveEnemySpawned(level.getGameTime());
+            } else {
+                data.deferWaveSpawn(level.getGameTime());
+            }
+            return;
+        }
+
         if (spawnEnemy(level, data)) {
             data.waveEnemySpawned(level.getGameTime());
         } else {
             data.deferWaveSpawn(level.getGameTime());
         }
+    }
+
+
+    private static boolean spawnBoss(ServerLevel level, EndlessWorldData data) {
+        BlockPos core = data.getCorePos();
+        for (int attempt = 0; attempt < 14; attempt++) {
+            double angle = level.random.nextDouble() * Math.PI * 2.0D;
+            int distance = 22 + level.random.nextInt(9);
+            int x = net.minecraft.util.Mth.floor(core.getX() + Math.cos(angle) * distance);
+            int z = net.minecraft.util.Mth.floor(core.getZ() + Math.sin(angle) * distance);
+            BlockPos column = new BlockPos(x, level.getMinBuildHeight(), z);
+            if (!level.hasChunkAt(column)) continue;
+            BlockPos pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
+            if (!level.hasChunkAt(pos) || !level.getBlockState(pos).isAir()
+                    || !level.getBlockState(pos.above()).isAir()
+                    || !level.getBlockState(pos.below()).isSolid()) continue;
+
+            SiegebreakerEntity boss = ModEntities.SIEGEBREAKER.get().create(level);
+            if (boss == null) return false;
+            int wave = data.getWave();
+            double health = 120.0D + Math.min(280.0D, wave * 1.5D);
+            double damage = 8.0D + Math.min(12.0D, wave / 30.0D);
+            double speed = 0.22D + Math.min(0.08D, wave / 1500.0D);
+            boss.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
+            boss.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(damage);
+            boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(speed);
+            boss.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(48.0D);
+            boss.setHealth((float) health);
+            boss.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D,
+                    level.random.nextFloat() * 360.0F, 0.0F);
+            boss.getPersistentData().putString("EndlessRank", bossRank(wave));
+            boss.getPersistentData().putBoolean("EndlessWaveEnemy", true);
+            boss.getPersistentData().putBoolean("EndlessBoss", true);
+            boss.setCustomName(net.minecraft.network.chat.Component.literal("The Harbinger"));
+            boss.setCustomNameVisible(true);
+            return level.addFreshEntity(boss);
+        }
+        return false;
+    }
+
+    private static String bossRank(int wave) {
+        if (wave < 50) return "BOSS_1";
+        if (wave < 100) return "BOSS_2";
+        if (wave < 200) return "BOSS_3";
+        if (wave < 500) return "BOSS_4";
+        return "BOSS_5";
     }
 
     private static boolean spawnEnemy(ServerLevel level, EndlessWorldData data) {
