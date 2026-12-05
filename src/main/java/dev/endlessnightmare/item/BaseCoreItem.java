@@ -48,6 +48,15 @@ public final class BaseCoreItem extends Item {
         }
 
         data.setCore(serverLevel, target);
+        for (net.minecraft.core.Direction direction : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            BlockPos shopPos = target.relative(direction);
+            BlockPos shopFloor = shopPos.below();
+            if (level.getBlockState(shopPos).canBeReplaced()
+                    && level.getBlockState(shopFloor).isFaceSturdy(level, shopFloor, net.minecraft.core.Direction.UP)) {
+                level.setBlock(shopPos, dev.endlessnightmare.registry.ModBlocks.SHOP_TERMINAL.get().defaultBlockState(), 3);
+                break;
+            }
+        }
         if (context.getPlayer() != null && !context.getPlayer().getAbilities().instabuild) {
             context.getItemInHand().shrink(1);
         }
