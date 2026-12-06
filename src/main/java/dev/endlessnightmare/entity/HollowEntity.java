@@ -117,6 +117,7 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
                     }
                 }
             }
+            if (EnemyTactics.avoidBoatTrap(this, serverLevel)) return;
             getNavigation().moveTo(target, isRunner() ? 1.18D : 0.9D);
             return;
         }
@@ -126,6 +127,8 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
                 return;
             }
             EndlessWorldData data = EndlessWorldData.get(serverLevel);
+            if (EnemyTactics.avoidBoatTrap(this, serverLevel)) return;
+            if (EnemyTactics.followBreach(this, serverLevel)) return;
             if (data.getPhase() == EndlessWorldData.Phase.PREPARATION && tickCount % 40 == 0) testNearbyDefenses(serverLevel);
             if (data.hasCore() && serverLevel.hasChunkAt(data.getCorePos())) {
                 BlockPos core = data.getCorePos();
@@ -138,7 +141,9 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
                         data.damageCore(serverLevel, 1);
                     }
                 } else {
-                    getNavigation().moveTo(core.getX() + 0.5D, core.getY(), core.getZ() + 0.5D, 0.75D);
+                    BlockPos approach = EnemyTactics.siegeApproach(this, core);
+                    getNavigation().moveTo(approach.getX() + 0.5D, approach.getY(),
+                            approach.getZ() + 0.5D, 0.75D);
                 }
             }
         }
