@@ -46,9 +46,9 @@ public final class PowerGeneratorBlock extends GeoDefenseBlock {
         if (current < 3000) {
             int next = Math.min(3000, current + 5);
             data.setCharge(level, pos.asLong(), next);
-            if (next < 3000) {
-                level.scheduleTick(pos, this, 20);
-            }
+            level.scheduleTick(pos, this, next < 3000 ? 20 : 100);
+        } else {
+            level.scheduleTick(pos, this, 100);
         }
     }
 }
