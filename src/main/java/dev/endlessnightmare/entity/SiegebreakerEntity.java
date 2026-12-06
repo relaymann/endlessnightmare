@@ -66,22 +66,16 @@ public final class SiegebreakerEntity extends HollowEntity {
         boolean miniBoss = getPersistentData().getBoolean("EndlessMiniBoss");
         if (boss || miniBoss) runSpecialAttack(serverLevel, type, boss);
 
-        if (getTarget() != null || tickCount % 20 != 0) return;
+        if (getTarget() != null || tickCount % 10 != 0) return;
         EndlessWorldData data = EndlessWorldData.get(serverLevel);
         if (!data.hasCore() || !serverLevel.hasChunkAt(data.getCorePos())) return;
         BlockPos core = data.getCorePos();
+        if (EnemyTactics.mineCorePath(this, serverLevel, core)) return;
         if (distanceToSqr(core.getCenter()) <= 9.0D) {
             if (tickCount % 40 == 0) data.damageCore(serverLevel, boss ? 12 : miniBoss ? 8 : 5);
             return;
         }
-        BlockPos weakPoint = EnemyTactics.coordinateSiege(this, serverLevel, core);
-        if (weakPoint == null) {
-            getNavigation().moveTo(core.getX() + 0.5D, core.getY(), core.getZ() + 0.5D, 0.9D);
-        } else if (distanceToSqr(weakPoint.getCenter()) <= 4.0D) {
-            serverLevel.destroyBlock(weakPoint, true, this);
-        } else {
-            getNavigation().moveTo(weakPoint.getX() + 0.5D, weakPoint.getY(), weakPoint.getZ() + 0.5D, boss ? 1.0D : 0.85D);
-        }
+        getNavigation().moveTo(core.getX() + 0.5D, core.getY(), core.getZ() + 0.5D, boss ? 1.0D : 0.85D);
     }
 
     private void runSpecialAttack(ServerLevel level, String type, boolean boss) {

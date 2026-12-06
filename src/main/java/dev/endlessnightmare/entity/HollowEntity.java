@@ -117,7 +117,8 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
             EndlessWorldData data = EndlessWorldData.get(serverLevel);
             if (data.getPhase() == EndlessWorldData.Phase.PREPARATION && tickCount % 40 == 0) testNearbyDefenses(serverLevel);
             if (data.hasCore() && serverLevel.hasChunkAt(data.getCorePos())) {
-                net.minecraft.core.BlockPos core = data.getCorePos();
+                BlockPos core = data.getCorePos();
+                if (EnemyTactics.mineCorePath(this, serverLevel, core)) return;
                 double distance = distanceToSqr(core.getCenter());
                 if (distance <= 4.0D) {
                     getNavigation().stop();
@@ -125,7 +126,7 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
                         swing(InteractionHand.MAIN_HAND);
                         data.damageCore(serverLevel, 1);
                     }
-                } else if (tickCount % 10 == 0) {
+                } else {
                     getNavigation().moveTo(core.getX() + 0.5D, core.getY(), core.getZ() + 0.5D, 0.75D);
                 }
             }

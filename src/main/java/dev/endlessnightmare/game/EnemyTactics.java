@@ -139,6 +139,99 @@ public final class EnemyTactics {
         return true;
     }
 
+    public static boolean mineCorePath(HollowEntity enemy, ServerLevel level, BlockPos core) {
+        EndlessWorldData data = EndlessWorldData.get(level);
+        if (data.getWave() <= 10 || data.getPhase() != EndlessWorldData.Phase.INVASION) {
+            clearMining(enemy, level);
+            return false;
+        }
+
+        net.minecraft.world.phys.Vec3 direction = new net.minecraft.world.phys.Vec3(
+                core.getX() + 0.5D - enemy.getX(), 0.0D, core.getZ() + 0.5D - enemy.getZ());
+        if (direction.horizontalDistanceSqr() < 0.01D) return false;
+        direction = direction.normalize();
+
+        BlockPos obstruction = null;
+        for (double distance = 0.9D; distance <= 3.1D && obstruction == null; distance += 0.65D) {
+            int x = net.minecraft.util.Mth.floor(enemy.getX() + direction.x * distance);
+            int z = net.minecraft.util.Mth.floor(enemy.getZ() + direction.z * distance);
+            for (int yOffset = 0; yOffset <= 1; yOffset++) {
+                BlockPos candidate = new BlockPos(x, enemy.blockPosition().getY() + yOffset, z);
+                if (!candidate.equals(core) && isMineableObstruction(level, candidate)) {
+                    obstruction = candidate;
+                    break;
+                }
+            }
+        }
+
+        if (obstruction == null) {
+            clearMining(enemy, level);
+            return false;
+        }
+
+        var memory = enemy.getPersistentData();
+        if (!memory.contains("EndlessMiningX")
+                || memory.getInt("EndlessMiningX") != obstruction.getX()
+                || memory.getInt("EndlessMiningY") != obstruction.getY()
+                || memory.getInt("EndlessMiningZ") != obstruction.getZ()) {
+            clearMining(enemy, level);
+            memory.putInt("EndlessMiningX", obstruction.getX());
+            memory.putInt("EndlessMiningY", obstruction.getY());
+            memory.putInt("EndlessMiningZ", obstruction.getZ());
+            memory.putInt("EndlessMiningProgress", 0);
+        }
+
+        enemy.getNavigation().stop();
+        var state = level.getBlockState(obstruction);
+        float hardness = state.getDestroySpeed(level, obstruction);
+        int requiredTicks = Math.max(4, Math.min(2400, (int) Math.ceil(hardness * 20.0D)));
+        int progress = memory.getInt("EndlessMiningProgress") + 10;
+        memory.putInt("EndlessMiningProgress", progress);
+        level.destroyBlockProgress(enemy.getId(), obstruction,
+                Math.min(9, (int) (progress * 10L / requiredTicks)));
+
+        if (level.getGameTime() % 10L == 0L) {
+            level.playSound(null, obstruction, state.getSoundType().getHitSound(),
+                    net.minecraft.sounds.SoundSource.HOSTILE, 0.45F, 0.75F + enemy.getRandom().nextFloat() * 0.2F);
+            level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(
+                            net.minecraft.core.particles.ParticleTypes.BLOCK, state),
+                    obstruction.getX() + 0.5D, obstruction.getY() + 0.5D, obstruction.getZ() + 0.5D,
+                    4, 0.18D, 0.18D, 0.18D, 0.035D);
+        }
+
+        if (progress >= requiredTicks) {
+            level.destroyBlockProgress(enemy.getId(), obstruction, -1);
+            level.destroyBlock(obstruction, false, enemy);
+            memory.remove("EndlessMiningX");
+            memory.remove("EndlessMiningY");
+            memory.remove("EndlessMiningZ");
+            memory.remove("EndlessMiningProgress");
+            enemy.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        }
+        return true;
+    }
+
+    private static boolean isMineableObstruction(ServerLevel level, BlockPos pos) {
+        if (!level.hasChunkAt(pos) || level.getBlockEntity(pos) != null) return false;
+        var state = level.getBlockState(pos);
+        float hardness = state.getDestroySpeed(level, pos);
+        return state.blocksMotion() && !state.isAir() && state.getFluidState().isEmpty()
+                && hardness >= 0.0F && hardness <= 120.0F;
+    }
+
+    private static void clearMining(HollowEntity enemy, ServerLevel level) {
+        var memory = enemy.getPersistentData();
+        if (memory.contains("EndlessMiningX")) {
+            BlockPos previous = new BlockPos(memory.getInt("EndlessMiningX"),
+                    memory.getInt("EndlessMiningY"), memory.getInt("EndlessMiningZ"));
+            level.destroyBlockProgress(enemy.getId(), previous, -1);
+        }
+        memory.remove("EndlessMiningX");
+        memory.remove("EndlessMiningY");
+        memory.remove("EndlessMiningZ");
+        memory.remove("EndlessMiningProgress");
+    }
+
     public static BlockPos coordinateSiege(SiegebreakerEntity leader, ServerLevel level, BlockPos core) {
         var memory = leader.getPersistentData();
         long now = level.getGameTime();
