@@ -117,7 +117,8 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
                     }
                 }
             }
-            if (EnemyTactics.avoidBoatTrap(this, serverLevel)) return;
+            if (level() instanceof net.minecraft.server.level.ServerLevel serverLevel
+                    && EnemyTactics.avoidBoatTrap(this, serverLevel)) return;
             getNavigation().moveTo(target, isRunner() ? 1.18D : 0.9D);
             return;
         }
