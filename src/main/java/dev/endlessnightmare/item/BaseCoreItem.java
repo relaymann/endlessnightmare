@@ -3,12 +3,14 @@ package dev.endlessnightmare.item;
 import dev.endlessnightmare.game.EndlessWorldData;
 import dev.endlessnightmare.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
@@ -63,19 +65,26 @@ public final class BaseCoreItem extends Item {
         }
 
         if (relocating) {
+            for (Direction direction : Direction.Plane.HORIZONTAL) {
+                BlockPos oldShop = previousCore.relative(direction);
+                if (level.getBlockState(oldShop).is(ModBlocks.SHOP_TERMINAL.get())) {
+                    level.setBlock(oldShop, Blocks.AIR.defaultBlockState(), 3);
+                }
+            }
             if (level.getBlockState(previousCore).is(ModBlocks.BASE_CORE.get())) {
-                level.setBlock(previousCore, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(previousCore, Blocks.AIR.defaultBlockState(), 3);
             }
             data.moveCore(target);
         } else {
             data.setCore(serverLevel, target);
         }
-        for (net.minecraft.core.Direction direction : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
             BlockPos shopPos = target.relative(direction);
             BlockPos shopFloor = shopPos.below();
             if (level.getBlockState(shopPos).canBeReplaced() && level.getFluidState(shopPos).isEmpty()
-                    && level.getBlockState(shopFloor).isFaceSturdy(level, shopFloor, net.minecraft.core.Direction.UP)) {
-                level.setBlock(shopPos, dev.endlessnightmare.registry.ModBlocks.SHOP_TERMINAL.get().defaultBlockState(), 3);
+                    && level.getBlockState(shopFloor).isFaceSturdy(level, shopFloor, Direction.UP)) {
+                level.setBlock(shopPos, ModBlocks.SHOP_TERMINAL.get().defaultBlockState(), 3);
                 break;
             }
         }
