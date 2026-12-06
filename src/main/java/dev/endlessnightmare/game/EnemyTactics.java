@@ -104,6 +104,18 @@ public final class EnemyTactics {
             long previousReport = memory.getLong("EndlessNoiseLastReport");
             double previousStrength = memory.getDouble("EndlessNoiseStrength");
             if (now - previousReport < 20L && radius <= previousStrength) continue;
+            boolean newNoise = memory.getLong("EndlessNoiseUntil") < now
+                    || memory.getInt("EndlessNoiseX") != pos.getX()
+                    || memory.getInt("EndlessNoiseY") != pos.getY()
+                    || memory.getInt("EndlessNoiseZ") != pos.getZ();
+            if (newNoise) {
+                memory.putInt("EndlessNoiseSearchAttempts", 0);
+                memory.putLong("EndlessNoiseSearchWaitUntil", 0L);
+                memory.remove("EndlessPathX");
+                memory.remove("EndlessPathY");
+                memory.remove("EndlessPathZ");
+                memory.remove("EndlessFailedNoiseUntil");
+            }
             memory.putInt("EndlessNoiseX", pos.getX());
             memory.putInt("EndlessNoiseY", pos.getY());
             memory.putInt("EndlessNoiseZ", pos.getZ());
@@ -439,7 +451,22 @@ public final class EnemyTactics {
     }
 
     public static boolean avoidBoatTrap(HollowEntity enemy, ServerLevel level) {
-        if (level.getGameTime() < enemy.getPersistentData().getLong("EndlessBoatAvoidUntil")) return true;
+        var memory = enemy.getPersistentData();
+        long now = level.getGameTime();
+        long avoidUntil = memory.getLong("EndlessBoatAvoidUntil");
+        if (now < avoidUntil) {
+            BlockPos detour = new BlockPos(memory.getInt("EndlessBoatDetourX"),
+                    memory.getInt("EndlessBoatDetourY"), memory.getInt("EndlessBoatDetourZ"));
+            if (enemy.blockPosition().distSqr(detour) <= 4.0D) {
+                memory.remove("EndlessBoatAvoidUntil");
+                return false;
+            }
+            if (enemy.getNavigation().isDone()) {
+                enemy.getNavigation().moveTo(detour.getX() + 0.5D, detour.getY(),
+                        detour.getZ() + 0.5D, 1.0D);
+            }
+            return true;
+        }
         Boat boat = level.getEntitiesOfClass(Boat.class, enemy.getBoundingBox().inflate(4.0D),
                 entity -> entity.getPassengers().isEmpty()
                         && entity.distanceToSqr(enemy) <= 10.0D)
@@ -451,8 +478,11 @@ public final class EnemyTactics {
         BlockPos detour = enemy.blockPosition().offset(
                 net.minecraft.util.Mth.floor(away.x * 4.0D),
                 0, net.minecraft.util.Mth.floor(away.z * 4.0D));
+        memory.putInt("EndlessBoatDetourX", detour.getX());
+        memory.putInt("EndlessBoatDetourY", detour.getY());
+        memory.putInt("EndlessBoatDetourZ", detour.getZ());
         enemy.getNavigation().moveTo(detour.getX() + 0.5D, detour.getY(), detour.getZ() + 0.5D, 1.0D);
-        enemy.getPersistentData().putLong("EndlessBoatAvoidUntil", level.getGameTime() + 30L);
+        memory.putLong("EndlessBoatAvoidUntil", now + 30L);
         return true;
     }
 
