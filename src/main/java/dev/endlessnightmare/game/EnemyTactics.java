@@ -18,6 +18,8 @@ public final class EnemyTactics {
         memory.putInt("EndlessLastSeenY", net.minecraft.util.Mth.floor(target.getY()));
         memory.putInt("EndlessLastSeenZ", net.minecraft.util.Mth.floor(target.getZ()));
         memory.putLong("EndlessLastSeenUntil", level.getGameTime() + 240L);
+        memory.remove("EndlessFailedSearchUntil");
+        memory.remove("EndlessFailedNoiseUntil");
         memory.putInt("EndlessSearchAttempts", 0);
         memory.putLong("EndlessSearchWaitUntil", 0L);
         memory.remove("EndlessSearchPathX");
@@ -37,6 +39,11 @@ public final class EnemyTactics {
         }
         BlockPos lastSeen = new BlockPos(memory.getInt("EndlessLastSeenX"),
                 memory.getInt("EndlessLastSeenY"), memory.getInt("EndlessLastSeenZ"));
+        if (memory.getLong("EndlessHideUntil") >= now) {
+            lastSeen = new BlockPos(memory.getInt("EndlessHideX"),
+                    memory.getInt("EndlessHideY"), memory.getInt("EndlessHideZ"));
+        }
+        if (memory.getLong("EndlessFailedSearchUntil") > now) return false;
         if (!level.hasChunkAt(lastSeen)) {
             memory.remove("EndlessLastSeenUntil");
             return false;
@@ -70,6 +77,7 @@ public final class EnemyTactics {
         if (changed || enemy.getNavigation().isDone()) {
             if (!enemy.getNavigation().moveTo(lastSeen.getX() + 0.5D, lastSeen.getY(),
                     lastSeen.getZ() + 0.5D, 1.0D)) {
+                memory.putLong("EndlessFailedSearchUntil", now + 160L);
                 memory.remove("EndlessLastSeenUntil");
                 memory.remove("EndlessSearchPathX");
                 memory.remove("EndlessSearchPathY");
@@ -112,6 +120,7 @@ public final class EnemyTactics {
         long now = level.getGameTime();
         long until = memory.getLong("EndlessNoiseUntil");
         BlockPos noise;
+        if (memory.getLong("EndlessFailedNoiseUntil") > now) return false;
         if (until >= now) {
             noise = new BlockPos(memory.getInt("EndlessNoiseX"), memory.getInt("EndlessNoiseY"), memory.getInt("EndlessNoiseZ"));
         } else if (memory.getLong("EndlessRouteUntil") >= now) {
@@ -157,6 +166,7 @@ public final class EnemyTactics {
                 || memory.getInt("EndlessPathZ") != noise.getZ();
         if (destinationChanged || enemy.getNavigation().isDone()) {
             if (!enemy.getNavigation().moveTo(noise.getX() + 0.5D, noise.getY() + 0.5D, noise.getZ() + 0.5D, 1.05D)) {
+                memory.putLong("EndlessFailedNoiseUntil", now + 200L);
                 memory.remove("EndlessNoiseUntil");
                 memory.remove("EndlessRouteUntil");
                 memory.remove("EndlessPathX");
