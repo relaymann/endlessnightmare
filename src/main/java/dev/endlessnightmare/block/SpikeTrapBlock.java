@@ -8,7 +8,13 @@ import dev.endlessnightmare.game.PowerNetwork;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -20,6 +26,16 @@ public final class SpikeTrapBlock extends GeoDefenseBlock {
     public SpikeTrapBlock() {
         super(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK)
                 .strength(3.0F, 5.0F).noOcclusion());
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!player.isCrouching()) return InteractionResult.PASS;
+        if (level.isClientSide) return InteractionResult.SUCCESS;
+        if (!level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3)) return InteractionResult.FAIL;
+        ItemStack trap = new ItemStack(dev.endlessnightmare.registry.ModItems.SPIKE_TRAP.get());
+        if (!player.getInventory().add(trap)) player.drop(trap, false);
+        return InteractionResult.CONSUME;
     }
 
     @Override
