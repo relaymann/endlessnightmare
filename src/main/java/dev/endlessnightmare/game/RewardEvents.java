@@ -80,11 +80,12 @@ public final class RewardEvents {
             data.waveEnemyDied();
         }
         if (entity instanceof ServerPlayer player) {
-            if (player.isCreative() || player.isSpectator()) return;
-            boolean anotherAlive = level.getServer().getPlayerList().getPlayers().stream()
-                    .anyMatch(other -> other != player && other.isAlive()
-                            && !other.isCreative() && !other.isSpectator());
-            if (!anotherAlive) data.failWorld(level, "All players have fallen.");
+            if (!player.isCreative() && !player.isSpectator()) {
+                level.getServer().getPlayerList().broadcastSystemMessage(
+                        net.minecraft.network.chat.Component.literal(
+                                player.getGameProfile().getName() + " has fallen. The Base Core remains active."),
+                        false);
+            }
             return;
         }
         if (!BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getNamespace().equals(EndlessNightmare.MOD_ID)
