@@ -4,6 +4,8 @@ import dev.endlessnightmare.entity.HollowEntity;
 import dev.endlessnightmare.entity.SiegebreakerEntity;
 import dev.endlessnightmare.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.AABB;
 
@@ -189,13 +191,35 @@ public final class EnemyTactics {
             return false;
         }
 
+        BlockPos siegeTarget = null;
+        if (enemy instanceof SiegebreakerEntity breaker) {
+            siegeTarget = coordinateSiege(breaker, level, core);
+        } else {
+            var memory = enemy.getPersistentData();
+            if (memory.getLong("EndlessSiegeTargetUntil") >= level.getGameTime()) {
+                BlockPos cached = new BlockPos(memory.getInt("EndlessSiegeTargetX"),
+                        memory.getInt("EndlessSiegeTargetY"), memory.getInt("EndlessSiegeTargetZ"));
+                if (isWeakPoint(level, cached)) siegeTarget = cached;
+            }
+            if (siegeTarget == null && level.getGameTime() % 40L == 0L) {
+                siegeTarget = findWeakPoint(level, core, enemy.blockPosition());
+                if (siegeTarget != null) {
+                    memory.putInt("EndlessSiegeTargetX", siegeTarget.getX());
+                    memory.putInt("EndlessSiegeTargetY", siegeTarget.getY());
+                    memory.putInt("EndlessSiegeTargetZ", siegeTarget.getZ());
+                    memory.putLong("EndlessSiegeTargetUntil", level.getGameTime() + 100L);
+                }
+            }
+        }
+        BlockPos destination = siegeTarget == null ? core : siegeTarget;
         net.minecraft.world.phys.Vec3 direction = new net.minecraft.world.phys.Vec3(
-                core.getX() + 0.5D - enemy.getX(), 0.0D, core.getZ() + 0.5D - enemy.getZ());
+                destination.getX() + 0.5D - enemy.getX(), 0.0D, destination.getZ() + 0.5D - enemy.getZ());
         if (direction.horizontalDistanceSqr() < 0.01D) return false;
         direction = direction.normalize();
 
         BlockPos obstruction = null;
-        for (double distance = 0.9D; distance <= 3.1D && obstruction == null; distance += 0.65D) {
+        double targetDistance = Math.sqrt(enemy.blockPosition().distSqr(destination)) + 0.75D;
+        for (double distance = 0.9D; distance <= Math.min(12.0D, targetDistance) && obstruction == null; distance += 0.65D) {
             int x = net.minecraft.util.Mth.floor(enemy.getX() + direction.x * distance);
             int z = net.minecraft.util.Mth.floor(enemy.getZ() + direction.z * distance);
             for (int yOffset = 0; yOffset <= 1; yOffset++) {
@@ -228,7 +252,7 @@ public final class EnemyTactics {
         var state = level.getBlockState(obstruction);
         float hardness = state.getDestroySpeed(level, obstruction);
         int requiredTicks = Math.max(4, Math.min(2400, (int) Math.ceil(hardness * 20.0D)));
-        int progress = memory.getInt("EndlessMiningProgress") + 10;
+        int progress = memory.getInt("EndlessMiningProgress") + (enemy instanceof SiegebreakerEntity ? 20 : 10);
         memory.putInt("EndlessMiningProgress", progress);
         level.destroyBlockProgress(enemy.getId(), obstruction,
                 Math.min(9, (int) (progress * 10L / requiredTicks)));
@@ -244,7 +268,26 @@ public final class EnemyTactics {
 
         if (progress >= requiredTicks) {
             level.destroyBlockProgress(enemy.getId(), obstruction, -1);
+            BlockPos breached = obstruction.immutable();
             level.destroyBlock(obstruction, false, enemy);
+            for (HollowEntity ally : level.getEntitiesOfClass(HollowEntity.class,
+                    new AABB(breached).inflate(18.0D), entity -> entity != enemy)) {
+                var allyMemory = ally.getPersistentData();
+                allyMemory.putInt("EndlessBreachX", breached.getX());
+                allyMemory.putInt("EndlessBreachY", breached.getY());
+                allyMemory.putInt("EndlessBreachZ", breached.getZ());
+                allyMemory.putLong("EndlessBreachUntil", level.getGameTime() + 240L);
+                allyMemory.remove("EndlessSiegeTargetUntil");
+            }
+            if (enemy instanceof SiegebreakerEntity) {
+                for (BlockPos adjacent : BlockPos.betweenClosed(breached.offset(-1, 0, -1), breached.offset(1, 1, 1))) {
+                    if (adjacent.equals(breached) || !isMineableObstruction(level, adjacent)) continue;
+                    var adjacentState = level.getBlockState(adjacent);
+                    if (adjacentState.getDestroySpeed(level, adjacent) <= 3.0F) {
+                        level.destroyBlock(adjacent, false, enemy);
+                    }
+                }
+            }
             memory.remove("EndlessMiningX");
             memory.remove("EndlessMiningY");
             memory.remove("EndlessMiningZ");
@@ -255,11 +298,15 @@ public final class EnemyTactics {
     }
 
     private static boolean isMineableObstruction(ServerLevel level, BlockPos pos) {
-        if (!level.hasChunkAt(pos) || level.getBlockEntity(pos) != null) return false;
+        if (!level.hasChunkAt(pos)) return false;
         var state = level.getBlockState(pos);
+        if (level.getBlockEntity(pos) != null
+                && (!isWeakPoint(level, pos) || state.is(ModBlocks.BASE_CORE.get())
+                || state.is(ModBlocks.SHOP_TERMINAL.get()))) return false;
         float hardness = state.getDestroySpeed(level, pos);
         return state.blocksMotion() && !state.isAir() && state.getFluidState().isEmpty()
-                && hardness >= 0.0F && hardness <= 120.0F;
+                && hardness >= 0.0F && hardness <= 120.0F
+                && !state.is(ModBlocks.BASE_CORE.get()) && !state.is(ModBlocks.SHOP_TERMINAL.get());
     }
 
     private static void clearMining(HollowEntity enemy, ServerLevel level) {
@@ -286,7 +333,7 @@ public final class EnemyTactics {
         }
         if (target == null) {
             if (memory.getLong("EndlessNoWeakPointUntil") > now) return null;
-            target = findWeakPoint(level, core);
+            target = findWeakPoint(level, core, leader.blockPosition());
             if (target == null) {
                 memory.remove("EndlessSiegeTargetUntil");
                 memory.putLong("EndlessNoWeakPointUntil", now + 60L);
@@ -314,24 +361,99 @@ public final class EnemyTactics {
                 || state.is(ModBlocks.SPIKE_TRAP.get())
                 || state.is(ModBlocks.POWER_GENERATOR.get())
                 || state.is(ModBlocks.ELECTRIC_FENCE.get())
-                || state.is(ModBlocks.POWER_CABLE.get());
+                || state.is(ModBlocks.POWER_CABLE.get())
+                || state.is(BlockTags.DOORS) || state.is(BlockTags.FENCES)
+                || state.is(BlockTags.WALLS);
     }
 
     public static BlockPos findWeakPoint(ServerLevel level, BlockPos core) {
+        return findWeakPoint(level, core, core);
+    }
+
+    public static BlockPos findWeakPoint(ServerLevel level, BlockPos core, BlockPos enemy) {
         BlockPos best = null;
         float bestScore = Float.MAX_VALUE;
         for (BlockPos pos : BlockPos.betweenClosed(core.offset(-10, -3, -10), core.offset(10, 3, 10))) {
             if (!level.hasChunkAt(pos) || pos.equals(core) || !isWeakPoint(level, pos)) continue;
             double distance = Math.sqrt(pos.distSqr(core));
-            if (distance < 3.0D || distance > 10.0D) continue;
-            float hardness = level.getBlockState(pos).getDestroySpeed(level, pos);
-            if (hardness < 0.0F || hardness > 30.0F) continue;
-            float score = hardness + (float) Math.abs(distance - 6.0D) * 0.12F;
+            if (distance < 2.0D || distance > 11.0D) continue;
+            var state = level.getBlockState(pos);
+            float hardness = state.getDestroySpeed(level, pos);
+            if (hardness < 0.0F || hardness > 120.0F) continue;
+            float priority = state.is(ModBlocks.POWER_GENERATOR.get()) ? 0.0F
+                    : state.is(ModBlocks.POWER_CABLE.get()) ? 1.0F
+                    : state.is(ModBlocks.MACHINE_GUN_TURRET.get())
+                    || state.is(ModBlocks.SNIPER_TURRET.get())
+                    || state.is(ModBlocks.CANNON_TURRET.get()) ? 2.0F
+                    : state.is(ModBlocks.ELECTRIC_FENCE.get()) ? 3.0F
+                    : state.is(ModBlocks.SPIKE_TRAP.get()) ? 4.0F
+                    : state.is(BlockTags.DOORS) ? 5.0F : 6.0F;
+            float score = priority * 14.0F + hardness
+                    + (float) Math.abs(distance - 6.0D) * 0.18F
+                    + (float) Math.sqrt(pos.distSqr(enemy)) * 0.025F;
             if (score < bestScore) {
                 bestScore = score;
                 best = pos.immutable();
             }
         }
         return best;
+    }
+
+    public static boolean followBreach(HollowEntity enemy, ServerLevel level) {
+        var memory = enemy.getPersistentData();
+        long until = memory.getLong("EndlessBreachUntil");
+        if (until < level.getGameTime()) return false;
+        BlockPos breach = new BlockPos(memory.getInt("EndlessBreachX"),
+                memory.getInt("EndlessBreachY"), memory.getInt("EndlessBreachZ"));
+        if (!level.hasChunkAt(breach)) {
+            memory.remove("EndlessBreachUntil");
+            return false;
+        }
+        if (enemy.blockPosition().distSqr(breach) <= 4.0D) {
+            memory.remove("EndlessBreachUntil");
+            return false;
+        }
+        if (enemy.getNavigation().isDone()
+                || !memory.contains("EndlessBreachPathX")
+                || memory.getInt("EndlessBreachPathX") != breach.getX()
+                || memory.getInt("EndlessBreachPathZ") != breach.getZ()) {
+            if (!enemy.getNavigation().moveTo(breach.getX() + 0.5D, breach.getY(),
+                    breach.getZ() + 0.5D, 1.05D)) {
+                memory.remove("EndlessBreachUntil");
+                return false;
+            }
+            memory.putInt("EndlessBreachPathX", breach.getX());
+            memory.putInt("EndlessBreachPathZ", breach.getZ());
+        }
+        return true;
+    }
+
+    public static boolean avoidBoatTrap(HollowEntity enemy, ServerLevel level) {
+        if (level.getGameTime() < enemy.getPersistentData().getLong("EndlessBoatAvoidUntil")) return true;
+        Boat boat = level.getEntitiesOfClass(Boat.class, enemy.getBoundingBox().inflate(4.0D),
+                entity -> entity.getPassengers().isEmpty()
+                        && entity.distanceToSqr(enemy) <= 10.0D)
+                .stream().min(java.util.Comparator.comparingDouble(enemy::distanceToSqr)).orElse(null);
+        if (boat == null) return false;
+        net.minecraft.world.phys.Vec3 away = enemy.position().subtract(boat.position());
+        if (away.horizontalDistanceSqr() < 0.01D) away = new net.minecraft.world.phys.Vec3(1, 0, 0);
+        away = away.normalize();
+        BlockPos detour = enemy.blockPosition().offset(
+                net.minecraft.util.Mth.floor(away.x * 4.0D),
+                0, net.minecraft.util.Mth.floor(away.z * 4.0D));
+        enemy.getNavigation().moveTo(detour.getX() + 0.5D, detour.getY(), detour.getZ() + 0.5D, 1.0D);
+        enemy.getPersistentData().putLong("EndlessBoatAvoidUntil", level.getGameTime() + 30L);
+        return true;
+    }
+
+    public static BlockPos siegeApproach(HollowEntity enemy, BlockPos core) {
+        if (enemy.blockPosition().distSqr(core) <= 25.0D) return core;
+        int lane = Math.floorMod(enemy.getId(), 4);
+        return switch (lane) {
+            case 0 -> core.north(4);
+            case 1 -> core.east(4);
+            case 2 -> core.south(4);
+            default -> core.west(4);
+        };
     }
 }
