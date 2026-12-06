@@ -201,8 +201,10 @@ public final class EnemyTactics {
                         memory.getInt("EndlessSiegeTargetY"), memory.getInt("EndlessSiegeTargetZ"));
                 if (isWeakPoint(level, cached)) siegeTarget = cached;
             }
-            if (siegeTarget == null && level.getGameTime() % 40L == 0L) {
-                siegeTarget = findWeakPoint(level, core, enemy.blockPosition());
+            if (siegeTarget == null && level.getGameTime() >= memory.getLong("EndlessNextSiegeScan")) {
+                boolean infrastructureRaider = Math.floorMod(enemy.getId(), 3) == 0;
+                siegeTarget = findWeakPoint(level, core, enemy.blockPosition(), infrastructureRaider);
+                memory.putLong("EndlessNextSiegeScan", level.getGameTime() + 100L);
                 if (siegeTarget != null) {
                     memory.putInt("EndlessSiegeTargetX", siegeTarget.getX());
                     memory.putInt("EndlessSiegeTargetY", siegeTarget.getY());
@@ -333,7 +335,7 @@ public final class EnemyTactics {
         }
         if (target == null) {
             if (memory.getLong("EndlessNoWeakPointUntil") > now) return null;
-            target = findWeakPoint(level, core, leader.blockPosition());
+            target = findWeakPoint(level, core, leader.blockPosition(), true);
             if (target == null) {
                 memory.remove("EndlessSiegeTargetUntil");
                 memory.putLong("EndlessNoWeakPointUntil", now + 60L);
@@ -371,13 +373,21 @@ public final class EnemyTactics {
     }
 
     public static BlockPos findWeakPoint(ServerLevel level, BlockPos core, BlockPos enemy) {
+        return findWeakPoint(level, core, enemy, true);
+    }
+
+    public static BlockPos findWeakPoint(ServerLevel level, BlockPos core, BlockPos enemy,
+                                          boolean targetInfrastructure) {
         BlockPos best = null;
         float bestScore = Float.MAX_VALUE;
         for (BlockPos pos : BlockPos.betweenClosed(core.offset(-10, -3, -10), core.offset(10, 3, 10))) {
             if (!level.hasChunkAt(pos) || pos.equals(core) || !isWeakPoint(level, pos)) continue;
+            var state = level.getBlockState(pos);
+            boolean infrastructure = state.is(ModBlocks.POWER_GENERATOR.get())
+                    || state.is(ModBlocks.POWER_CABLE.get());
+            if (infrastructure && !targetInfrastructure) continue;
             double distance = Math.sqrt(pos.distSqr(core));
             if (distance < 2.0D || distance > 11.0D) continue;
-            var state = level.getBlockState(pos);
             float hardness = state.getDestroySpeed(level, pos);
             if (hardness < 0.0F || hardness > 120.0F) continue;
             float priority = state.is(ModBlocks.POWER_GENERATOR.get()) ? 0.0F
