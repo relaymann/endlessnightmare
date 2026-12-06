@@ -2,6 +2,7 @@ package dev.endlessnightmare.block;
 
 import dev.endlessnightmare.game.PowerGridData;
 import dev.endlessnightmare.game.PowerNetwork;
+import dev.endlessnightmare.game.EnemyTactics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -37,6 +38,9 @@ public final class PowerGeneratorBlock extends GeoDefenseBlock {
 
     @Override
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (level.getGameTime() % 100L == 0L) {
+            EnemyTactics.reportNoise(level, pos, 22.0D);
+        }
         PowerGridData data = PowerGridData.get(level);
         int current = data.getCharge(level, pos.asLong());
         if (current < 3000) {
