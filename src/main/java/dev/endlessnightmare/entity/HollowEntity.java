@@ -103,8 +103,19 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
             return;
         }
         if (target != null && target.isAlive()) {
-            if (level() instanceof net.minecraft.server.level.ServerLevel serverLevel && hasLineOfSight(target)) {
-                EnemyTactics.rememberTarget(this, target, serverLevel);
+            if (level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                if (hasLineOfSight(target)) {
+                    EnemyTactics.rememberTarget(this, target, serverLevel);
+                } else {
+                    var memory = getPersistentData();
+                    memory.putInt("EndlessLostSightTicks", memory.getInt("EndlessLostSightTicks") + 10);
+                    if (memory.getInt("EndlessLostSightTicks") >= 20) {
+                        memory.putInt("EndlessHideX", net.minecraft.util.Mth.floor(target.getX()));
+                        memory.putInt("EndlessHideY", net.minecraft.util.Mth.floor(target.getY()));
+                        memory.putInt("EndlessHideZ", net.minecraft.util.Mth.floor(target.getZ()));
+                        memory.putLong("EndlessHideUntil", serverLevel.getGameTime() + 300L);
+                    }
+                }
             }
             getNavigation().moveTo(target, isRunner() ? 1.18D : 0.9D);
             return;
