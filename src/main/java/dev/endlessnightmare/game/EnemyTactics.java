@@ -222,7 +222,7 @@ public final class EnemyTactics {
         for (double distance = 0.9D; distance <= Math.min(12.0D, targetDistance) && obstruction == null; distance += 0.65D) {
             int x = net.minecraft.util.Mth.floor(enemy.getX() + direction.x * distance);
             int z = net.minecraft.util.Mth.floor(enemy.getZ() + direction.z * distance);
-            for (int yOffset = 0; yOffset <= 1; yOffset++) {
+            for (int yOffset = -1; yOffset <= 2; yOffset++) {
                 BlockPos candidate = new BlockPos(x, enemy.blockPosition().getY() + yOffset, z);
                 if (!candidate.equals(core) && isMineableObstruction(level, candidate)) {
                     obstruction = candidate;
