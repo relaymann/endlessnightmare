@@ -48,6 +48,45 @@ public final class GameEvents {
     }
 
     @SubscribeEvent
+    public static void onPlayerRespawnDelay(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)
+                || !player.getPersistentData().getBoolean("EndlessRespawning")
+                || !(player.level() instanceof ServerLevel level)) {
+            return;
+        }
+
+        long now = level.getServer().overworld().getGameTime();
+        long remaining = player.getPersistentData().getLong("EndlessRespawnAt") - now;
+        if (remaining > 0L) {
+            if (player.tickCount % 20 == 0) {
+                player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                        "Respawning in " + ((remaining + 19L) / 20L) + " seconds"), true);
+            }
+            return;
+        }
+
+        double x = player.getPersistentData().getDouble("EndlessRespawnX");
+        double y = player.getPersistentData().getDouble("EndlessRespawnY");
+        double z = player.getPersistentData().getDouble("EndlessRespawnZ");
+        int gameModeId = player.getPersistentData().getInt("EndlessRespawnGameMode");
+        player.getPersistentData().remove("EndlessRespawning");
+        player.getPersistentData().remove("EndlessRespawnAt");
+        player.getPersistentData().remove("EndlessRespawnX");
+        player.getPersistentData().remove("EndlessRespawnY");
+        player.getPersistentData().remove("EndlessRespawnZ");
+        player.getPersistentData().remove("EndlessRespawnGameMode");
+        player.teleportTo(x, y, z);
+        player.setGameMode(net.minecraft.world.level.GameType.byId(gameModeId));
+        player.setHealth(player.getMaxHealth());
+        player.getFoodData().setFoodLevel(20);
+        player.setDeltaMovement(0.0D, 0.0D, 0.0D);
+        player.displayClientMessage(net.minecraft.network.chat.Component.literal("You have respawned."), true);
+        level.getServer().getPlayerList().broadcastSystemMessage(
+                net.minecraft.network.chat.Component.literal(player.getGameProfile().getName() + " has respawned."),
+                false);
+    }
+
+    @SubscribeEvent
     public static void onPlayerFootsteps(PlayerTickEvent.Post event) {
         if (event.getEntity().isCreative() || event.getEntity().isSpectator()
                 || event.getEntity().tickCount % 10 != 0 || !event.getEntity().onGround()
