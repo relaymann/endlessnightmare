@@ -76,7 +76,9 @@ public final class SiegebreakerEntity extends HollowEntity {
             if (tickCount % 40 == 0) data.damageCore(serverLevel, boss ? 12 : miniBoss ? 8 : 5);
             return;
         }
-        getNavigation().moveTo(core.getX() + 0.5D, core.getY(), core.getZ() + 0.5D, boss ? 1.0D : 0.85D);
+        BlockPos approach = EnemyTactics.siegeApproach(this, core);
+        getNavigation().moveTo(approach.getX() + 0.5D, approach.getY(),
+                approach.getZ() + 0.5D, boss ? 1.0D : 0.85D);
     }
 
     private void runSpecialAttack(ServerLevel level, String type, boolean boss) {
