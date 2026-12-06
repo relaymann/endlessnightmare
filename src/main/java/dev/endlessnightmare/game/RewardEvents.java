@@ -80,24 +80,34 @@ public final class RewardEvents {
             data.waveEnemyDied();
         }
         if (entity instanceof ServerPlayer player) {
-            if (!player.isCreative() && !player.isSpectator()
-                    && level.getServer().getPlayerList().getPlayers().size() > 1
-                    && !player.getPersistentData().getBoolean("EndlessRespawning")) {
-                event.setCanceled(true);
-                player.setHealth(1.0F);
-                player.getPersistentData().putBoolean("EndlessRespawning", true);
-                player.getPersistentData().putLong("EndlessRespawnAt",
-                        level.getServer().overworld().getGameTime() + 1200L);
-                player.getPersistentData().putDouble("EndlessRespawnX", player.getX());
-                player.getPersistentData().putDouble("EndlessRespawnY", player.getY());
-                player.getPersistentData().putDouble("EndlessRespawnZ", player.getZ());
-                player.getPersistentData().putInt("EndlessRespawnGameMode", player.gameMode.getGameModeForPlayer().getId());
-                player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
-                level.getServer().getPlayerList().broadcastSystemMessage(
-                        net.minecraft.network.chat.Component.literal(
-                                player.getGameProfile().getName() + " has fallen and will respawn in 60 seconds."),
-                        false);
+            if (player.isCreative() || player.isSpectator()
+                    || player.getPersistentData().getBoolean("EndlessRespawning")) {
+                return;
             }
+
+            boolean anotherPlayerAlive = level.getServer().getPlayerList().getPlayers().stream()
+                    .anyMatch(other -> !other.getUUID().equals(player.getUUID())
+                            && other.isAlive() && !other.isCreative() && !other.isSpectator());
+
+            if (!anotherPlayerAlive) {
+                data.failWorld(level, "All players have fallen.");
+                return;
+            }
+
+            event.setCanceled(true);
+            player.setHealth(1.0F);
+            player.getPersistentData().putBoolean("EndlessRespawning", true);
+            player.getPersistentData().putLong("EndlessRespawnAt",
+                    level.getServer().overworld().getGameTime() + 1200L);
+            player.getPersistentData().putDouble("EndlessRespawnX", player.getX());
+            player.getPersistentData().putDouble("EndlessRespawnY", player.getY());
+            player.getPersistentData().putDouble("EndlessRespawnZ", player.getZ());
+            player.getPersistentData().putInt("EndlessRespawnGameMode", player.gameMode.getGameModeForPlayer().getId());
+            player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+            level.getServer().getPlayerList().broadcastSystemMessage(
+                    net.minecraft.network.chat.Component.literal(
+                            player.getGameProfile().getName() + " has fallen and will respawn in 60 seconds."),
+                    false);
             return;
         }
         if (!BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getNamespace().equals(EndlessNightmare.MOD_ID)
