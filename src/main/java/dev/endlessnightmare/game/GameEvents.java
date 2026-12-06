@@ -79,7 +79,7 @@ public final class GameEvents {
     @SubscribeEvent
     public static void onExplosion(ExplosionEvent.Detonate event) {
         if (event.getLevel() instanceof ServerLevel level) {
-            net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.containing(event.getExplosion().center());
+            net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.containing(event.getExplosion().getPosition());
             EnemyTactics.reportNoise(level, pos, 48.0D);
         }
     }
