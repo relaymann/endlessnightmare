@@ -5,6 +5,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.minecraft.tags.BlockTags;
@@ -53,7 +55,9 @@ public final class GameEvents {
                 || !(event.getEntity().level() instanceof ServerLevel level)) {
             return;
         }
-        EnemyTactics.reportNoise(level, event.getEntity().blockPosition(), 14.0D);
+        double radius = event.getEntity().isCrouching() ? 7.0D
+                : event.getEntity().isSprinting() ? 28.0D : 15.0D;
+        EnemyTactics.reportNoise(level, event.getEntity().blockPosition(), radius);
     }
 
     @SubscribeEvent
@@ -61,6 +65,22 @@ public final class GameEvents {
         if (event.getLevel() instanceof ServerLevel level
                 && level.getBlockState(event.getPos()).is(BlockTags.DOORS)) {
             EnemyTactics.reportNoise(level, event.getPos(), 20.0D);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerAttack(AttackEntityEvent event) {
+        if (event.getEntity().level() instanceof ServerLevel level
+                && !event.getEntity().isCreative() && !event.getEntity().isSpectator()) {
+            EnemyTactics.reportNoise(level, event.getEntity().blockPosition(), 22.0D);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onExplosion(ExplosionEvent.Detonate event) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.containing(event.getExplosion().center());
+            EnemyTactics.reportNoise(level, pos, 48.0D);
         }
     }
 
