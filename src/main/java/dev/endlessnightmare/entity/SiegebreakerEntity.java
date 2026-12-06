@@ -66,8 +66,7 @@ public final class SiegebreakerEntity extends HollowEntity {
         boolean miniBoss = getPersistentData().getBoolean("EndlessMiniBoss");
         if (boss || miniBoss) runSpecialAttack(serverLevel, type, boss);
 
-        if (getTarget() != null || tickCount % 10 != 0
-                || getPersistentData().contains("EndlessMiningX")) return;
+        if (getTarget() != null || tickCount % 10 != 0) return;
         EndlessWorldData data = EndlessWorldData.get(serverLevel);
         if (!data.hasCore() || !serverLevel.hasChunkAt(data.getCorePos())) return;
         BlockPos core = data.getCorePos();
