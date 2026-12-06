@@ -17,7 +17,9 @@ public final class EnemyTactics {
         memory.putInt("EndlessLastSeenX", net.minecraft.util.Mth.floor(target.getX()));
         memory.putInt("EndlessLastSeenY", net.minecraft.util.Mth.floor(target.getY()));
         memory.putInt("EndlessLastSeenZ", net.minecraft.util.Mth.floor(target.getZ()));
-        memory.putLong("EndlessLastSeenUntil", level.getGameTime() + 200L);
+        memory.putLong("EndlessLastSeenUntil", level.getGameTime() + 240L);
+        memory.putInt("EndlessSearchAttempts", 0);
+        memory.putLong("EndlessSearchWaitUntil", 0L);
         memory.remove("EndlessSearchPathX");
         memory.remove("EndlessSearchPathY");
         memory.remove("EndlessSearchPathZ");
@@ -39,12 +41,27 @@ public final class EnemyTactics {
             memory.remove("EndlessLastSeenUntil");
             return false;
         }
-        if (enemy.blockPosition().distSqr(lastSeen) <= 4.0D) {
-            memory.remove("EndlessLastSeenUntil");
-            memory.remove("EndlessSearchPathX");
-            memory.remove("EndlessSearchPathY");
-            memory.remove("EndlessSearchPathZ");
-            return false;
+        if (enemy.blockPosition().distSqr(lastSeen) <= 9.0D) {
+            int attempts = memory.getInt("EndlessSearchAttempts");
+            if (attempts >= 4) {
+                memory.remove("EndlessLastSeenUntil");
+                memory.remove("EndlessSearchAttempts");
+                memory.remove("EndlessSearchPathX");
+                memory.remove("EndlessSearchPathY");
+                memory.remove("EndlessSearchPathZ");
+                return false;
+            }
+            if (memory.getLong("EndlessSearchWaitUntil") > now) return true;
+            int[][] offsets = {{4, 0}, {-4, 0}, {0, 4}, {0, -4}};
+            int[] offset = offsets[attempts];
+            BlockPos waypoint = lastSeen.offset(offset[0], 0, offset[1]);
+            memory.putInt("EndlessSearchAttempts", attempts + 1);
+            memory.putLong("EndlessSearchWaitUntil", now + 35L);
+            if (level.hasChunkAt(waypoint)) {
+                enemy.getNavigation().moveTo(waypoint.getX() + 0.5D, waypoint.getY(),
+                        waypoint.getZ() + 0.5D, 0.85D);
+            }
+            return true;
         }
         boolean changed = !memory.contains("EndlessSearchPathX")
                 || memory.getInt("EndlessSearchPathX") != lastSeen.getX()
@@ -110,13 +127,29 @@ public final class EnemyTactics {
             enemy.getNavigation().stop();
             return false;
         }
-        if (enemy.blockPosition().distSqr(noise) <= 4.0D) {
+        if (enemy.blockPosition().distSqr(noise) <= 9.0D) {
             memory.remove("EndlessNoiseUntil");
-            memory.remove("EndlessRouteUntil");
-            memory.remove("EndlessPathX");
-            memory.remove("EndlessPathY");
-            memory.remove("EndlessPathZ");
-            return false;
+            int attempts = memory.getInt("EndlessNoiseSearchAttempts");
+            if (attempts >= 3) {
+                memory.remove("EndlessRouteUntil");
+                memory.remove("EndlessNoiseSearchAttempts");
+                memory.remove("EndlessPathX");
+                memory.remove("EndlessPathY");
+                memory.remove("EndlessPathZ");
+                return false;
+            }
+            if (memory.getLong("EndlessNoiseSearchWaitUntil") <= now) {
+                int[][] offsets = {{3, 0}, {-3, 0}, {0, 3}};
+                int[] offset = offsets[attempts];
+                BlockPos waypoint = noise.offset(offset[0], 0, offset[1]);
+                memory.putInt("EndlessNoiseSearchAttempts", attempts + 1);
+                memory.putLong("EndlessNoiseSearchWaitUntil", now + 30L);
+                if (level.hasChunkAt(waypoint)) {
+                    enemy.getNavigation().moveTo(waypoint.getX() + 0.5D, waypoint.getY(),
+                            waypoint.getZ() + 0.5D, 0.85D);
+                }
+            }
+            return true;
         }
         boolean destinationChanged = !memory.contains("EndlessPathX")
                 || memory.getInt("EndlessPathX") != noise.getX()
