@@ -226,23 +226,24 @@ public final class EnemyTactics {
             }
         }
         BlockPos destination = siegeTarget == null ? core : siegeTarget;
-        net.minecraft.world.phys.Vec3 direction = new net.minecraft.world.phys.Vec3(
-                destination.getX() + 0.5D - enemy.getX(), 0.0D, destination.getZ() + 0.5D - enemy.getZ());
-        if (direction.horizontalDistanceSqr() < 0.01D) return false;
-        direction = direction.normalize();
+        net.minecraft.world.phys.Vec3 direction = destination.getCenter().subtract(enemy.position());
+        double targetDistance = direction.length();
+        if (targetDistance < 1.0D) return false;
+        direction = direction.scale(1.0D / targetDistance);
 
         BlockPos obstruction = null;
-        double targetDistance = Math.sqrt(enemy.blockPosition().distSqr(destination)) + 0.75D;
-        for (double distance = 0.9D; distance <= Math.min(12.0D, targetDistance) && obstruction == null; distance += 0.65D) {
+        for (double distance = 0.9D; distance <= Math.min(12.0D, targetDistance); distance += 0.55D) {
             int x = net.minecraft.util.Mth.floor(enemy.getX() + direction.x * distance);
+            int y = net.minecraft.util.Mth.floor(enemy.getY() + direction.y * distance);
             int z = net.minecraft.util.Mth.floor(enemy.getZ() + direction.z * distance);
-            for (int yOffset = -1; yOffset <= 2; yOffset++) {
-                BlockPos candidate = new BlockPos(x, enemy.blockPosition().getY() + yOffset, z);
+            for (int yOffset = 0; yOffset <= 1; yOffset++) {
+                BlockPos candidate = new BlockPos(x, y + yOffset, z);
                 if (!candidate.equals(core) && isMineableObstruction(level, candidate)) {
                     obstruction = candidate;
                     break;
                 }
             }
+            if (obstruction != null) break;
         }
 
         if (obstruction == null) {
