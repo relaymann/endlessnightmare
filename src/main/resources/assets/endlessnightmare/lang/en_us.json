@@ -22,5 +22,10 @@
   "block.endlessnightmare.electric_fence": "Electric Fence",
   "item.endlessnightmare.power_generator": "Power Generator",
   "item.endlessnightmare.power_cable": "Power Cable",
-  "item.endlessnightmare.electric_fence": "Electric Fence"
+  "item.endlessnightmare.electric_fence": "Electric Fence",
+  "entity.endlessnightmare.climber": "Climber",
+  "entity.endlessnightmare.disruptor": "Disruptor",
+  "entity.endlessnightmare.infiltrator": "Infiltrator",
+  "entity.endlessnightmare.siege_titan": "Siege Titan",
+  "entity.endlessnightmare.mimic": "Mimic"
 }

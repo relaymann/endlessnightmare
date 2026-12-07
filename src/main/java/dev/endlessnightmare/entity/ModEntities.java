@@ -16,6 +16,16 @@ public final class ModEntities {
             EntityType.Builder.of(HollowEntity::new, MobCategory.MONSTER).sized(0.7F, 2.0F).clientTrackingRange(8).build("hollow"));
     public static final Supplier<EntityType<SiegebreakerEntity>> SIEGEBREAKER = ENTITY_TYPES.register("siegebreaker", () ->
             EntityType.Builder.of(SiegebreakerEntity::new, MobCategory.MONSTER).sized(0.85F, 2.2F).clientTrackingRange(8).build("siegebreaker"));
+    public static final Supplier<EntityType<ClimberEntity>> CLIMBER = ENTITY_TYPES.register("climber", () ->
+            EntityType.Builder.of(ClimberEntity::new, MobCategory.MONSTER).sized(0.65F, 1.95F).clientTrackingRange(8).build("climber"));
+    public static final Supplier<EntityType<DisruptorEntity>> DISRUPTOR = ENTITY_TYPES.register("disruptor", () ->
+            EntityType.Builder.of(DisruptorEntity::new, MobCategory.MONSTER).sized(0.75F, 2.0F).clientTrackingRange(8).build("disruptor"));
+    public static final Supplier<EntityType<InfiltratorEntity>> INFILTRATOR = ENTITY_TYPES.register("infiltrator", () ->
+            EntityType.Builder.of(InfiltratorEntity::new, MobCategory.MONSTER).sized(0.48F, 1.05F).clientTrackingRange(8).build("infiltrator"));
+    public static final Supplier<EntityType<SiegeTitanEntity>> SIEGE_TITAN = ENTITY_TYPES.register("siege_titan", () ->
+            EntityType.Builder.of(SiegeTitanEntity::new, MobCategory.MONSTER).sized(1.9F, 3.4F).clientTrackingRange(10).build("siege_titan"));
+    public static final Supplier<EntityType<MimicEntity>> MIMIC = ENTITY_TYPES.register("mimic", () ->
+            EntityType.Builder.of(MimicEntity::new, MobCategory.MONSTER).sized(0.7F, 1.9F).clientTrackingRange(8).build("mimic"));
 
     private ModEntities() {
     }

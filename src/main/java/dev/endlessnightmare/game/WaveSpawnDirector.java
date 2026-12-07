@@ -192,16 +192,46 @@ public final class WaveSpawnDirector {
             BlockPos pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
             if (!validSpawnSurface(level, pos) || tooCloseToPlayer(level, pos, 8.0D)) continue;
 
-            Monster enemy = siege
-                    ? ModEntities.SIEGEBREAKER.get().create(level)
+            double specialRoll = level.random.nextDouble();
+            boolean titan = wave >= 30 && level.random.nextDouble() < 0.004D;
+            boolean climber = !titan && wave >= 4 && specialRoll < 0.10D;
+            boolean disruptor = !titan && !climber && wave >= 8 && specialRoll < 0.19D;
+            boolean infiltrator = !titan && !climber && !disruptor && wave >= 5 && specialRoll < 0.30D;
+            boolean mimic = !titan && !climber && !disruptor && !infiltrator && wave >= 3 && specialRoll < 0.38D;
+            Monster enemy = titan ? ModEntities.SIEGE_TITAN.get().create(level)
+                    : climber ? ModEntities.CLIMBER.get().create(level)
+                    : disruptor ? ModEntities.DISRUPTOR.get().create(level)
+                    : infiltrator ? ModEntities.INFILTRATOR.get().create(level)
+                    : mimic ? ModEntities.MIMIC.get().create(level)
+                    : siege ? ModEntities.SIEGEBREAKER.get().create(level)
                     : ModEntities.HOLLOW.get().create(level);
             if (enemy == null) return false;
             enemy.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D,
                     level.random.nextFloat() * 360.0F, 0.0F);
             if (!level.noCollision(enemy)) continue;
 
-            enemy.getPersistentData().putString("EndlessRank", siege ? eliteRank(wave) : runner ? regularRank(Math.max(5, wave)) : regularRank(wave));
+            enemy.getPersistentData().putString("EndlessRank", titan || siege ? eliteRank(wave) : runner ? regularRank(Math.max(5, wave)) : regularRank(wave));
             enemy.getPersistentData().putBoolean("EndlessWaveEnemy", true);
+            if (titan) {
+                enemy.getPersistentData().putString("EndlessRank", eliteRank(wave));
+                enemy.setCustomName(net.minecraft.network.chat.Component.literal("The Siege Titan"));
+                enemy.setCustomNameVisible(true);
+                enemy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(260.0D + Math.min(140.0D, wave * 0.5D));
+                enemy.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(12.0D + Math.min(8.0D, wave / 60.0D));
+                enemy.setHealth((float) enemy.getAttribute(Attributes.MAX_HEALTH).getValue());
+            } else if (climber) {
+                enemy.setCustomName(net.minecraft.network.chat.Component.literal("The Climber"));
+                enemy.setCustomNameVisible(true);
+            } else if (disruptor) {
+                enemy.setCustomName(net.minecraft.network.chat.Component.literal("The Disruptor"));
+                enemy.setCustomNameVisible(true);
+            } else if (infiltrator) {
+                enemy.setCustomName(net.minecraft.network.chat.Component.literal("The Infiltrator"));
+                enemy.setCustomNameVisible(true);
+            } else if (mimic) {
+                enemy.setCustomName(net.minecraft.network.chat.Component.literal("The Mimic"));
+                enemy.setCustomNameVisible(false);
+            }
 
             if (siege && enemy instanceof SiegebreakerEntity breaker) {
                 double health = 34.0D + Math.min(116.0D, wave * 0.35D);

@@ -19,6 +19,11 @@ public final class ClientEvents {
         event.registerEntityRenderer(ModEntities.WATCHER.get(), WatcherRenderer::new);
         event.registerEntityRenderer(ModEntities.HOLLOW.get(), HollowRenderer::new);
         event.registerEntityRenderer(ModEntities.SIEGEBREAKER.get(), SiegebreakerRenderer::new);
+        event.registerEntityRenderer(ModEntities.CLIMBER.get(), HollowRenderer::new);
+        event.registerEntityRenderer(ModEntities.DISRUPTOR.get(), HollowRenderer::new);
+        event.registerEntityRenderer(ModEntities.INFILTRATOR.get(), HollowRenderer::new);
+        event.registerEntityRenderer(ModEntities.SIEGE_TITAN.get(), HollowRenderer::new);
+        event.registerEntityRenderer(ModEntities.MIMIC.get(), HollowRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.DEFENSE_BLOCK_ENTITY.get(), context -> new DefenseBlockRenderer());
     }
 }
