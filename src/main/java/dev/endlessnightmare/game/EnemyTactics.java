@@ -238,7 +238,8 @@ public final class EnemyTactics {
             if (siegeTarget == null && level.getGameTime() >= memory.getLong("EndlessNextSiegeScan")) {
                 boolean infrastructureRaider = groupRole(enemy) == 3;
                 siegeTarget = findWeakPoint(level, core, enemy.blockPosition(), infrastructureRaider, groupRole(enemy));
-                memory.putLong("EndlessNextSiegeScan", level.getGameTime() + 100L);
+                memory.putLong("EndlessNextSiegeScan",
+                        level.getGameTime() + (siegeTarget == null ? 20L : 100L));
                 if (siegeTarget != null) {
                     memory.putInt("EndlessSiegeTargetX", siegeTarget.getX());
                     memory.putInt("EndlessSiegeTargetY", siegeTarget.getY());
@@ -518,7 +519,8 @@ public final class EnemyTactics {
     }
 
     public static boolean shouldThrottleDistantAI(HollowEntity enemy, ServerLevel level) {
-        if (Math.floorMod(enemy.tickCount, 20) == Math.floorMod(enemy.getId(), 20)) return false;
+        int updateSlot = Math.floorMod(enemy.getId(), 2) * 10;
+        if (Math.floorMod(enemy.tickCount, 20) == updateSlot) return false;
         EndlessWorldData data = EndlessWorldData.get(level);
         if (data.hasCore() && enemy.distanceToSqr(data.getCorePos().getCenter()) <= 4096.0D) return false;
         for (net.minecraft.world.entity.player.Player player : level.players()) {
