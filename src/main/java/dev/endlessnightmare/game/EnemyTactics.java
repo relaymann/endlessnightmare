@@ -216,7 +216,12 @@ public final class EnemyTactics {
             siegeTarget = coordinateSiege(breaker, level, core);
         } else {
             var memory = enemy.getPersistentData();
-            if (memory.getLong("EndlessSiegeTargetUntil") >= level.getGameTime()) {
+            if (memory.getLong("EndlessDamagedBlockUntil") >= level.getGameTime()) {
+                BlockPos damaged = new BlockPos(memory.getInt("EndlessDamagedBlockX"),
+                        memory.getInt("EndlessDamagedBlockY"), memory.getInt("EndlessDamagedBlockZ"));
+                if (isMineableObstruction(level, damaged)) siegeTarget = damaged;
+            }
+            if (siegeTarget == null && memory.getLong("EndlessSiegeTargetUntil") >= level.getGameTime()) {
                 BlockPos cached = new BlockPos(memory.getInt("EndlessSiegeTargetX"),
                         memory.getInt("EndlessSiegeTargetY"), memory.getInt("EndlessSiegeTargetZ"));
                 if (isWeakPoint(level, cached)) siegeTarget = cached;
@@ -450,17 +455,7 @@ public final class EnemyTactics {
                     : state.is(BlockTags.DOORS) ? 5.0F : 6.0F;
             float structuralBonus = exposedStructure
                     ? structuralExposure(level, pos) * -2.5F : 0.0F;
-            float damagedBonus = 0.0F;
-            for (HollowEntity ally : level.getEntitiesOfClass(HollowEntity.class,
-                    new AABB(pos).inflate(8.0D), entity -> entity.getPersistentData()
-                            .getLong("EndlessDamagedBlockUntil") >= level.getGameTime()
-                            && entity.getPersistentData().getInt("EndlessDamagedBlockX") == pos.getX()
-                            && entity.getPersistentData().getInt("EndlessDamagedBlockY") == pos.getY()
-                            && entity.getPersistentData().getInt("EndlessDamagedBlockZ") == pos.getZ())) {
-                damagedBonus = -8.0F;
-                break;
-            }
-            float score = priority * 14.0F + hardness + structuralBonus + damagedBonus
+            float score = priority * 14.0F + hardness + structuralBonus
                     + (float) Math.abs(distance - 6.0D) * 0.18F
                     + (float) Math.sqrt(pos.distSqr(enemy)) * 0.025F;
             if (score < bestScore) {
