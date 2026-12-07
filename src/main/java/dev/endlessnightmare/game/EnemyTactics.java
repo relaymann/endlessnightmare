@@ -33,11 +33,19 @@ public final class EnemyTactics {
         var memory = enemy.getPersistentData();
         long now = level.getGameTime();
         if (memory.getLong("EndlessLastSeenUntil") < now) {
-            memory.remove("EndlessLastSeenUntil");
-            memory.remove("EndlessSearchPathX");
-            memory.remove("EndlessSearchPathY");
-            memory.remove("EndlessSearchPathZ");
-            return false;
+            if (memory.getLong("EndlessKnownHideUntil") >= now
+                    && memory.getInt("EndlessKnownHideCount") >= 2) {
+                memory.putInt("EndlessLastSeenX", memory.getInt("EndlessKnownHideX"));
+                memory.putInt("EndlessLastSeenY", memory.getInt("EndlessKnownHideY"));
+                memory.putInt("EndlessLastSeenZ", memory.getInt("EndlessKnownHideZ"));
+                memory.putLong("EndlessLastSeenUntil", now + 100L);
+            } else {
+                memory.remove("EndlessLastSeenUntil");
+                memory.remove("EndlessSearchPathX");
+                memory.remove("EndlessSearchPathY");
+                memory.remove("EndlessSearchPathZ");
+                return false;
+            }
         }
         BlockPos lastSeen = new BlockPos(memory.getInt("EndlessLastSeenX"),
                 memory.getInt("EndlessLastSeenY"), memory.getInt("EndlessLastSeenZ"));
@@ -52,7 +60,7 @@ public final class EnemyTactics {
         }
         if (enemy.blockPosition().distSqr(lastSeen) <= 9.0D) {
             int attempts = memory.getInt("EndlessSearchAttempts");
-            if (attempts >= 4) {
+            if (attempts >= 8) {
                 memory.remove("EndlessLastSeenUntil");
                 memory.remove("EndlessSearchAttempts");
                 memory.remove("EndlessSearchPathX");
@@ -61,7 +69,7 @@ public final class EnemyTactics {
                 return false;
             }
             if (memory.getLong("EndlessSearchWaitUntil") > now) return true;
-            int[][] offsets = {{4, 0}, {-4, 0}, {0, 4}, {0, -4}};
+            int[][] offsets = {{4, 0}, {-4, 0}, {0, 4}, {0, -4}, {3, 3}, {-3, 3}, {3, -3}, {-3, -3}};
             int[] offset = offsets[attempts];
             BlockPos waypoint = lastSeen.offset(offset[0], 0, offset[1]);
             memory.putInt("EndlessSearchAttempts", attempts + 1);
@@ -214,7 +222,7 @@ public final class EnemyTactics {
                 if (isWeakPoint(level, cached)) siegeTarget = cached;
             }
             if (siegeTarget == null && level.getGameTime() >= memory.getLong("EndlessNextSiegeScan")) {
-                boolean infrastructureRaider = Math.floorMod(enemy.getId(), 3) == 0;
+                boolean infrastructureRaider = groupRole(enemy) == 3;
                 siegeTarget = findWeakPoint(level, core, enemy.blockPosition(), infrastructureRaider);
                 memory.putLong("EndlessNextSiegeScan", level.getGameTime() + 100L);
                 if (siegeTarget != null) {
@@ -422,6 +430,238 @@ public final class EnemyTactics {
             }
         }
         return best;
+    }
+
+    public static int groupRole(HollowEntity enemy) {
+        var memory = enemy.getPersistentData();
+        if (!memory.contains("EndlessGroupRole")) {
+            memory.putInt("EndlessGroupRole", Math.floorMod(enemy.getId(), 5));
+        }
+        return Math.floorMod(memory.getInt("EndlessGroupRole"), 5);
+    }
+
+    public static void rememberHidingPlayers(HollowEntity enemy, ServerLevel level) {
+        if (enemy.tickCount % 40 != 0) return;
+        var memory = enemy.getPersistentData();
+        long now = level.getGameTime();
+        for (net.minecraft.world.entity.player.Player player : level.getEntitiesOfClass(
+                net.minecraft.world.entity.player.Player.class, enemy.getBoundingBox().inflate(16.0D),
+                player -> player.isAlive() && !player.isCreative() && !player.isSpectator()
+                        && player.isCrouching()
+                        && player.getDeltaMovement().horizontalDistanceSqr() < 0.0025D)) {
+            int x = net.minecraft.util.Mth.floor(player.getX());
+            int y = net.minecraft.util.Mth.floor(player.getY());
+            int z = net.minecraft.util.Mth.floor(player.getZ());
+            boolean sameSpot = memory.contains("EndlessObservedHideX")
+                    && Math.abs(memory.getInt("EndlessObservedHideX") - x) <= 2
+                    && Math.abs(memory.getInt("EndlessObservedHideY") - y) <= 1
+                    && Math.abs(memory.getInt("EndlessObservedHideZ") - z) <= 2;
+            if (sameSpot && now - memory.getLong("EndlessHideObservedAt") >= 160L) {
+                memory.putInt("EndlessKnownHideCount", Math.min(5,
+                        memory.getInt("EndlessKnownHideCount") + 1));
+            } else if (!sameSpot) {
+                memory.putInt("EndlessKnownHideCount", 1);
+            }
+            memory.putInt("EndlessObservedHideX", x);
+            memory.putInt("EndlessObservedHideY", y);
+            memory.putInt("EndlessObservedHideZ", z);
+            memory.putLong("EndlessHideObservedAt", now);
+            if (memory.getInt("EndlessKnownHideCount") >= 2) {
+                memory.putInt("EndlessKnownHideX", x);
+                memory.putInt("EndlessKnownHideY", y);
+                memory.putInt("EndlessKnownHideZ", z);
+                memory.putLong("EndlessKnownHideUntil", now + 1200L);
+            }
+        }
+    }
+
+    public static boolean retreatOrReengage(HollowEntity enemy, ServerLevel level,
+                                             net.minecraft.world.entity.LivingEntity target) {
+        var memory = enemy.getPersistentData();
+        long now = level.getGameTime();
+        long retreatUntil = memory.getLong("EndlessRetreatUntil");
+        if (retreatUntil > now) {
+            BlockPos retreat = new BlockPos(memory.getInt("EndlessRetreatX"),
+                    memory.getInt("EndlessRetreatY"), memory.getInt("EndlessRetreatZ"));
+            if (enemy.blockPosition().distSqr(retreat) > 4.0D
+                    && (enemy.getNavigation().isDone()
+                    || !memory.contains("EndlessRetreatPathX")
+                    || memory.getInt("EndlessRetreatPathX") != retreat.getX()
+                    || memory.getInt("EndlessRetreatPathZ") != retreat.getZ())) {
+                enemy.getNavigation().moveTo(retreat.getX() + 0.5D, retreat.getY(),
+                        retreat.getZ() + 0.5D, 1.15D);
+                memory.putInt("EndlessRetreatPathX", retreat.getX());
+                memory.putInt("EndlessRetreatPathZ", retreat.getZ());
+            } else if (enemy.blockPosition().distSqr(retreat) <= 4.0D) {
+                enemy.getNavigation().stop();
+            }
+            return true;
+        }
+        if (retreatUntil > 0L) {
+            memory.remove("EndlessRetreatUntil");
+            memory.remove("EndlessRetreatPathX");
+            memory.remove("EndlessRetreatPathZ");
+            net.minecraft.world.phys.Vec3 toward = target.position().subtract(enemy.position());
+            if (toward.horizontalDistanceSqr() < 0.01D) {
+                toward = new net.minecraft.world.phys.Vec3(1.0D, 0.0D, 0.0D);
+            }
+            toward = toward.normalize();
+            BlockPos returnRoute = BlockPos.containing(target.getX() - toward.z * 6.0D,
+                    target.getY(), target.getZ() + toward.x * 6.0D);
+            memory.putInt("EndlessReengageX", returnRoute.getX());
+            memory.putInt("EndlessReengageY", returnRoute.getY());
+            memory.putInt("EndlessReengageZ", returnRoute.getZ());
+            memory.putLong("EndlessReengageUntil", now + 160L);
+        }
+        long reengageUntil = memory.getLong("EndlessReengageUntil");
+        if (reengageUntil > now) {
+            BlockPos route = new BlockPos(memory.getInt("EndlessReengageX"),
+                    memory.getInt("EndlessReengageY"), memory.getInt("EndlessReengageZ"));
+            if (enemy.blockPosition().distSqr(route) <= 9.0D) {
+                memory.remove("EndlessReengageUntil");
+                return false;
+            }
+            if (enemy.getNavigation().isDone()
+                    && !enemy.getNavigation().moveTo(route.getX() + 0.5D, route.getY(),
+                    route.getZ() + 0.5D, 1.05D)) {
+                memory.remove("EndlessReengageUntil");
+                memory.putLong("EndlessFailedRouteUntil", now + 200L);
+                return false;
+            }
+            return true;
+        }
+        memory.remove("EndlessReengageUntil");
+        if (enemy.getHealth() > enemy.getMaxHealth() * 0.30F
+                || now < memory.getLong("EndlessRetreatCooldown")) return false;
+        net.minecraft.world.phys.Vec3 away = enemy.position().subtract(target.position());
+        if (away.horizontalDistanceSqr() < 0.01D) {
+            away = new net.minecraft.world.phys.Vec3(
+                    Math.floorMod(enemy.getId(), 2) == 0 ? 1.0D : -1.0D, 0.0D, 0.0D);
+        }
+        away = away.normalize();
+        BlockPos retreat = BlockPos.containing(enemy.getX() + away.x * 8.0D,
+                enemy.getY(), enemy.getZ() + away.z * 8.0D);
+        if (!level.hasChunkAt(retreat)) return false;
+        memory.putInt("EndlessRetreatX", retreat.getX());
+        memory.putInt("EndlessRetreatY", retreat.getY());
+        memory.putInt("EndlessRetreatZ", retreat.getZ());
+        memory.putLong("EndlessRetreatUntil", now + 80L);
+        memory.putLong("EndlessRetreatCooldown", now + 600L);
+        enemy.getNavigation().stop();
+        return true;
+    }
+
+    public static boolean stalkBase(HollowEntity enemy, ServerLevel level, BlockPos core) {
+        if (groupRole(enemy) != 0) return false;
+        var memory = enemy.getPersistentData();
+        long now = level.getGameTime();
+        if (now < memory.getLong("EndlessStalkCooldown")) return false;
+        if (memory.getInt("EndlessStalkCount") >= 3) {
+            memory.putLong("EndlessStalkCooldown", now + 600L);
+            memory.putInt("EndlessStalkCount", 0);
+            memory.remove("EndlessStalkUntil");
+            memory.remove("EndlessStalkWatchUntil");
+            return false;
+        }
+        if (!memory.contains("EndlessStalkX")) {
+            int point = Math.floorMod(enemy.getId() + memory.getInt("EndlessStalkCount") * 3, 8);
+            double angle = point * Math.PI / 4.0D;
+            BlockPos watch = BlockPos.containing(core.getX() + Math.cos(angle) * 13.0D,
+                    core.getY(), core.getZ() + Math.sin(angle) * 13.0D);
+            if (!level.hasChunkAt(watch)) {
+                memory.putLong("EndlessStalkCooldown", now + 200L);
+                return false;
+            }
+            memory.putInt("EndlessStalkX", watch.getX());
+            memory.putInt("EndlessStalkY", watch.getY());
+            memory.putInt("EndlessStalkZ", watch.getZ());
+            memory.putLong("EndlessStalkUntil", now + 180L);
+        }
+        BlockPos watch = new BlockPos(memory.getInt("EndlessStalkX"),
+                memory.getInt("EndlessStalkY"), memory.getInt("EndlessStalkZ"));
+        if (enemy.blockPosition().distSqr(watch) <= 9.0D) {
+            enemy.getNavigation().stop();
+            if (!memory.contains("EndlessStalkWatchUntil")) {
+                memory.putLong("EndlessStalkWatchUntil", now + 60L);
+            }
+            if (now >= memory.getLong("EndlessStalkWatchUntil")) {
+                memory.putInt("EndlessStalkCount", memory.getInt("EndlessStalkCount") + 1);
+                memory.remove("EndlessStalkX");
+                memory.remove("EndlessStalkY");
+                memory.remove("EndlessStalkZ");
+                memory.remove("EndlessStalkUntil");
+                memory.remove("EndlessStalkWatchUntil");
+            }
+            return true;
+        }
+        if (now >= memory.getLong("EndlessStalkUntil")) {
+            memory.remove("EndlessStalkX");
+            memory.remove("EndlessStalkY");
+            memory.remove("EndlessStalkZ");
+            memory.remove("EndlessStalkUntil");
+            return false;
+        }
+        if (enemy.getNavigation().isDone()
+                && !enemy.getNavigation().moveTo(watch.getX() + 0.5D, watch.getY(),
+                watch.getZ() + 0.5D, 0.82D)) {
+            memory.remove("EndlessStalkX");
+            memory.remove("EndlessStalkY");
+            memory.remove("EndlessStalkZ");
+            memory.putLong("EndlessStalkCooldown", now + 200L);
+            return false;
+        }
+        return true;
+    }
+
+    public static boolean avoidNearbyDefenses(HollowEntity enemy, ServerLevel level, BlockPos destination) {
+        var memory = enemy.getPersistentData();
+        long now = level.getGameTime();
+        if (now < memory.getLong("EndlessHazardAvoidUntil")) {
+            BlockPos detour = new BlockPos(memory.getInt("EndlessHazardDetourX"),
+                    memory.getInt("EndlessHazardDetourY"), memory.getInt("EndlessHazardDetourZ"));
+            if (enemy.blockPosition().distSqr(detour) <= 4.0D) {
+                memory.remove("EndlessHazardAvoidUntil");
+                return false;
+            }
+            if (enemy.getNavigation().isDone()) {
+                enemy.getNavigation().moveTo(detour.getX() + 0.5D, detour.getY(),
+                        detour.getZ() + 0.5D, 1.0D);
+            }
+            return true;
+        }
+        if (now < memory.getLong("EndlessNextHazardScan")) return false;
+        memory.putLong("EndlessNextHazardScan", now + 30L);
+        BlockPos hazard = null;
+        for (BlockPos pos : BlockPos.betweenClosed(enemy.blockPosition().offset(-3, -1, -3),
+                enemy.blockPosition().offset(3, 2, 3))) {
+            if (!level.hasChunkAt(pos)) continue;
+            var state = level.getBlockState(pos);
+            if (state.is(ModBlocks.SPIKE_TRAP.get()) || state.is(ModBlocks.ELECTRIC_FENCE.get())) {
+                hazard = pos.immutable();
+                break;
+            }
+        }
+        if (hazard == null) return false;
+        net.minecraft.world.phys.Vec3 toward = new net.minecraft.world.phys.Vec3(
+                destination.getX() - enemy.getX(), 0.0D, destination.getZ() - enemy.getZ());
+        if (toward.horizontalDistanceSqr() < 0.01D) return false;
+        toward = toward.normalize();
+        for (int side : new int[]{-1, 1}) {
+            int x = net.minecraft.util.Mth.floor(enemy.getX() - toward.z * side * 3.0D);
+            int z = net.minecraft.util.Mth.floor(enemy.getZ() + toward.x * side * 3.0D);
+            BlockPos detour = new BlockPos(x, enemy.blockPosition().getY(), z);
+            if (!level.hasChunkAt(detour) || !level.getBlockState(detour).isAir()
+                    || !level.getBlockState(detour.below()).blocksMotion()) continue;
+            memory.putInt("EndlessHazardDetourX", detour.getX());
+            memory.putInt("EndlessHazardDetourY", detour.getY());
+            memory.putInt("EndlessHazardDetourZ", detour.getZ());
+            memory.putLong("EndlessHazardAvoidUntil", now + 100L);
+            enemy.getNavigation().moveTo(detour.getX() + 0.5D, detour.getY(),
+                    detour.getZ() + 0.5D, 1.0D);
+            return true;
+        }
+        memory.putLong("EndlessFailedRouteUntil", now + 200L);
+        return false;
     }
 
     public static boolean followBreach(HollowEntity enemy, ServerLevel level) {

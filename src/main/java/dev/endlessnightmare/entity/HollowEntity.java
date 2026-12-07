@@ -104,6 +104,8 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
         }
         if (target != null && target.isAlive()) {
             if (level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                if (EnemyTactics.retreatOrReengage(this, serverLevel, target)) return;
+                if (EnemyTactics.avoidNearbyDefenses(this, serverLevel, target.blockPosition())) return;
                 if (hasLineOfSight(target)) {
                     EnemyTactics.rememberTarget(this, target, serverLevel);
                 } else {
@@ -125,6 +127,7 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
             return;
         }
         if (level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            EnemyTactics.rememberHidingPlayers(this, serverLevel);
             if (EnemyTactics.searchLastKnown(this, serverLevel)
                     || EnemyTactics.investigateNoise(this, serverLevel)) {
                 return;
@@ -135,6 +138,8 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
             if (data.getPhase() == EndlessWorldData.Phase.PREPARATION && tickCount % 40 == 0) testNearbyDefenses(serverLevel);
             if (data.hasCore() && serverLevel.hasChunkAt(data.getCorePos())) {
                 BlockPos core = data.getCorePos();
+                if (EnemyTactics.stalkBase(this, serverLevel, core)) return;
+                if (EnemyTactics.avoidNearbyDefenses(this, serverLevel, core)) return;
                 if (EnemyTactics.mineCorePath(this, serverLevel, core)) return;
                 double distance = distanceToSqr(core.getCenter());
                 if (distance <= 4.0D) {
