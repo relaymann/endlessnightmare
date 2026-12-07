@@ -243,10 +243,11 @@ public final class EnemyTactics {
 
         BlockPos obstruction = null;
         int bodyY = net.minecraft.util.Mth.floor(enemy.getY());
+        int maxHeight = enemy.isRunner() ? 0 : 1;
         for (double distance = 0.9D; distance <= Math.min(12.0D, targetDistance); distance += 0.55D) {
             int x = net.minecraft.util.Mth.floor(enemy.getX() + direction.x * distance);
             int z = net.minecraft.util.Mth.floor(enemy.getZ() + direction.z * distance);
-            for (int yOffset = 0; yOffset <= 1; yOffset++) {
+            for (int yOffset = 0; yOffset <= maxHeight; yOffset++) {
                 BlockPos candidate = new BlockPos(x, bodyY + yOffset, z);
                 if (!candidate.equals(core) && isMineableObstruction(level, candidate)) {
                     obstruction = candidate;
@@ -277,8 +278,20 @@ public final class EnemyTactics {
         var state = level.getBlockState(obstruction);
         float hardness = state.getDestroySpeed(level, obstruction);
         int requiredTicks = Math.max(4, Math.min(2400, (int) Math.ceil(hardness * 20.0D)));
-        int progress = memory.getInt("EndlessMiningProgress") + (enemy instanceof SiegebreakerEntity ? 20 : 10);
+        int miningRate = enemy instanceof SiegebreakerEntity ? 20
+                : groupRole(enemy) == 2 ? 15 : 10;
+        int progress = memory.getInt("EndlessMiningProgress") + miningRate;
         memory.putInt("EndlessMiningProgress", progress);
+        if (progress == miningRate) {
+            for (HollowEntity ally : level.getEntitiesOfClass(HollowEntity.class,
+                    new AABB(obstruction).inflate(20.0D), entity -> entity != enemy)) {
+                var allyMemory = ally.getPersistentData();
+                allyMemory.putInt("EndlessDamagedBlockX", obstruction.getX());
+                allyMemory.putInt("EndlessDamagedBlockY", obstruction.getY());
+                allyMemory.putInt("EndlessDamagedBlockZ", obstruction.getZ());
+                allyMemory.putLong("EndlessDamagedBlockUntil", level.getGameTime() + 400L);
+            }
+        }
         level.destroyBlockProgress(enemy.getId(), obstruction,
                 Math.min(9, (int) (progress * 10L / requiredTicks)));
 
@@ -296,7 +309,7 @@ public final class EnemyTactics {
             BlockPos breached = obstruction.immutable();
             level.destroyBlock(obstruction, false, enemy);
             for (HollowEntity ally : level.getEntitiesOfClass(HollowEntity.class,
-                    new AABB(breached).inflate(18.0D), entity -> entity != enemy)) {
+                    new AABB(breached).inflate(24.0D), entity -> entity != enemy)) {
                 var allyMemory = ally.getPersistentData();
                 allyMemory.putInt("EndlessBreachX", breached.getX());
                 allyMemory.putInt("EndlessBreachY", breached.getY());
@@ -380,6 +393,7 @@ public final class EnemyTactics {
         if (!level.hasChunkAt(pos)) return false;
         var state = level.getBlockState(pos);
         return state.is(ModBlocks.REINFORCED_WALL.get())
+                || isExposedStructuralWeakPoint(level, pos)
                 || state.is(ModBlocks.MACHINE_GUN_TURRET.get())
                 || state.is(ModBlocks.SNIPER_TURRET.get())
                 || state.is(ModBlocks.CANNON_TURRET.get())
@@ -418,8 +432,9 @@ public final class EnemyTactics {
             boolean defenseTarget = state.is(ModBlocks.MACHINE_GUN_TURRET.get())
                     || state.is(ModBlocks.SNIPER_TURRET.get()) || state.is(ModBlocks.CANNON_TURRET.get())
                     || state.is(ModBlocks.ELECTRIC_FENCE.get()) || state.is(ModBlocks.SPIKE_TRAP.get());
+            boolean exposedStructure = isExposedStructuralWeakPoint(level, pos);
             if (infrastructure && !targetInfrastructure) continue;
-            if (role == 2 && !breachTarget) continue;
+            if (role == 2 && !breachTarget && !exposedStructure) continue;
             if (role == 4 && !defenseTarget) continue;
             double distance = Math.sqrt(pos.distSqr(core));
             if (distance < 2.0D || distance > 11.0D) continue;
@@ -433,7 +448,19 @@ public final class EnemyTactics {
                     : state.is(ModBlocks.ELECTRIC_FENCE.get()) ? 3.0F
                     : state.is(ModBlocks.SPIKE_TRAP.get()) ? 4.0F
                     : state.is(BlockTags.DOORS) ? 5.0F : 6.0F;
-            float score = priority * 14.0F + hardness
+            float structuralBonus = exposedStructure
+                    ? structuralExposure(level, pos) * -2.5F : 0.0F;
+            float damagedBonus = 0.0F;
+            for (HollowEntity ally : level.getEntitiesOfClass(HollowEntity.class,
+                    new AABB(pos).inflate(8.0D), entity -> entity.getPersistentData()
+                            .getLong("EndlessDamagedBlockUntil") >= level.getGameTime()
+                            && entity.getPersistentData().getInt("EndlessDamagedBlockX") == pos.getX()
+                            && entity.getPersistentData().getInt("EndlessDamagedBlockY") == pos.getY()
+                            && entity.getPersistentData().getInt("EndlessDamagedBlockZ") == pos.getZ())) {
+                damagedBonus = -8.0F;
+                break;
+            }
+            float score = priority * 14.0F + hardness + structuralBonus + damagedBonus
                     + (float) Math.abs(distance - 6.0D) * 0.18F
                     + (float) Math.sqrt(pos.distSqr(enemy)) * 0.025F;
             if (score < bestScore) {
@@ -442,6 +469,27 @@ public final class EnemyTactics {
             }
         }
         return best;
+    }
+
+    private static boolean isExposedStructuralWeakPoint(ServerLevel level, BlockPos pos) {
+        if (!level.hasChunkAt(pos)) return false;
+        var state = level.getBlockState(pos);
+        if (!state.blocksMotion() || state.isAir() || state.getDestroySpeed(level, pos) < 0.0F
+                || state.getDestroySpeed(level, pos) > 30.0F
+                || state.is(ModBlocks.BASE_CORE.get()) || state.is(ModBlocks.SHOP_TERMINAL.get())) return false;
+        return state.is(ModBlocks.REINFORCED_WALL.get())
+                || state.is(BlockTags.DOORS) || state.is(BlockTags.FENCES)
+                || state.is(BlockTags.WALLS) || state.is(BlockTags.FENCE_GATES);
+    }
+
+    private static int structuralExposure(ServerLevel level, BlockPos pos) {
+        int exposed = 0;
+        for (net.minecraft.core.Direction direction : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            BlockPos neighbor = pos.relative(direction);
+            if (level.hasChunkAt(neighbor) && !level.getBlockState(neighbor).blocksMotion()) exposed++;
+        }
+        if (!level.getBlockState(pos.below()).blocksMotion()) exposed += 2;
+        return exposed;
     }
 
     public static int groupRole(HollowEntity enemy) {
@@ -648,7 +696,11 @@ public final class EnemyTactics {
                 enemy.blockPosition().offset(2, 1, 2))) {
             if (!level.hasChunkAt(pos)) continue;
             var state = level.getBlockState(pos);
-            if (state.is(ModBlocks.SPIKE_TRAP.get()) || state.is(ModBlocks.ELECTRIC_FENCE.get())) {
+            boolean poweredTurret = (state.is(ModBlocks.MACHINE_GUN_TURRET.get())
+                    || state.is(ModBlocks.SNIPER_TURRET.get()) || state.is(ModBlocks.CANNON_TURRET.get()))
+                    && groupRole(enemy) != 4 && PowerNetwork.charge(level, pos) > 0;
+            if (state.is(ModBlocks.SPIKE_TRAP.get()) || state.is(ModBlocks.ELECTRIC_FENCE.get())
+                    || poweredTurret) {
                 hazard = pos.immutable();
                 break;
             }
@@ -688,6 +740,8 @@ public final class EnemyTactics {
         }
         if (enemy.blockPosition().distSqr(breach) <= 4.0D) {
             memory.remove("EndlessBreachUntil");
+            memory.remove("EndlessBreachPathX");
+            memory.remove("EndlessBreachPathZ");
             return false;
         }
         if (enemy.getNavigation().isDone()
