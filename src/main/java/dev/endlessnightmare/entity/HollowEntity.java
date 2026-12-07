@@ -139,7 +139,8 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
             EndlessWorldData data = EndlessWorldData.get(serverLevel);
             if (EnemyTactics.avoidBoatTrap(this, serverLevel)) return;
             if (EnemyTactics.followBreach(this, serverLevel)) return;
-            if (data.getPhase() == EndlessWorldData.Phase.PREPARATION && tickCount % 40 == 0) testNearbyDefenses(serverLevel);
+            if (data.getPhase() == EndlessWorldData.Phase.PREPARATION
+                    && Math.floorMod(tickCount + getId(), 80) == 0) testNearbyDefenses(serverLevel);
             if (data.hasCore() && serverLevel.hasChunkAt(data.getCorePos())) {
                 BlockPos core = data.getCorePos();
                 if (EnemyTactics.stalkBase(this, serverLevel, core)) return;

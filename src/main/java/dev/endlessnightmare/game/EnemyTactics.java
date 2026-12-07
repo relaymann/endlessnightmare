@@ -409,17 +409,17 @@ public final class EnemyTactics {
     private static boolean isWeakPoint(ServerLevel level, BlockPos pos) {
         if (!level.hasChunkAt(pos)) return false;
         var state = level.getBlockState(pos);
+        boolean structural = state.is(BlockTags.DOORS) || state.is(BlockTags.FENCES)
+                || state.is(BlockTags.WALLS) || state.is(BlockTags.FENCE_GATES);
         return state.is(ModBlocks.REINFORCED_WALL.get())
-                || isExposedStructuralWeakPoint(level, pos)
+                || structural && isExposedStructuralWeakPoint(level, pos)
                 || state.is(ModBlocks.MACHINE_GUN_TURRET.get())
                 || state.is(ModBlocks.SNIPER_TURRET.get())
                 || state.is(ModBlocks.CANNON_TURRET.get())
                 || state.is(ModBlocks.SPIKE_TRAP.get())
                 || state.is(ModBlocks.POWER_GENERATOR.get())
                 || state.is(ModBlocks.ELECTRIC_FENCE.get())
-                || state.is(ModBlocks.POWER_CABLE.get())
-                || state.is(BlockTags.DOORS) || state.is(BlockTags.FENCES)
-                || state.is(BlockTags.WALLS);
+                || state.is(ModBlocks.POWER_CABLE.get());
     }
 
     public static BlockPos findWeakPoint(ServerLevel level, BlockPos core) {
@@ -551,8 +551,7 @@ public final class EnemyTactics {
                 && memory.getInt("EndlessMoveY") == destination.getY()
                 && memory.getInt("EndlessMoveZ") == destination.getZ();
         if (enemy.blockPosition().distSqr(destination) <= 4.0D) return true;
-        if (sameTarget && now < memory.getLong("EndlessMoveNext")
-                && !enemy.getNavigation().isDone()) return true;
+        if (sameTarget && now < memory.getLong("EndlessMoveNext")) return true;
         if (sameTarget && now < memory.getLong("EndlessMoveFailedUntil")) return true;
         boolean started = enemy.getNavigation().moveTo(destination.getX() + 0.5D, destination.getY(),
                 destination.getZ() + 0.5D, speed);
@@ -853,6 +852,8 @@ public final class EnemyTactics {
             }
             return true;
         }
+        if (now < memory.getLong("EndlessNextBoatScan")) return false;
+        memory.putLong("EndlessNextBoatScan", now + 20L + Math.floorMod(enemy.getId(), 20));
         Boat boat = level.getEntitiesOfClass(Boat.class, enemy.getBoundingBox().inflate(4.0D),
                 entity -> entity.getPassengers().isEmpty()
                         && entity.distanceToSqr(enemy) <= 10.0D)
