@@ -533,8 +533,7 @@ public final class EnemyTactics {
         var memory = enemy.getPersistentData();
         long now = level.getGameTime();
         boolean sameTarget = memory.getInt("EndlessMoveTargetId") == target.getId();
-        if (sameTarget && now < memory.getLong("EndlessMoveNext")
-                && !enemy.getNavigation().isDone()) return true;
+        if (sameTarget && now < memory.getLong("EndlessMoveNext")) return true;
         if (sameTarget && now < memory.getLong("EndlessMoveFailedUntil")) return true;
         boolean started = enemy.getNavigation().moveTo(target, speed);
         memory.putInt("EndlessMoveTargetId", target.getId());
