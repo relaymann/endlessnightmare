@@ -17,7 +17,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-public final class SiegebreakerEntity extends HollowEntity {
+public class SiegebreakerEntity extends HollowEntity {
     private static final EntityDataAccessor<String> ENCOUNTER_TYPE =
             SynchedEntityData.defineId(SiegebreakerEntity.class, EntityDataSerializers.STRING);
     public SiegebreakerEntity(EntityType<? extends net.minecraft.world.entity.monster.Monster> type, Level level) {

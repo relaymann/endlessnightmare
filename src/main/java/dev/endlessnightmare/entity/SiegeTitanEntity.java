@@ -26,7 +26,7 @@ public final class SiegeTitanEntity extends SiegebreakerEntity {
                     || state.is(dev.endlessnightmare.registry.ModBlocks.SHOP_TERMINAL.get())) continue;
             serverLevel.destroyBlock(pos, false, this);
         }
-        serverLevel.playSound(null, center, net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE,
+        serverLevel.playSound(null, center, net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(),
                 net.minecraft.sounds.SoundSource.HOSTILE, 1.3F, 0.55F);
         serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION,
                 getX(), getY() + 0.8D, getZ(), 2, 0.8D, 0.4D, 0.8D, 0.0D);
