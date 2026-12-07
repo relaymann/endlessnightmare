@@ -10,20 +10,32 @@ import software.bernie.geckolib.constant.DataTickets;
 import software.bernie.geckolib.model.data.EntityModelData;
 
 public final class HollowModel extends GeoModel<HollowEntity> {
+    private static String variant(HollowEntity entity) {
+        if (entity instanceof ClimberEntity) return "climber";
+        if (entity instanceof DisruptorEntity) return "disruptor";
+        if (entity instanceof InfiltratorEntity) return "infiltrator";
+        if (entity instanceof SiegeTitanEntity) return "siege_titan";
+        if (entity instanceof MimicEntity) return "mimic";
+        return entity.isRunner() ? "runner" : "hollow";
+    }
+
+    private static String texture(HollowEntity entity) {
+        if (entity instanceof ClimberEntity) return "hunter";
+        if (entity instanceof DisruptorEntity) return "watcher";
+        if (entity instanceof InfiltratorEntity) return "runner";
+        if (entity instanceof SiegeTitanEntity) return "bastion";
+        if (entity instanceof MimicEntity) return "hollow";
+        return entity.isRunner() ? "runner" : "hollow";
+    }
+
     @Override
     public ResourceLocation getModelResource(HollowEntity entity) {
-        String model = entity instanceof ClimberEntity ? "hunter" : entity instanceof DisruptorEntity ? "watcher"
-                : entity instanceof InfiltratorEntity ? "runner" : entity instanceof SiegeTitanEntity ? "bastion"
-                : entity instanceof MimicEntity ? "hollow" : entity.isRunner() ? "runner" : "hollow";
-        return ResourceLocation.fromNamespaceAndPath(EndlessNightmare.MOD_ID, "geo/" + model + ".geo.json");
+        return ResourceLocation.fromNamespaceAndPath(EndlessNightmare.MOD_ID, "geo/" + variant(entity) + ".geo.json");
     }
 
     @Override
     public ResourceLocation getTextureResource(HollowEntity entity) {
-        String texture = entity instanceof ClimberEntity ? "hunter" : entity instanceof DisruptorEntity ? "watcher"
-                : entity instanceof InfiltratorEntity ? "runner" : entity instanceof SiegeTitanEntity ? "bastion"
-                : entity instanceof MimicEntity ? "hollow" : entity.isRunner() ? "runner" : "hollow";
-        return ResourceLocation.fromNamespaceAndPath(EndlessNightmare.MOD_ID, "textures/entity/" + texture + ".png");
+        return ResourceLocation.fromNamespaceAndPath(EndlessNightmare.MOD_ID, "textures/entity/" + texture(entity) + ".png");
     }
 
     @Override
