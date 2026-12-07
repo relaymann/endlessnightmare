@@ -59,7 +59,8 @@ public final class SiegebreakerEntity extends HollowEntity {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
-        if (!(level() instanceof ServerLevel serverLevel)) return;
+        if (!(level() instanceof ServerLevel serverLevel)
+                || EnemyTactics.shouldThrottleDistantAI(this, serverLevel)) return;
 
         String type = getPersistentData().getString("EndlessBossType");
         boolean boss = getPersistentData().getBoolean("EndlessBoss");
@@ -77,8 +78,7 @@ public final class SiegebreakerEntity extends HollowEntity {
             return;
         }
         BlockPos approach = EnemyTactics.siegeApproach(this, core);
-        getNavigation().moveTo(approach.getX() + 0.5D, approach.getY(),
-                approach.getZ() + 0.5D, boss ? 1.0D : 0.85D);
+        EnemyTactics.moveToPosition(this, approach, boss ? 1.0D : 0.85D, serverLevel);
     }
 
     private void runSpecialAttack(ServerLevel level, String type, boolean boss) {

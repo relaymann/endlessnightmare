@@ -445,7 +445,7 @@ public final class EnemyTactics {
             levelCache.remove(cacheKey);
             cached = null;
         }
-        if (cached != null && now < cached.expiresAt()) return cached.target();
+        if (cached != null && cached.target() != null && now < cached.expiresAt()) return cached.target();
         if (cached != null && now < cached.scanAfter()) return cached.target();
         long stagger = role < 0 ? 0L : Math.floorMod(role * 4, 20);
         if (cached == null && stagger > 0L) {
