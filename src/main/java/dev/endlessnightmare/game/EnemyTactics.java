@@ -410,7 +410,7 @@ public final class EnemyTactics {
         if (!level.hasChunkAt(pos)) return false;
         var state = level.getBlockState(pos);
         boolean structural = state.is(BlockTags.DOORS) || state.is(BlockTags.FENCES)
-                || state.is(BlockTags.WALLS) || state.is(BlockTags.FENCE_GATES);
+                || state.is(BlockTags.WALLS);
         return state.is(ModBlocks.REINFORCED_WALL.get())
                 || structural && isExposedStructuralWeakPoint(level, pos)
                 || state.is(ModBlocks.MACHINE_GUN_TURRET.get())
@@ -504,7 +504,7 @@ public final class EnemyTactics {
                 || state.is(ModBlocks.BASE_CORE.get()) || state.is(ModBlocks.SHOP_TERMINAL.get())) return false;
         return state.is(ModBlocks.REINFORCED_WALL.get())
                 || state.is(BlockTags.DOORS) || state.is(BlockTags.FENCES)
-                || state.is(BlockTags.WALLS) || state.is(BlockTags.FENCE_GATES);
+                || state.is(BlockTags.WALLS);
     }
 
     private static int structuralExposure(ServerLevel level, BlockPos pos) {

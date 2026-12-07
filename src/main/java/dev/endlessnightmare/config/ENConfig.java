@@ -27,7 +27,7 @@ public final class ENConfig {
         builder.push("gameplay");
         BASE_PLACEMENT_MINUTES = builder.defineInRange("basePlacementMinutes", 30, 1, 120);
         PREPARATION_MINUTES = builder.defineInRange("preparationMinutes", 15, 1, 60);
-        MAX_ACTIVE_HOSTILES = builder.defineInRange("maxActiveHostiles", 12, 1, 64);
+        MAX_ACTIVE_HOSTILES = builder.defineInRange("maxActiveHostiles", 12, 1, 24);
         STRAY_ENCOUNTER_CHANCE = builder.defineInRange("strayEncounterChance", 0.18D, 0.0D, 1.0D);
         MACHINE_GUN_TURRET_PRICE = builder.defineInRange("machineGunTurretPrice", 5.0D, 1.0D, 10000.0D);
         CORE_REPAIR_PRICE = builder.defineInRange("coreRepairPrice", 1.0D, 0.1D, 10000.0D);
