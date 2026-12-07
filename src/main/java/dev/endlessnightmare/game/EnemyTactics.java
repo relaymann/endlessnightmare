@@ -223,7 +223,7 @@ public final class EnemyTactics {
             }
             if (siegeTarget == null && level.getGameTime() >= memory.getLong("EndlessNextSiegeScan")) {
                 boolean infrastructureRaider = groupRole(enemy) == 3;
-                siegeTarget = findWeakPoint(level, core, enemy.blockPosition(), infrastructureRaider);
+                siegeTarget = findWeakPoint(level, core, enemy.blockPosition(), infrastructureRaider, groupRole(enemy));
                 memory.putLong("EndlessNextSiegeScan", level.getGameTime() + 100L);
                 if (siegeTarget != null) {
                     memory.putInt("EndlessSiegeTargetX", siegeTarget.getX());
@@ -401,6 +401,11 @@ public final class EnemyTactics {
 
     public static BlockPos findWeakPoint(ServerLevel level, BlockPos core, BlockPos enemy,
                                           boolean targetInfrastructure) {
+        return findWeakPoint(level, core, enemy, targetInfrastructure, -1);
+    }
+
+    private static BlockPos findWeakPoint(ServerLevel level, BlockPos core, BlockPos enemy,
+                                           boolean targetInfrastructure, int role) {
         BlockPos best = null;
         float bestScore = Float.MAX_VALUE;
         for (BlockPos pos : BlockPos.betweenClosed(core.offset(-10, -3, -10), core.offset(10, 3, 10))) {
@@ -408,7 +413,14 @@ public final class EnemyTactics {
             var state = level.getBlockState(pos);
             boolean infrastructure = state.is(ModBlocks.POWER_GENERATOR.get())
                     || state.is(ModBlocks.POWER_CABLE.get());
+            boolean breachTarget = state.is(ModBlocks.REINFORCED_WALL.get())
+                    || state.is(BlockTags.DOORS) || state.is(BlockTags.FENCES) || state.is(BlockTags.WALLS);
+            boolean defenseTarget = state.is(ModBlocks.MACHINE_GUN_TURRET.get())
+                    || state.is(ModBlocks.SNIPER_TURRET.get()) || state.is(ModBlocks.CANNON_TURRET.get())
+                    || state.is(ModBlocks.ELECTRIC_FENCE.get()) || state.is(ModBlocks.SPIKE_TRAP.get());
             if (infrastructure && !targetInfrastructure) continue;
+            if (role == 2 && !breachTarget) continue;
+            if (role == 4 && !defenseTarget) continue;
             double distance = Math.sqrt(pos.distSqr(core));
             if (distance < 2.0D || distance > 11.0D) continue;
             float hardness = state.getDestroySpeed(level, pos);
@@ -630,10 +642,10 @@ public final class EnemyTactics {
             return true;
         }
         if (now < memory.getLong("EndlessNextHazardScan")) return false;
-        memory.putLong("EndlessNextHazardScan", now + 30L);
+        memory.putLong("EndlessNextHazardScan", now + 60L);
         BlockPos hazard = null;
-        for (BlockPos pos : BlockPos.betweenClosed(enemy.blockPosition().offset(-3, -1, -3),
-                enemy.blockPosition().offset(3, 2, 3))) {
+        for (BlockPos pos : BlockPos.betweenClosed(enemy.blockPosition().offset(-2, -1, -2),
+                enemy.blockPosition().offset(2, 1, 2))) {
             if (!level.hasChunkAt(pos)) continue;
             var state = level.getBlockState(pos);
             if (state.is(ModBlocks.SPIKE_TRAP.get()) || state.is(ModBlocks.ELECTRIC_FENCE.get())) {
@@ -731,7 +743,8 @@ public final class EnemyTactics {
 
     public static BlockPos siegeApproach(HollowEntity enemy, BlockPos core) {
         if (enemy.blockPosition().distSqr(core) <= 25.0D) return core;
-        int lane = Math.floorMod(enemy.getId(), 4);
+        int lane = groupRole(enemy) == 1
+                ? Math.floorMod(enemy.getId() + 2, 4) : Math.floorMod(enemy.getId(), 4);
         return switch (lane) {
             case 0 -> core.north(4);
             case 1 -> core.east(4);
