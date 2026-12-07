@@ -26,7 +26,7 @@ public final class MimicEntity extends HollowEntity {
         getPersistentData().putBoolean("EndlessMimicRevealed", true);
         setInvisible(false);
         setTarget(victim);
-        playSound(net.minecraft.sounds.SoundEvents.SILVERFISH_HURT.value(), 1.2F, 0.55F);
+        playSound(net.minecraft.sounds.SoundEvents.SILVERFISH_HURT, 1.2F, 0.55F);
         swing(net.minecraft.world.InteractionHand.MAIN_HAND);
     }
 
