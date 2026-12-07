@@ -434,13 +434,15 @@ public final class EnemyTactics {
                     || state.is(ModBlocks.POWER_CABLE.get());
             boolean breachTarget = state.is(ModBlocks.REINFORCED_WALL.get())
                     || state.is(BlockTags.DOORS) || state.is(BlockTags.FENCES) || state.is(BlockTags.WALLS);
-            boolean defenseTarget = state.is(ModBlocks.MACHINE_GUN_TURRET.get())
-                    || state.is(ModBlocks.SNIPER_TURRET.get()) || state.is(ModBlocks.CANNON_TURRET.get())
-                    || state.is(ModBlocks.ELECTRIC_FENCE.get()) || state.is(ModBlocks.SPIKE_TRAP.get());
+            boolean turret = state.is(ModBlocks.MACHINE_GUN_TURRET.get())
+                    || state.is(ModBlocks.SNIPER_TURRET.get()) || state.is(ModBlocks.CANNON_TURRET.get());
+            boolean defenseTarget = turret || state.is(ModBlocks.ELECTRIC_FENCE.get())
+                    || state.is(ModBlocks.SPIKE_TRAP.get());
             boolean exposedStructure = isExposedStructuralWeakPoint(level, pos);
             if (infrastructure && !targetInfrastructure) continue;
             if (role == 2 && !breachTarget && !exposedStructure) continue;
-            if (role == 4 && !defenseTarget) continue;
+            if (role == 3 && !infrastructure) continue;
+            if (role == 4 && (!defenseTarget || turret && PowerNetwork.charge(level, pos) <= 0)) continue;
             double distance = Math.sqrt(pos.distSqr(core));
             if (distance < 2.0D || distance > 11.0D) continue;
             float hardness = state.getDestroySpeed(level, pos);
