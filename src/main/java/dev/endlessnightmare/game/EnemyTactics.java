@@ -9,7 +9,16 @@ import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.AABB;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.WeakHashMap;
+
 public final class EnemyTactics {
+    private record WeakPointCache(BlockPos target, long expiresAt, long scanAfter) {
+    }
+
+    private static final Map<ServerLevel, Map<String, WeakPointCache>> WEAK_POINT_CACHE = new WeakHashMap<>();
+
     private EnemyTactics() {
     }
 
@@ -246,28 +255,37 @@ public final class EnemyTactics {
         if (targetDistance < 1.0D) return false;
         direction = direction.scale(1.0D / targetDistance);
 
+        var memory = enemy.getPersistentData();
+        long now = level.getGameTime();
         BlockPos obstruction = null;
-        int bodyY = net.minecraft.util.Mth.floor(enemy.getY());
-        int maxHeight = enemy.isRunner() ? 0 : 1;
-        for (double distance = 0.9D; distance <= Math.min(12.0D, targetDistance); distance += 0.55D) {
-            int x = net.minecraft.util.Mth.floor(enemy.getX() + direction.x * distance);
-            int z = net.minecraft.util.Mth.floor(enemy.getZ() + direction.z * distance);
-            for (int yOffset = 0; yOffset <= maxHeight; yOffset++) {
-                BlockPos candidate = new BlockPos(x, bodyY + yOffset, z);
-                if (!candidate.equals(core) && isMineableObstruction(level, candidate)) {
-                    obstruction = candidate;
-                    break;
+        if (memory.contains("EndlessMiningX") && now < memory.getLong("EndlessMiningNextScan")) {
+            BlockPos cachedMining = new BlockPos(memory.getInt("EndlessMiningX"),
+                    memory.getInt("EndlessMiningY"), memory.getInt("EndlessMiningZ"));
+            if (isMineableObstruction(level, cachedMining)) obstruction = cachedMining;
+        }
+        if (obstruction == null) {
+            int bodyY = net.minecraft.util.Mth.floor(enemy.getY());
+            int maxHeight = enemy.isRunner() ? 0 : 1;
+            for (double distance = 0.9D; distance <= Math.min(12.0D, targetDistance); distance += 0.55D) {
+                int x = net.minecraft.util.Mth.floor(enemy.getX() + direction.x * distance);
+                int z = net.minecraft.util.Mth.floor(enemy.getZ() + direction.z * distance);
+                for (int yOffset = 0; yOffset <= maxHeight; yOffset++) {
+                    BlockPos candidate = new BlockPos(x, bodyY + yOffset, z);
+                    if (!candidate.equals(core) && isMineableObstruction(level, candidate)) {
+                        obstruction = candidate;
+                        break;
+                    }
                 }
+                if (obstruction != null) break;
             }
-            if (obstruction != null) break;
+            memory.putLong("EndlessMiningNextScan", now + 20L);
         }
 
         if (obstruction == null) {
             clearMining(enemy, level);
+            memory.putLong("EndlessMiningNextScan", now + 20L);
             return false;
         }
-
-        var memory = enemy.getPersistentData();
         if (!memory.contains("EndlessMiningX")
                 || memory.getInt("EndlessMiningX") != obstruction.getX()
                 || memory.getInt("EndlessMiningY") != obstruction.getY()
@@ -287,16 +305,10 @@ public final class EnemyTactics {
                 : groupRole(enemy) == 2 ? 15 : 10;
         int progress = memory.getInt("EndlessMiningProgress") + miningRate;
         memory.putInt("EndlessMiningProgress", progress);
-        if (progress == miningRate) {
-            for (HollowEntity ally : level.getEntitiesOfClass(HollowEntity.class,
-                    new AABB(obstruction).inflate(20.0D), entity -> entity != enemy)) {
-                var allyMemory = ally.getPersistentData();
-                allyMemory.putInt("EndlessDamagedBlockX", obstruction.getX());
-                allyMemory.putInt("EndlessDamagedBlockY", obstruction.getY());
-                allyMemory.putInt("EndlessDamagedBlockZ", obstruction.getZ());
-                allyMemory.putLong("EndlessDamagedBlockUntil", level.getGameTime() + 400L);
-            }
-        }
+        memory.putInt("EndlessDamagedBlockX", obstruction.getX());
+        memory.putInt("EndlessDamagedBlockY", obstruction.getY());
+        memory.putInt("EndlessDamagedBlockZ", obstruction.getZ());
+        memory.putLong("EndlessDamagedBlockUntil", level.getGameTime() + 400L);
         level.destroyBlockProgress(enemy.getId(), obstruction,
                 Math.min(9, (int) (progress * 10L / requiredTicks)));
 
@@ -425,6 +437,21 @@ public final class EnemyTactics {
 
     private static BlockPos findWeakPoint(ServerLevel level, BlockPos core, BlockPos enemy,
                                            boolean targetInfrastructure, int role) {
+        long now = level.getGameTime();
+        String cacheKey = core.asLong() + ":" + role + ":" + targetInfrastructure;
+        Map<String, WeakPointCache> levelCache = WEAK_POINT_CACHE.computeIfAbsent(level, ignored -> new HashMap<>());
+        WeakPointCache cached = levelCache.get(cacheKey);
+        if (cached != null && cached.target() != null && !isWeakPoint(level, cached.target())) {
+            levelCache.remove(cacheKey);
+            cached = null;
+        }
+        if (cached != null && now < cached.expiresAt()) return cached.target();
+        if (cached != null && now < cached.scanAfter()) return cached.target();
+        long stagger = role < 0 ? 0L : Math.floorMod(role * 4, 20);
+        if (cached == null && stagger > 0L) {
+            levelCache.put(cacheKey, new WeakPointCache(null, now + 80L, now + stagger));
+            return null;
+        }
         BlockPos best = null;
         float bestScore = Float.MAX_VALUE;
         for (BlockPos pos : BlockPos.betweenClosed(core.offset(-10, -3, -10), core.offset(10, 3, 10))) {
@@ -465,6 +492,7 @@ public final class EnemyTactics {
                 best = pos.immutable();
             }
         }
+        levelCache.put(cacheKey, new WeakPointCache(best, now + 80L, now + 80L));
         return best;
     }
 
@@ -489,6 +517,55 @@ public final class EnemyTactics {
         return exposed;
     }
 
+    public static boolean shouldThrottleDistantAI(HollowEntity enemy, ServerLevel level) {
+        if (Math.floorMod(enemy.tickCount, 20) == Math.floorMod(enemy.getId(), 20)) return false;
+        EndlessWorldData data = EndlessWorldData.get(level);
+        if (data.hasCore() && enemy.distanceToSqr(data.getCorePos().getCenter()) <= 4096.0D) return false;
+        for (net.minecraft.world.entity.player.Player player : level.players()) {
+            if (player.isAlive() && !player.isCreative() && !player.isSpectator()
+                    && enemy.distanceToSqr(player) <= 2304.0D) return false;
+        }
+        return true;
+    }
+
+    public static boolean moveToEntity(HollowEntity enemy, net.minecraft.world.entity.LivingEntity target,
+                                       double speed, ServerLevel level) {
+        var memory = enemy.getPersistentData();
+        long now = level.getGameTime();
+        boolean sameTarget = memory.getInt("EndlessMoveTargetId") == target.getId();
+        if (sameTarget && now < memory.getLong("EndlessMoveNext")
+                && !enemy.getNavigation().isDone()) return true;
+        if (sameTarget && now < memory.getLong("EndlessMoveFailedUntil")) return true;
+        boolean started = enemy.getNavigation().moveTo(target, speed);
+        memory.putInt("EndlessMoveTargetId", target.getId());
+        memory.putLong("EndlessMoveNext", now + 20L);
+        if (!started) memory.putLong("EndlessMoveFailedUntil", now + 40L);
+        else memory.remove("EndlessMoveFailedUntil");
+        return started || sameTarget;
+    }
+
+    public static boolean moveToPosition(HollowEntity enemy, BlockPos destination,
+                                         double speed, ServerLevel level) {
+        var memory = enemy.getPersistentData();
+        long now = level.getGameTime();
+        boolean sameTarget = memory.getInt("EndlessMoveX") == destination.getX()
+                && memory.getInt("EndlessMoveY") == destination.getY()
+                && memory.getInt("EndlessMoveZ") == destination.getZ();
+        if (enemy.blockPosition().distSqr(destination) <= 4.0D) return true;
+        if (sameTarget && now < memory.getLong("EndlessMoveNext")
+                && !enemy.getNavigation().isDone()) return true;
+        if (sameTarget && now < memory.getLong("EndlessMoveFailedUntil")) return true;
+        boolean started = enemy.getNavigation().moveTo(destination.getX() + 0.5D, destination.getY(),
+                destination.getZ() + 0.5D, speed);
+        memory.putInt("EndlessMoveX", destination.getX());
+        memory.putInt("EndlessMoveY", destination.getY());
+        memory.putInt("EndlessMoveZ", destination.getZ());
+        memory.putLong("EndlessMoveNext", now + 20L);
+        if (!started) memory.putLong("EndlessMoveFailedUntil", now + 40L);
+        else memory.remove("EndlessMoveFailedUntil");
+        return started || sameTarget;
+    }
+
     public static int groupRole(HollowEntity enemy) {
         var memory = enemy.getPersistentData();
         if (!memory.contains("EndlessGroupRole")) {
@@ -498,7 +575,7 @@ public final class EnemyTactics {
     }
 
     public static void rememberHidingPlayers(HollowEntity enemy, ServerLevel level) {
-        if (enemy.tickCount % 40 != 0) return;
+        if (Math.floorMod(enemy.tickCount + enemy.getId(), 80) != 0) return;
         var memory = enemy.getPersistentData();
         long now = level.getGameTime();
         for (net.minecraft.world.entity.player.Player player : level.getEntitiesOfClass(
@@ -686,8 +763,12 @@ public final class EnemyTactics {
             }
             return true;
         }
+        if (!memory.contains("EndlessNextHazardScan")) {
+            memory.putLong("EndlessNextHazardScan", now + Math.floorMod(enemy.getId(), 40));
+            return false;
+        }
         if (now < memory.getLong("EndlessNextHazardScan")) return false;
-        memory.putLong("EndlessNextHazardScan", now + 60L);
+        memory.putLong("EndlessNextHazardScan", now + 80L);
         BlockPos hazard = null;
         for (BlockPos pos : BlockPos.betweenClosed(enemy.blockPosition().offset(-2, -1, -2),
                 enemy.blockPosition().offset(2, 1, 2))) {

@@ -30,7 +30,7 @@ public final class WaveSpawnDirector {
                         && BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType())
                         .getNamespace().equals("endlessnightmare")).size();
         if (active >= ENConfig.MAX_ACTIVE_HOSTILES.get()) {
-            data.deferWaveSpawn(level.getGameTime());
+            data.deferWaveSpawn(level.getGameTime(), 100L);
             return;
         }
 

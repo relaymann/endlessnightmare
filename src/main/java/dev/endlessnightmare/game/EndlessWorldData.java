@@ -342,7 +342,11 @@ public final class EndlessWorldData extends SavedData {
     }
 
     public void deferWaveSpawn(long gameTime) {
-        nextWaveSpawnTick = gameTime + 20L;
+        deferWaveSpawn(gameTime, 20L);
+    }
+
+    public void deferWaveSpawn(long gameTime, long delay) {
+        nextWaveSpawnTick = gameTime + Math.max(20L, delay);
         setDirty();
     }
 

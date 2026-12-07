@@ -91,6 +91,8 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
 
     @Override
     protected void customServerAiStep() {
+        if (level() instanceof net.minecraft.server.level.ServerLevel serverLevel
+                && EnemyTactics.shouldThrottleDistantAI(this, serverLevel)) return;
         super.customServerAiStep();
         tickBrain(this);
         LivingEntity target = getTarget();
@@ -123,7 +125,9 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
                 }
                 if (EnemyTactics.avoidBoatTrap(this, serverLevel)) return;
             }
-            getNavigation().moveTo(target, isRunner() ? 1.18D : 0.9D);
+            if (level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                EnemyTactics.moveToEntity(this, target, isRunner() ? 1.18D : 0.9D, serverLevel);
+            }
             return;
         }
         if (level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
@@ -150,8 +154,7 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
                     }
                 } else {
                     BlockPos approach = EnemyTactics.siegeApproach(this, core);
-                    getNavigation().moveTo(approach.getX() + 0.5D, approach.getY(),
-                            approach.getZ() + 0.5D, 0.75D);
+                    EnemyTactics.moveToPosition(this, approach, 0.75D, serverLevel);
                 }
             }
         }
