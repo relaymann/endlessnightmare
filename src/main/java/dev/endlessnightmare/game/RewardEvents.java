@@ -102,6 +102,8 @@ public final class RewardEvents {
             player.getPersistentData().putDouble("EndlessRespawnX", player.getX());
             player.getPersistentData().putDouble("EndlessRespawnY", player.getY());
             player.getPersistentData().putDouble("EndlessRespawnZ", player.getZ());
+            player.getPersistentData().putString("EndlessRespawnDimension",
+                    level.dimension().location().toString());
             player.getPersistentData().putInt("EndlessRespawnGameMode", player.gameMode.getGameModeForPlayer().getId());
             player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
             level.getServer().getPlayerList().broadcastSystemMessage(

@@ -68,14 +68,26 @@ public final class GameEvents {
         double x = player.getPersistentData().getDouble("EndlessRespawnX");
         double y = player.getPersistentData().getDouble("EndlessRespawnY");
         double z = player.getPersistentData().getDouble("EndlessRespawnZ");
+        String dimension = player.getPersistentData().getString("EndlessRespawnDimension");
         int gameModeId = player.getPersistentData().getInt("EndlessRespawnGameMode");
+        ServerLevel respawnLevel = level;
+        if (!dimension.isEmpty()) {
+            for (ServerLevel candidate : level.getServer().getAllLevels()) {
+                if (candidate.dimension().location().toString().equals(dimension)) {
+                    respawnLevel = candidate;
+                    break;
+                }
+            }
+        }
         player.getPersistentData().remove("EndlessRespawning");
         player.getPersistentData().remove("EndlessRespawnAt");
         player.getPersistentData().remove("EndlessRespawnX");
         player.getPersistentData().remove("EndlessRespawnY");
         player.getPersistentData().remove("EndlessRespawnZ");
+        player.getPersistentData().remove("EndlessRespawnDimension");
         player.getPersistentData().remove("EndlessRespawnGameMode");
-        player.teleportTo(x, y, z);
+        player.teleportTo(respawnLevel, x, y, z, java.util.Set.of(),
+                player.getYRot(), player.getXRot());
         player.setGameMode(net.minecraft.world.level.GameType.byId(gameModeId));
         player.setHealth(player.getMaxHealth());
         player.getFoodData().setFoodLevel(20);
