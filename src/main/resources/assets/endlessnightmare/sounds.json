@@ -1,0 +1,947 @@
+{
+  "hollow_ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/zombie/ambient",
+        "volume": 1,
+        "pitch": "0.92"
+      }
+    ]
+  },
+  "hollow_step": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/zombie/step",
+        "volume": 0.6,
+        "pitch": "0.85"
+      }
+    ]
+  },
+  "hollow_hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/zombie/hurt",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "hollow_death": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/zombie/death",
+        "volume": 1,
+        "pitch": "0.9"
+      }
+    ]
+  },
+  "hollow_attack": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/zombie/attack_wooden_door",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "hollow_detect": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/zombie/ambient",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "hollow_breach": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/zombie/attack_wooden_door",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "runner_ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/spider/ambient",
+        "volume": 1,
+        "pitch": "0.92"
+      }
+    ]
+  },
+  "runner_step": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/spider/step",
+        "volume": 0.6,
+        "pitch": "0.85"
+      }
+    ]
+  },
+  "runner_hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/spider/hurt",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "runner_death": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/spider/death",
+        "volume": 1,
+        "pitch": "0.9"
+      }
+    ]
+  },
+  "runner_attack": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/spider/ambient",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "runner_detect": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/spider/ambient",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "runner_breach": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/spider/hurt",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "climber_ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/silverfish/ambient",
+        "volume": 1,
+        "pitch": "0.92"
+      }
+    ]
+  },
+  "climber_step": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/silverfish/step",
+        "volume": 0.6,
+        "pitch": "0.85"
+      }
+    ]
+  },
+  "climber_hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/silverfish/hurt",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "climber_death": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/silverfish/death",
+        "volume": 1,
+        "pitch": "0.9"
+      }
+    ]
+  },
+  "climber_attack": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/silverfish/hurt",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "climber_detect": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/silverfish/ambient",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "climber_breach": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/silverfish/hurt",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "disruptor_ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/enderman/ambient",
+        "volume": 1,
+        "pitch": "0.92"
+      }
+    ]
+  },
+  "disruptor_step": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/enderman/step",
+        "volume": 0.6,
+        "pitch": "0.85"
+      }
+    ]
+  },
+  "disruptor_hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/enderman/hurt",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "disruptor_death": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/enderman/death",
+        "volume": 1,
+        "pitch": "0.9"
+      }
+    ]
+  },
+  "disruptor_attack": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/enderman/scream",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "disruptor_detect": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/enderman/stare",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "disruptor_breach": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/enderman/scream",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "infiltrator_ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/cave_spider/ambient",
+        "volume": 1,
+        "pitch": "0.92"
+      }
+    ]
+  },
+  "infiltrator_step": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/cave_spider/step",
+        "volume": 0.6,
+        "pitch": "1.35"
+      }
+    ]
+  },
+  "infiltrator_hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/cave_spider/hurt",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "infiltrator_death": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/cave_spider/death",
+        "volume": 1,
+        "pitch": "0.9"
+      }
+    ]
+  },
+  "infiltrator_attack": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/cave_spider/ambient",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "infiltrator_detect": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/cave_spider/ambient",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "infiltrator_breach": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/cave_spider/hurt",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "mimic_ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/phantom/ambient",
+        "volume": 1,
+        "pitch": "0.92"
+      }
+    ]
+  },
+  "mimic_step": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/phantom/flap",
+        "volume": 0.6,
+        "pitch": "0.85"
+      }
+    ]
+  },
+  "mimic_hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/phantom/hurt",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "mimic_death": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/phantom/death",
+        "volume": 1,
+        "pitch": "0.9"
+      }
+    ]
+  },
+  "mimic_attack": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/phantom/swoop",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "mimic_detect": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/phantom/ambient",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "mimic_breach": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/phantom/swoop",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "siege_titan_ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/ravager/ambient",
+        "volume": 1,
+        "pitch": "0.58"
+      }
+    ]
+  },
+  "siege_titan_step": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/ravager/step",
+        "volume": 0.6,
+        "pitch": "0.55"
+      }
+    ]
+  },
+  "siege_titan_hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/ravager/hurt",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "siege_titan_death": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/ravager/death",
+        "volume": 1,
+        "pitch": "0.62"
+      }
+    ]
+  },
+  "siege_titan_attack": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/ravager/attack",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "siege_titan_detect": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/ravager/roar",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "siege_titan_breach": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/ravager/attack",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "siegebreaker_ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/iron_golem/attack",
+        "volume": 1,
+        "pitch": "0.92"
+      }
+    ]
+  },
+  "siegebreaker_step": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/iron_golem/step",
+        "volume": 0.6,
+        "pitch": "0.85"
+      }
+    ]
+  },
+  "siegebreaker_hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/iron_golem/hurt",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "siegebreaker_death": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/iron_golem/death",
+        "volume": 1,
+        "pitch": "0.9"
+      }
+    ]
+  },
+  "siegebreaker_attack": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/iron_golem/attack",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "siegebreaker_detect": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/iron_golem/attack",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "siegebreaker_breach": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/iron_golem/attack",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "watcher_ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/warden/heartbeat",
+        "volume": 1,
+        "pitch": "0.65"
+      }
+    ]
+  },
+  "watcher_step": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/warden/step",
+        "volume": 0.6,
+        "pitch": "0.85"
+      }
+    ]
+  },
+  "watcher_hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/warden/hurt",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "watcher_death": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/warden/death",
+        "volume": 1,
+        "pitch": "0.9"
+      }
+    ]
+  },
+  "watcher_attack": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/warden/attack_impact",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "watcher_detect": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/warden/listening",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "watcher_breach": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/warden/sonic_boom",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "harbinger_ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/evoker/ambient",
+        "volume": 1,
+        "pitch": "0.92"
+      }
+    ]
+  },
+  "harbinger_step": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/evoker/prepare_attack",
+        "volume": 0.6,
+        "pitch": "0.85"
+      }
+    ]
+  },
+  "harbinger_hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/evoker/hurt",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "harbinger_death": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/evoker/death",
+        "volume": 1,
+        "pitch": "0.9"
+      }
+    ]
+  },
+  "harbinger_attack": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/evoker/cast_spell",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "harbinger_detect": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/evoker/prepare_summon",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "harbinger_breach": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/evoker/cast_spell",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "bastion_ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/iron_golem/attack",
+        "volume": 1,
+        "pitch": "0.92"
+      }
+    ]
+  },
+  "bastion_step": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/iron_golem/step",
+        "volume": 0.6,
+        "pitch": "0.85"
+      }
+    ]
+  },
+  "bastion_hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/iron_golem/hurt",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "bastion_death": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/iron_golem/death",
+        "volume": 1,
+        "pitch": "0.9"
+      }
+    ]
+  },
+  "bastion_attack": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/iron_golem/attack",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "bastion_detect": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/iron_golem/attack",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "bastion_breach": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/iron_golem/attack",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "ravager_ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/ravager/ambient",
+        "volume": 1,
+        "pitch": "0.92"
+      }
+    ]
+  },
+  "ravager_step": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/ravager/step",
+        "volume": 0.6,
+        "pitch": "0.85"
+      }
+    ]
+  },
+  "ravager_hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/ravager/hurt",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "ravager_death": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/ravager/death",
+        "volume": 1,
+        "pitch": "0.9"
+      }
+    ]
+  },
+  "ravager_attack": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/ravager/attack",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "ravager_detect": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/ravager/roar",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "ravager_breach": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/ravager/attack",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "breacher_ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/ravager/ambient",
+        "volume": 1,
+        "pitch": "0.92"
+      }
+    ]
+  },
+  "breacher_step": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/ravager/step",
+        "volume": 0.6,
+        "pitch": "0.85"
+      }
+    ]
+  },
+  "breacher_hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/ravager/hurt",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "breacher_death": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/ravager/death",
+        "volume": 1,
+        "pitch": "0.9"
+      }
+    ]
+  },
+  "breacher_attack": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/ravager/attack",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "breacher_detect": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/ravager/roar",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "breacher_breach": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/ravager/attack",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "hunter_ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/phantom/ambient",
+        "volume": 1,
+        "pitch": "0.92"
+      }
+    ]
+  },
+  "hunter_step": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/phantom/flap",
+        "volume": 0.6,
+        "pitch": "0.85"
+      }
+    ]
+  },
+  "hunter_hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/phantom/hurt",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "hunter_death": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/phantom/death",
+        "volume": 1,
+        "pitch": "0.9"
+      }
+    ]
+  },
+  "hunter_attack": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/phantom/swoop",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "hunter_detect": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/phantom/ambient",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "hunter_breach": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/phantom/swoop",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "warden_ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/warden/heartbeat",
+        "volume": 1,
+        "pitch": "0.92"
+      }
+    ]
+  },
+  "warden_step": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/warden/step",
+        "volume": 0.6,
+        "pitch": "0.85"
+      }
+    ]
+  },
+  "warden_hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/warden/hurt",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "warden_death": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/warden/death",
+        "volume": 1,
+        "pitch": "0.9"
+      }
+    ]
+  },
+  "warden_attack": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/warden/attack_impact",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "warden_detect": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/warden/listening",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  },
+  "warden_breach": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/warden/sonic_boom",
+        "volume": 1,
+        "pitch": "1.0"
+      }
+    ]
+  }
+}
