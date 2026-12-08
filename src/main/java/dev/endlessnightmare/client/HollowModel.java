@@ -40,7 +40,7 @@ public final class HollowModel extends GeoModel<HollowEntity> {
 
     @Override
     public ResourceLocation getAnimationResource(HollowEntity entity) {
-        String animation = entity instanceof SiegeTitanEntity ? "siegebreaker" : "hollow";
+        String animation = entity.animationKeyForModel();
         return ResourceLocation.fromNamespaceAndPath(EndlessNightmare.MOD_ID, "animations/" + animation + ".animation.json");
     }
 
