@@ -575,6 +575,83 @@ public final class EnemyTactics {
         return Math.floorMod(memory.getInt("EndlessGroupRole"), 5);
     }
 
+    public static boolean coordinateGroupAttack(HollowEntity enemy, ServerLevel level, BlockPos core) {
+        var memory = enemy.getPersistentData();
+        long now = level.getGameTime();
+        int role = groupRole(enemy);
+        if (Math.floorMod(enemy.tickCount + enemy.getId(), 20) != 0) return false;
+
+        boolean routeFailed = memory.getLong("EndlessMoveFailedUntil") > now
+                || memory.getLong("EndlessFailedRouteUntil") > now;
+        if (routeFailed && memory.getLong("EndlessStrategyRetryAt") <= now) {
+            int strategy = Math.floorMod(memory.getInt("EndlessSquadStrategy") + 1, 4);
+            memory.putInt("EndlessSquadStrategy", strategy);
+            memory.putLong("EndlessSquadStrategyUntil", now + 240L);
+            memory.putLong("EndlessStrategyRetryAt", now + 240L);
+            memory.remove("EndlessMoveFailedUntil");
+            memory.remove("EndlessFailedRouteUntil");
+            for (HollowEntity ally : level.getEntitiesOfClass(HollowEntity.class,
+                    enemy.getBoundingBox().inflate(24.0D), entity -> entity != enemy)) {
+                var allyMemory = ally.getPersistentData();
+                allyMemory.putInt("EndlessSquadStrategy", strategy);
+                allyMemory.putLong("EndlessSquadStrategyUntil", now + 240L);
+                allyMemory.putLong("EndlessStrategyRetryAt", now + 240L);
+            }
+        }
+
+        if (role == 4 && (enemy.getTarget() == null || !enemy.getTarget().isAlive())) {
+            net.minecraft.world.entity.player.Player defender = level.getEntitiesOfClass(
+                    net.minecraft.world.entity.player.Player.class, enemy.getBoundingBox().inflate(22.0D),
+                    player -> player.isAlive() && !player.isCreative() && !player.isSpectator()
+                            && player.distanceToSqr(core.getCenter()) <= 576.0D
+                            && enemy.hasLineOfSight(player))
+                    .stream().min(java.util.Comparator.comparingDouble(enemy::distanceToSqr)).orElse(null);
+            if (defender != null) {
+                enemy.setTarget(defender);
+                memory.putLong("EndlessDistractionUntil", now + 160L);
+            }
+        }
+
+        if (role == 1 && (enemy.getTarget() == null || !enemy.getTarget().isAlive())) {
+            HollowEntity specialist = level.getEntitiesOfClass(HollowEntity.class,
+                            enemy.getBoundingBox().inflate(16.0D),
+                            ally -> ally != enemy && (ally instanceof DisruptorEntity
+                                    || ally instanceof SiegebreakerEntity || ally instanceof ClimberEntity))
+                    .stream().min(java.util.Comparator.comparingDouble(enemy::distanceToSqr)).orElse(null);
+            if (specialist != null && enemy.distanceToSqr(specialist) <= 144.0D) {
+                net.minecraft.world.entity.player.Player threat = level.getEntitiesOfClass(
+                        net.minecraft.world.entity.player.Player.class, specialist.getBoundingBox().inflate(10.0D),
+                        player -> player.isAlive() && !player.isCreative() && !player.isSpectator()
+                                && player.distanceToSqr(specialist) <= 100.0D)
+                        .stream().min(java.util.Comparator.comparingDouble(specialist::distanceToSqr)).orElse(null);
+                if (threat != null) enemy.setTarget(threat);
+            }
+        }
+
+        net.minecraft.world.entity.LivingEntity target = enemy.getTarget();
+        if (role == 1 && target != null && target.isAlive()
+                && enemy.distanceToSqr(target) > 36.0D
+                && memory.getLong("EndlessFlankUntil") <= now) {
+            net.minecraft.world.phys.Vec3 toward = target.position().subtract(enemy.position());
+            if (toward.horizontalDistanceSqr() > 0.01D) {
+                toward = toward.normalize();
+                double side = Math.floorMod(enemy.getId(), 2) == 0 ? 1.0D : -1.0D;
+                BlockPos flank = BlockPos.containing(target.getX() - toward.z * side * 4.0D,
+                        target.getY(), target.getZ() + toward.x * side * 4.0D);
+                if (level.hasChunkAt(flank) && enemy.blockPosition().distSqr(flank) > 9.0D) {
+                    memory.putLong("EndlessFlankUntil", now + 50L);
+                    moveToPosition(enemy, flank, 1.08D, level);
+                    return true;
+                }
+            }
+        }
+        if (memory.getLong("EndlessFlankUntil") > 0L
+                && memory.getLong("EndlessFlankUntil") <= now) {
+            memory.remove("EndlessFlankUntil");
+        }
+        return false;
+    }
+
     public static void rememberHidingPlayers(HollowEntity enemy, ServerLevel level) {
         if (Math.floorMod(enemy.tickCount + enemy.getId(), 80) != 0) return;
         var memory = enemy.getPersistentData();
@@ -878,8 +955,10 @@ public final class EnemyTactics {
 
     public static BlockPos siegeApproach(HollowEntity enemy, BlockPos core) {
         if (enemy.blockPosition().distSqr(core) <= 25.0D) return core;
-        int lane = groupRole(enemy) == 1
-                ? Math.floorMod(enemy.getId() + 2, 4) : Math.floorMod(enemy.getId(), 4);
+        int strategy = enemy.getPersistentData().getLong("EndlessSquadStrategyUntil") >= enemy.level().getGameTime()
+                ? enemy.getPersistentData().getInt("EndlessSquadStrategy") : 0;
+        int lane = Math.floorMod((groupRole(enemy) == 1
+                ? enemy.getId() + 2 : enemy.getId()) + strategy, 4);
         return switch (lane) {
             case 0 -> core.north(4);
             case 1 -> core.east(4);
