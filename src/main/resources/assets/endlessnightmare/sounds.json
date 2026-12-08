@@ -254,7 +254,7 @@
   "infiltrator_ambient": {
     "sounds": [
       {
-        "name": "minecraft:entity/cave_spider/ambient",
+        "name": "minecraft:entity/spider/ambient",
         "volume": 1,
         "pitch": "0.92"
       }
@@ -263,7 +263,7 @@
   "infiltrator_step": {
     "sounds": [
       {
-        "name": "minecraft:entity/cave_spider/step",
+        "name": "minecraft:entity/spider/step",
         "volume": 0.6,
         "pitch": "1.35"
       }
@@ -272,7 +272,7 @@
   "infiltrator_hurt": {
     "sounds": [
       {
-        "name": "minecraft:entity/cave_spider/hurt",
+        "name": "minecraft:entity/spider/hurt",
         "volume": 1,
         "pitch": "1.0"
       }
@@ -281,7 +281,7 @@
   "infiltrator_death": {
     "sounds": [
       {
-        "name": "minecraft:entity/cave_spider/death",
+        "name": "minecraft:entity/spider/death",
         "volume": 1,
         "pitch": "0.9"
       }
@@ -290,7 +290,7 @@
   "infiltrator_attack": {
     "sounds": [
       {
-        "name": "minecraft:entity/cave_spider/ambient",
+        "name": "minecraft:entity/spider/ambient",
         "volume": 1,
         "pitch": "1.0"
       }
@@ -299,7 +299,7 @@
   "infiltrator_detect": {
     "sounds": [
       {
-        "name": "minecraft:entity/cave_spider/ambient",
+        "name": "minecraft:entity/spider/ambient",
         "volume": 1,
         "pitch": "1.0"
       }
@@ -308,7 +308,7 @@
   "infiltrator_breach": {
     "sounds": [
       {
-        "name": "minecraft:entity/cave_spider/hurt",
+        "name": "minecraft:entity/spider/hurt",
         "volume": 1,
         "pitch": "1.0"
       }
