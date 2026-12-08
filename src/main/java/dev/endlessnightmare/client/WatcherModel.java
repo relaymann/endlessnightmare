@@ -22,7 +22,7 @@ public final class WatcherModel extends GeoModel<WatcherEntity> {
 
     @Override
     public ResourceLocation getAnimationResource(WatcherEntity animatable) {
-        return ResourceLocation.fromNamespaceAndPath(EndlessNightmare.MOD_ID, "animations/watcher.animation.json");
+        return ResourceLocation.fromNamespaceAndPath(EndlessNightmare.MOD_ID, "animations/creatures.animation.json");
     }
     @Override
     public void setCustomAnimations(WatcherEntity animatable, long instanceId, AnimationState animationState) {
