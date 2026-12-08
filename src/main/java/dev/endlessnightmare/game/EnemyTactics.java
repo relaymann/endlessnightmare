@@ -643,25 +643,33 @@ public final class EnemyTactics {
                 allyMemory.putLong("EndlessLastSeenUntil", now + 160L);
             }
         }
-        if (role == 1 && target != null && target.isAlive()
-                && enemy.distanceToSqr(target) > 36.0D
-                && memory.getLong("EndlessFlankUntil") <= now) {
-            net.minecraft.world.phys.Vec3 toward = target.position().subtract(enemy.position());
-            if (toward.horizontalDistanceSqr() > 0.01D) {
-                toward = toward.normalize();
-                double side = Math.floorMod(enemy.getId(), 2) == 0 ? 1.0D : -1.0D;
-                BlockPos flank = BlockPos.containing(target.getX() - toward.z * side * 4.0D,
-                        target.getY(), target.getZ() + toward.x * side * 4.0D);
-                if (level.hasChunkAt(flank) && enemy.blockPosition().distSqr(flank) > 9.0D) {
-                    memory.putLong("EndlessFlankUntil", now + 50L);
+        if (role == 1 && target != null && target.isAlive()) {
+            if (memory.getLong("EndlessFlankUntil") > now) {
+                BlockPos flank = new BlockPos(memory.getInt("EndlessFlankX"),
+                        memory.getInt("EndlessFlankY"), memory.getInt("EndlessFlankZ"));
+                if (enemy.blockPosition().distSqr(flank) > 4.0D) {
                     moveToPosition(enemy, flank, 1.08D, level);
                     return true;
                 }
+                memory.remove("EndlessFlankUntil");
             }
-        }
-        if (memory.getLong("EndlessFlankUntil") > 0L
-                && memory.getLong("EndlessFlankUntil") <= now) {
-            memory.remove("EndlessFlankUntil");
+            if (enemy.distanceToSqr(target) > 36.0D) {
+                net.minecraft.world.phys.Vec3 toward = target.position().subtract(enemy.position());
+                if (toward.horizontalDistanceSqr() > 0.01D) {
+                    toward = toward.normalize();
+                    double side = Math.floorMod(enemy.getId(), 2) == 0 ? 1.0D : -1.0D;
+                    BlockPos flank = BlockPos.containing(target.getX() - toward.z * side * 4.0D,
+                            target.getY(), target.getZ() + toward.x * side * 4.0D);
+                    if (level.hasChunkAt(flank) && enemy.blockPosition().distSqr(flank) > 9.0D) {
+                        memory.putInt("EndlessFlankX", flank.getX());
+                        memory.putInt("EndlessFlankY", flank.getY());
+                        memory.putInt("EndlessFlankZ", flank.getZ());
+                        memory.putLong("EndlessFlankUntil", now + 80L);
+                        moveToPosition(enemy, flank, 1.08D, level);
+                        return true;
+                    }
+                }
+            }
         }
         return false;
     }
