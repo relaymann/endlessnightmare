@@ -631,6 +631,18 @@ public final class EnemyTactics {
         }
 
         net.minecraft.world.entity.LivingEntity target = enemy.getTarget();
+        if (target != null && target.isAlive() && enemy.hasLineOfSight(target)
+                && Math.floorMod(enemy.tickCount + enemy.getId(), 60) == 0) {
+            for (HollowEntity ally : level.getEntitiesOfClass(HollowEntity.class,
+                    enemy.getBoundingBox().inflate(24.0D), entity -> entity != enemy
+                            && entity.getTarget() == null)) {
+                var allyMemory = ally.getPersistentData();
+                allyMemory.putInt("EndlessLastSeenX", net.minecraft.util.Mth.floor(target.getX()));
+                allyMemory.putInt("EndlessLastSeenY", net.minecraft.util.Mth.floor(target.getY()));
+                allyMemory.putInt("EndlessLastSeenZ", net.minecraft.util.Mth.floor(target.getZ()));
+                allyMemory.putLong("EndlessLastSeenUntil", now + 160L);
+            }
+        }
         if (role == 1 && target != null && target.isAlive()
                 && enemy.distanceToSqr(target) > 36.0D
                 && memory.getLong("EndlessFlankUntil") <= now) {
