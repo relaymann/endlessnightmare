@@ -61,7 +61,7 @@ public final class WatcherEntity extends Monster implements SmartBrainOwner<Watc
     @Override protected SoundEvent getHurtSound(DamageSource source) { return ModSounds.WATCHER_HURT.get(); }
     @Override protected SoundEvent getDeathSound() { return ModSounds.WATCHER_DEATH.get(); }
     @Override protected void playStepSound(BlockPos pos, BlockState state) { playSound(ModSounds.WATCHER_STEP.get(), 0.4F, 0.65F + random.nextFloat() * 0.15F); }
-    @Override protected int getAmbientSoundInterval() { return 160 + random.nextInt(120); }
+    @Override public int getAmbientSoundInterval() { return 160 + random.nextInt(120); }
     @Override
     protected Brain.Provider<?> brainProvider() {
         return new SmartBrainProvider<>(this);
