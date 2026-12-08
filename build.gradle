@@ -69,3 +69,17 @@ tasks.withType(ProcessResources).configureEach {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = "UTF-8"
 }
+
+def generatedCreatureAudio = layout.buildDirectory.dir("generated/creature-audio")
+
+tasks.register("generateCreatureAudio", Exec) {
+    inputs.file("tools/generate_audio.py")
+    outputs.dir(generatedCreatureAudio)
+    commandLine "python3", "tools/generate_audio.py", generatedCreatureAudio.get().asFile.absolutePath
+}
+
+sourceSets.main.resources.srcDir(generatedCreatureAudio)
+
+tasks.named("processResources").configure {
+    dependsOn tasks.named("generateCreatureAudio")
+}
