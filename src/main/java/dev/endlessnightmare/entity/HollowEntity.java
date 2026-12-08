@@ -115,10 +115,10 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
         if (acquired && !level().isClientSide) { triggerAnim("movement", "detect"); playSound(sound("detect"), 0.8F, 0.88F + random.nextFloat() * 0.18F); }
     }
     public void triggerBreachAnimation() { triggerAnim("movement", "break"); playSound(sound("breach"), 0.9F, 0.85F + random.nextFloat() * 0.2F); }
-    public void triggerAbilityAnimation() { triggerAnim("movement", "detect"); playSound(sound("attack"), 0.85F, 0.8F + random.nextFloat() * 0.25F); }
+    public void triggerAbilityAnimation() { triggerAnim("movement", "attack"); playSound(sound("attack"), 0.85F, 0.8F + random.nextFloat() * 0.25F); }
     @Override public boolean hurt(DamageSource source, float amount) {
         boolean damaged = super.hurt(source, amount);
-        if (damaged && isAlive()) triggerAnim("movement", "hurt");
+        if (damaged && isAlive()) triggerAnim("movement", "stagger");
         return damaged;
     }
     @Override public void die(DamageSource cause) { triggerAnim("movement", "death"); super.die(cause); }
@@ -136,6 +136,9 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
                     && (isRunner() || this instanceof ClimberEntity
                     || this instanceof InfiltratorEntity || this instanceof MimicEntity);
             setSprinting(fastPursuit);
+            if (target == null && tickCount % (220 + Math.floorMod(getId(), 80)) == 0) {
+                playSound(sound("ambient"), 1.45F, 0.72F + random.nextFloat() * 0.2F);
+            }
             if (tickCount % 4 == 0 && Math.abs(net.minecraft.util.Mth.wrapDegrees(getYRot() - yRotO)) > 22.0F
                     && getDeltaMovement().horizontalDistanceSqr() < 0.01D) {
                 triggerAnim("movement", "turn");
@@ -290,6 +293,7 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
           .triggerableAnim("detect", animation("detect", false))
           .triggerableAnim("break", animation("break", false))
           .triggerableAnim("hurt", animation("hurt", false))
+          .triggerableAnim("stagger", animation("stagger", false))
           .triggerableAnim("death", animation("death", false))
           .triggerableAnim("turn", animation("turn", false)));
     }
