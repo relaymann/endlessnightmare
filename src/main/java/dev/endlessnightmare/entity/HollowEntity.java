@@ -129,6 +129,22 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
     }
 
     @Override
+    public void tick() {
+        if (!level().isClientSide) {
+            LivingEntity target = getTarget();
+            boolean fastPursuit = target != null && distanceToSqr(target) > 36.0D
+                    && (isRunner() || this instanceof ClimberEntity
+                    || this instanceof InfiltratorEntity || this instanceof MimicEntity);
+            setSprinting(fastPursuit);
+            if (tickCount % 4 == 0 && Math.abs(net.minecraft.util.Mth.wrapDegrees(getYRot() - yRotO)) > 22.0F
+                    && getDeltaMovement().horizontalDistanceSqr() < 0.01D) {
+                triggerAnim("movement", "turn");
+            }
+        }
+        super.tick();
+    }
+
+    @Override
     protected void customServerAiStep() {
         if (level() instanceof net.minecraft.server.level.ServerLevel serverLevel
                 && EnemyTactics.shouldThrottleDistantAI(this, serverLevel)) return;
