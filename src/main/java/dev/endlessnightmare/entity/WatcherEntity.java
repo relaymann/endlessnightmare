@@ -36,6 +36,11 @@ import java.util.List;
 public final class WatcherEntity extends Monster implements SmartBrainOwner<WatcherEntity>, GeoEntity {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.watcher.idle");
     private static final RawAnimation STALK = RawAnimation.begin().thenLoop("animation.watcher.stalk");
+    private static final RawAnimation WALK = WALK;
+    private static final RawAnimation DEATH = DEATH;
+    private static final RawAnimation DETECT = DETECT;
+    private static final RawAnimation ATTACK = ATTACK;
+    private static final RawAnimation HURT = HURT;
     private static final EntityDataAccessor<Boolean> STALKING =
             SynchedEntityData.defineId(WatcherEntity.class, EntityDataSerializers.BOOLEAN);
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
