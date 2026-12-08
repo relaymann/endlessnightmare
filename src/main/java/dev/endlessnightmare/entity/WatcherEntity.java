@@ -6,6 +6,11 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.sounds.SoundEvent;
+import dev.endlessnightmare.registry.ModSounds;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
@@ -47,6 +52,11 @@ public final class WatcherEntity extends Monster implements SmartBrainOwner<Watc
         builder.define(STALKING, false);
     }
 
+    @Override protected SoundEvent getAmbientSound() { return ModSounds.WATCHER_AMBIENT.get(); }
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return ModSounds.WATCHER_HURT.get(); }
+    @Override protected SoundEvent getDeathSound() { return ModSounds.WATCHER_DEATH.get(); }
+    @Override protected void playStepSound(BlockPos pos, BlockState state) { playSound(ModSounds.WATCHER_STEP.get(), 0.4F, 0.65F + random.nextFloat() * 0.15F); }
+    @Override protected int getAmbientSoundInterval() { return 160 + random.nextInt(120); }
     @Override
     protected Brain.Provider<?> brainProvider() {
         return new SmartBrainProvider<>(this);
@@ -79,8 +89,14 @@ public final class WatcherEntity extends Monster implements SmartBrainOwner<Watc
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "watcher", 5,
-                state -> state.setAndContinue(getEntityData().get(STALKING) ? STALK : IDLE)));
+        controllers.add(new AnimationController<>(this, "watcher", 4, state -> {
+            if (deathTime > 0) return state.setAndContinue(RawAnimation.begin().thenPlay("animation.watcher.death"));
+            if (state.isMoving()) return state.setAndContinue(RawAnimation.begin().thenLoop("animation.watcher.walk"));
+            return state.setAndContinue(getEntityData().get(STALKING) ? STALK : IDLE);
+        }).triggerableAnim("detect", RawAnimation.begin().thenPlay("animation.watcher.detect"))
+          .triggerableAnim("attack", RawAnimation.begin().thenPlay("animation.watcher.attack"))
+          .triggerableAnim("hurt", RawAnimation.begin().thenPlay("animation.watcher.hurt"))
+          .triggerableAnim("death", RawAnimation.begin().thenPlay("animation.watcher.death")));
     }
 
     @Override
@@ -104,7 +120,7 @@ public final class WatcherEntity extends Monster implements SmartBrainOwner<Watc
         }
 
         double distance = distanceToSqr(observer);
-        if (distance <= 25.0D) {
+        if (distance <= 25.0D) { triggerAnim("watcher", "attack"); playSound(ModSounds.WATCHER_ATTACK.get(), 1.0F, 0.7F);
             getEntityData().set(STALKING, false);
             discard();
             return;
@@ -113,6 +129,7 @@ public final class WatcherEntity extends Monster implements SmartBrainOwner<Watc
         net.minecraft.world.phys.Vec3 towardWatcher = position().subtract(observer.getEyePosition()).normalize();
         boolean watched = observer.getLookAngle().dot(towardWatcher) > 0.94D && observer.hasLineOfSight(this);
         getEntityData().set(STALKING, watched);
+        if (watched && observedTicks == 0) { triggerAnim("watcher", "detect"); playSound(ModSounds.WATCHER_DETECT.get(), 0.65F, 0.8F); }
         if (watched) {
             observedTicks++;
             getNavigation().stop();
@@ -128,6 +145,13 @@ public final class WatcherEntity extends Monster implements SmartBrainOwner<Watc
             }
         }
     }
+
+    @Override public boolean hurt(DamageSource source, float amount) {
+        boolean result = super.hurt(source, amount);
+        if (result && isAlive()) triggerAnim("watcher", "hurt");
+        return result;
+    }
+    @Override public void die(DamageSource source) { triggerAnim("watcher", "death"); super.die(source); }
 
     @Override
     public boolean isPersistenceRequired() {
