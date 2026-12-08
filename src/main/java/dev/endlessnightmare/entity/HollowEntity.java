@@ -46,6 +46,8 @@ import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 
 public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntity>, GeoEntity {
     private String animationKey() {
@@ -63,12 +65,16 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
     }
     public String animationKeyForModel() { return animationKey(); }
     private RawAnimation animation(String name, boolean loop) {
-        String id = "animation." + animationKey() + "." + name;
-        return loop ? RawAnimation.begin().thenLoop(id) : RawAnimation.begin().thenPlay(id);
+        String cacheKey = (loop ? "loop:" : "play:") + name;
+        return animationCache.computeIfAbsent(cacheKey, key -> {
+            String id = "animation." + animationKey() + "." + name;
+            return loop ? RawAnimation.begin().thenLoop(id) : RawAnimation.begin().thenPlay(id);
+        });
     }
     private static final EntityDataAccessor<Boolean> RUNNER =
             SynchedEntityData.defineId(HollowEntity.class, EntityDataSerializers.BOOLEAN);
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    private final Map<String, RawAnimation> animationCache = new HashMap<>();
 
     public HollowEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
