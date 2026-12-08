@@ -114,7 +114,7 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
     @Override protected SoundEvent getHurtSound(DamageSource source) { return sound("hurt"); }
     @Override protected SoundEvent getDeathSound() { return sound("death"); }
     @Override protected void playStepSound(BlockPos pos, BlockState state) { playSound(sound("step"), 0.52F, 0.82F + random.nextFloat() * 0.24F); }
-    @Override protected int getAmbientSoundInterval() { return 120 + random.nextInt(100); }
+    @Override public int getAmbientSoundInterval() { return 120 + random.nextInt(100); }
     @Override public void setTarget(LivingEntity target) {
         boolean acquired = target != null && getTarget() == null;
         super.setTarget(target);
