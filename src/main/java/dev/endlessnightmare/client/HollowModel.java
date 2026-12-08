@@ -41,7 +41,7 @@ public final class HollowModel extends GeoModel<HollowEntity> {
     @Override
     public ResourceLocation getAnimationResource(HollowEntity entity) {
         String animation = entity.animationKeyForModel();
-        return ResourceLocation.fromNamespaceAndPath(EndlessNightmare.MOD_ID, "animations/" + animation + ".animation.json");
+        return ResourceLocation.fromNamespaceAndPath(EndlessNightmare.MOD_ID, "animations/creatures.animation.json");
     }
 
     @Override
