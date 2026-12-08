@@ -30,6 +30,7 @@ public final class DisruptorEntity extends HollowEntity {
         }
         if (generator == null) return;
         PowerGridData.get(serverLevel).setCharge(serverLevel, generator.asLong(), 0);
+        triggerAbilityAnimation();
         serverLevel.playSound(null, generator, net.minecraft.sounds.SoundEvents.BEACON_DEACTIVATE,
                 net.minecraft.sounds.SoundSource.HOSTILE, 0.7F, 0.55F);
         serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE,
