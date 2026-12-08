@@ -296,6 +296,7 @@ public final class EnemyTactics {
             memory.putInt("EndlessMiningY", obstruction.getY());
             memory.putInt("EndlessMiningZ", obstruction.getZ());
             memory.putInt("EndlessMiningProgress", 0);
+            enemy.triggerBreachAnimation();
         }
 
         enemy.getNavigation().stop();
