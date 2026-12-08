@@ -168,6 +168,11 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
         if (tickCount % 10 != 0) {
             return;
         }
+        if (level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            EndlessWorldData data = EndlessWorldData.get(serverLevel);
+            if (data.hasCore() && serverLevel.hasChunkAt(data.getCorePos())
+                    && EnemyTactics.coordinateGroupAttack(this, serverLevel, data.getCorePos())) return;
+        }
         if (target != null && target.isAlive()) {
             if (level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
                 if (EnemyTactics.retreatOrReengage(this, serverLevel, target)) return;
