@@ -1,6 +1,8 @@
 package dev.endlessnightmare.game;
 
 import dev.endlessnightmare.entity.HollowEntity;
+import dev.endlessnightmare.entity.DisruptorEntity;
+import dev.endlessnightmare.entity.ClimberEntity;
 import dev.endlessnightmare.entity.SiegebreakerEntity;
 import dev.endlessnightmare.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
