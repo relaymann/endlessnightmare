@@ -10,6 +10,10 @@ import net.minecraft.world.entity.LivingEntity;
 import dev.endlessnightmare.game.EndlessWorldData;
 import dev.endlessnightmare.game.EnemyTactics;
 import dev.endlessnightmare.registry.ModBlocks;
+import dev.endlessnightmare.registry.ModSounds;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
@@ -44,9 +48,24 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 import java.util.List;
 
 public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntity>, GeoEntity {
-    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.hollow.idle");
-    private static final RawAnimation ATTACK = RawAnimation.begin().thenPlay("animation.hollow.attack");
-    private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.hollow.walk");
+    private String animationKey() {
+        if (this instanceof SiegeTitanEntity) return "siege_titan";
+        if (this instanceof SiegebreakerEntity breaker) {
+            String type = breaker.getEncounterType().toLowerCase(java.util.Locale.ROOT);
+            if (java.util.Set.of("harbinger", "bastion", "ravager", "breacher", "hunter", "warden").contains(type)) return type;
+            return "siegebreaker";
+        }
+        if (this instanceof ClimberEntity) return "climber";
+        if (this instanceof DisruptorEntity) return "disruptor";
+        if (this instanceof InfiltratorEntity) return "infiltrator";
+        if (this instanceof MimicEntity) return "mimic";
+        return isRunner() ? "runner" : "hollow";
+    }
+    public String animationKeyForModel() { return animationKey(); }
+    private RawAnimation animation(String name, boolean loop) {
+        String id = "animation." + animationKey() + "." + name;
+        return loop ? RawAnimation.begin().thenLoop(id) : RawAnimation.begin().thenPlay(id);
+    }
     private static final EntityDataAccessor<Boolean> RUNNER =
             SynchedEntityData.defineId(HollowEntity.class, EntityDataSerializers.BOOLEAN);
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -83,6 +102,26 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
     public boolean isRunner() {
         return getEntityData().get(RUNNER);
     }
+
+    private SoundEvent sound(String action) { return ModSounds.get(animationKey(), action); }
+    @Override protected SoundEvent getAmbientSound() { return sound("ambient"); }
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return sound("hurt"); }
+    @Override protected SoundEvent getDeathSound() { return sound("death"); }
+    @Override protected void playStepSound(BlockPos pos, BlockState state) { playSound(sound("step"), 0.52F, 0.82F + random.nextFloat() * 0.24F); }
+    @Override protected int getAmbientSoundInterval() { return 120 + random.nextInt(100); }
+    @Override public void setTarget(LivingEntity target) {
+        boolean acquired = target != null && getTarget() == null;
+        super.setTarget(target);
+        if (acquired && !level().isClientSide) { triggerAnim("movement", "detect"); playSound(sound("detect"), 0.8F, 0.88F + random.nextFloat() * 0.18F); }
+    }
+    public void triggerBreachAnimation() { triggerAnim("movement", "break"); playSound(sound("breach"), 0.9F, 0.85F + random.nextFloat() * 0.2F); }
+    public void triggerAbilityAnimation() { triggerAnim("movement", "detect"); playSound(sound("attack"), 0.85F, 0.8F + random.nextFloat() * 0.25F); }
+    @Override public boolean hurt(DamageSource source, float amount) {
+        boolean damaged = super.hurt(source, amount);
+        if (damaged && isAlive()) triggerAnim("movement", "hurt");
+        return damaged;
+    }
+    @Override public void die(DamageSource cause) { triggerAnim("movement", "death"); super.die(cause); }
 
     @Override
     protected Brain.Provider<?> brainProvider() {
@@ -225,8 +264,18 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "hollow", 4, state -> state.setAndContinue(state.isMoving() ? WALK : IDLE))
-                .triggerableAnim("attack", ATTACK));
+        controllers.add(new AnimationController<>(this, "movement", 3, state -> {
+            if (this.deathTime > 0) return state.setAndContinue(animation("death", false));
+            if (this instanceof ClimberEntity climber && climber.isClimbing()) return state.setAndContinue(animation("climb", true));
+            if (isSprinting() && state.isMoving()) return state.setAndContinue(animation("sprint", true));
+            if (state.isMoving()) return state.setAndContinue(animation("walk", true));
+            return state.setAndContinue(animation("idle", true));
+        }).triggerableAnim("attack", animation("attack", false))
+          .triggerableAnim("detect", animation("detect", false))
+          .triggerableAnim("break", animation("break", false))
+          .triggerableAnim("hurt", animation("hurt", false))
+          .triggerableAnim("death", animation("death", false))
+          .triggerableAnim("turn", animation("turn", false)));
     }
 
     @Override
@@ -237,7 +286,8 @@ public class HollowEntity extends Monster implements SmartBrainOwner<HollowEntit
     @Override
     public void swing(InteractionHand hand) {
         super.swing(hand);
-        triggerAnim("hollow", "attack");
+        triggerAnim("movement", "attack");
+        playSound(sound("attack"), 0.9F, 0.88F + random.nextFloat() * 0.2F);
     }
 
     @Override
