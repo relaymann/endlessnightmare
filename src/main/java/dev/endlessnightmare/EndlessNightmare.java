@@ -5,6 +5,7 @@ import dev.endlessnightmare.entity.ModEntities;
 import dev.endlessnightmare.registry.ModBlocks;
 import dev.endlessnightmare.registry.ModBlockEntities;
 import dev.endlessnightmare.registry.ModItems;
+import dev.endlessnightmare.registry.ModSounds;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -17,6 +18,7 @@ public final class EndlessNightmare {
         ModBlocks.BLOCKS.register(modEventBus);
         ModBlockEntities.BLOCK_ENTITIES.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
+        ModSounds.SOUND_EVENTS.register(modEventBus);
         ModEntities.ENTITY_TYPES.register(modEventBus);
         modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.COMMON, ENConfig.SPEC);
     }
