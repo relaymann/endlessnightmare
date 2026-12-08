@@ -32,7 +32,7 @@ public final class SiegebreakerModel extends GeoModel<SiegebreakerEntity> {
 
     @Override
     public ResourceLocation getAnimationResource(SiegebreakerEntity animatable) {
-        return ResourceLocation.fromNamespaceAndPath(EndlessNightmare.MOD_ID, "animations/siegebreaker.animation.json");
+        return ResourceLocation.fromNamespaceAndPath(EndlessNightmare.MOD_ID, "animations/" + animatable.animationKeyForModel() + ".animation.json");
     }
     @Override
     public void setCustomAnimations(SiegebreakerEntity animatable, long instanceId, AnimationState animationState) {
