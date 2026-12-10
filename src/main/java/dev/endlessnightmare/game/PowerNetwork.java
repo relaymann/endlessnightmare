@@ -22,11 +22,14 @@ public final class PowerNetwork {
 
     private record CacheEntry(BlockPos generator, long expiresAt) {}
     private record GridLoad(int demand, int machines) {}
+    private record GridLoadCache(GridLoad load, long expiresAt) {}
+    private static final Map<ServerLevel, Map<Long, GridLoadCache>> LOAD_CACHE = new WeakHashMap<>();
 
     private PowerNetwork() {}
 
     public static void invalidate(ServerLevel level) {
         CACHE.remove(level);
+        LOAD_CACHE.remove(level);
     }
 
     public static BlockPos findGenerator(ServerLevel level, BlockPos machine) {
@@ -133,7 +136,15 @@ public final class PowerNetwork {
     }
 
     public static int getGeneratorDemandWatts(ServerLevel level, BlockPos generator) {
-        return getGridLoad(level, generator).demand();
+        Map<Long, GridLoadCache> entries = LOAD_CACHE.computeIfAbsent(level, ignored -> new HashMap<>());
+        long key = generator.asLong();
+        long now = level.getGameTime();
+        GridLoadCache cached = entries.get(key);
+        if (cached != null && now < cached.expiresAt()) return cached.load().demand();
+        GridLoad load = getGridLoad(level, generator);
+        if (entries.size() >= 2048) entries.clear();
+        entries.put(key, new GridLoadCache(load, now + 10L));
+        return load.demand();
     }
 
     public static int getAvailableWatts(ServerLevel level, BlockPos generator) {
