@@ -27,6 +27,11 @@ public final class PowerNetwork {
 
     private PowerNetwork() {}
 
+    private static boolean isGenerator(ServerLevel level, BlockPos pos) {
+        return level.getBlockState(pos).is(ModBlocks.POWER_GENERATOR.get())
+                || level.getBlockState(pos).is(ModBlocks.ADVANCED_GENERATOR.get());
+    }
+
     public static void invalidate(ServerLevel level) {
         CACHE.remove(level);
         LOAD_CACHE.remove(level);
@@ -40,7 +45,7 @@ public final class PowerNetwork {
         if (cached != null) {
             if (cached.generator() == null && now < cached.expiresAt()) return null;
             if (cached.generator() != null && level.hasChunkAt(cached.generator())
-                    && level.getBlockState(cached.generator()).is(ModBlocks.POWER_GENERATOR.get())) {
+                    && isGenerator(level, cached.generator())) {
                 return cached.generator();
             }
             entries.remove(key);
@@ -57,7 +62,7 @@ public final class PowerNetwork {
     private static BlockPos findNearbyGenerator(ServerLevel level, BlockPos machine) {
         for (BlockPos pos : BlockPos.betweenClosed(machine.offset(-8, -8, -8), machine.offset(8, 8, 8))) {
             if (pos.distSqr(machine) <= 64.0D && level.hasChunkAt(pos)
-                    && level.getBlockState(pos).is(ModBlocks.POWER_GENERATOR.get())) return pos.immutable();
+                    && isGenerator(level, pos)) return pos.immutable();
         }
         return null;
     }
@@ -76,7 +81,7 @@ public final class PowerNetwork {
             for (Direction direction : Direction.values()) {
                 BlockPos next = cable.relative(direction);
                 if (!level.hasChunkAt(next)) continue;
-                if (level.getBlockState(next).is(ModBlocks.POWER_GENERATOR.get())) return next.immutable();
+                if (isGenerator(level, next)) return next.immutable();
                 if (level.getBlockState(next).is(ModBlocks.POWER_CABLE.get()) && visited.add(next.asLong())) {
                     queue.addLast(next.immutable());
                 }
@@ -88,6 +93,7 @@ public final class PowerNetwork {
     public static int getMachineDemandWatts(ServerLevel level, BlockPos pos) {
         Block block = level.getBlockState(pos).getBlock();
         if (block == ModBlocks.MACHINE_GUN_TURRET.get()) return 250;
+        if (block == ModBlocks.HEAVY_TURRET.get()) return 650;
         if (block == ModBlocks.SNIPER_TURRET.get()) return 400;
         if (block == ModBlocks.CANNON_TURRET.get()) return 350;
         if (block == ModBlocks.ELECTRIC_FENCE.get()) return 150;
@@ -132,8 +138,8 @@ public final class PowerNetwork {
     }
 
     public static int getGeneratorOutputWatts(ServerLevel level, BlockPos generator) {
-        return level.getBlockState(generator).is(ModBlocks.POWER_GENERATOR.get())
-                ? GENERATOR_OUTPUT_WATTS : 0;
+        if (level.getBlockState(generator).is(ModBlocks.ADVANCED_GENERATOR.get())) return 3000;
+        return level.getBlockState(generator).is(ModBlocks.POWER_GENERATOR.get()) ? GENERATOR_OUTPUT_WATTS : 0;
     }
 
     public static int getGeneratorDemandWatts(ServerLevel level, BlockPos generator) {
