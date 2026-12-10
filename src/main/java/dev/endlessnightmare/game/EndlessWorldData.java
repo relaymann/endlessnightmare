@@ -50,6 +50,8 @@ public final class EndlessWorldData extends SavedData {
     private int coreZ;
     private int coreHealth = 100;
     private final Map<UUID, Double> coins = new HashMap<>();
+    private final Map<UUID, Double> researchPoints = new HashMap<>();
+    private final Map<UUID, Set<String>> researchedTechnologies = new HashMap<>();
     private final Set<UUID> skipVotes = new HashSet<>();
     private final Map<String, Integer> turretUpgrades = new HashMap<>();
 
@@ -102,6 +104,19 @@ public final class EndlessWorldData extends SavedData {
             double balance = wallet.getDouble("Coins");
             if (wallet.hasUUID("Player") && Double.isFinite(balance) && balance >= 0.0D) data.coins.put(wallet.getUUID("Player"), balance);
         }
+        ListTag researchList = tag.getList("ResearchWallets", Tag.TAG_COMPOUND);
+        for (int i = 0; i < researchList.size(); i++) {
+            CompoundTag wallet = researchList.getCompound(i);
+            double points = wallet.getDouble("Points");
+            if (wallet.hasUUID("Player") && Double.isFinite(points) && points >= 0.0D)
+                data.researchPoints.put(wallet.getUUID("Player"), points);
+            if (wallet.hasUUID("Player")) {
+                Set<String> unlocked = new HashSet<>();
+                ListTag entries = wallet.getList("Unlocked", Tag.TAG_STRING);
+                for (int j = 0; j < entries.size(); j++) unlocked.add(entries.getString(j));
+                if (!unlocked.isEmpty()) data.researchedTechnologies.put(wallet.getUUID("Player"), unlocked);
+            }
+        }
         ListTag upgradeList = tag.getList("TurretUpgrades", Tag.TAG_COMPOUND);
         for (int i = 0; i < upgradeList.size(); i++) {
             CompoundTag upgrade = upgradeList.getCompound(i);
@@ -143,6 +158,20 @@ public final class EndlessWorldData extends SavedData {
             walletList.add(wallet);
         });
         tag.put("Wallets", walletList);
+
+        ListTag researchList = new ListTag();
+        Set<UUID> researchPlayers = new HashSet<>(researchPoints.keySet());
+        researchPlayers.addAll(researchedTechnologies.keySet());
+        for (UUID player : researchPlayers) {
+            CompoundTag wallet = new CompoundTag();
+            wallet.putUUID("Player", player);
+            wallet.putDouble("Points", getResearchPoints(player));
+            ListTag unlocked = new ListTag();
+            for (String key : researchedTechnologies.getOrDefault(player, Set.of())) unlocked.add(net.minecraft.nbt.StringTag.valueOf(key));
+            wallet.put("Unlocked", unlocked);
+            researchList.add(wallet);
+        }
+        tag.put("ResearchWallets", researchList);
 
         ListTag upgradeList = new ListTag();
         turretUpgrades.forEach((key, level) -> {
@@ -411,6 +440,36 @@ public final class EndlessWorldData extends SavedData {
 
     public double getCoins(UUID player) {
         return coins.getOrDefault(player, 0.0D);
+    }
+
+    public double getResearchPoints(UUID player) { return researchPoints.getOrDefault(player, 0.0D); }
+
+    public void addResearchPoints(UUID player, double amount) {
+        if (!Double.isFinite(amount) || amount <= 0.0D) return;
+        double current = getResearchPoints(player);
+        double updated = current + amount;
+        if (!Double.isFinite(updated)) updated = Double.MAX_VALUE;
+        researchPoints.put(player, updated);
+        setDirty();
+    }
+
+    public boolean spendResearchPoints(UUID player, double amount) {
+        double balance = getResearchPoints(player);
+        if (!Double.isFinite(amount) || amount <= 0.0D || balance < amount) return false;
+        researchPoints.put(player, balance - amount);
+        setDirty();
+        return true;
+    }
+
+    public boolean hasResearch(UUID player, String key) {
+        return researchedTechnologies.getOrDefault(player, Set.of()).contains(key);
+    }
+
+    public boolean unlockResearch(UUID player, String key) {
+        if (hasResearch(player, key)) return false;
+        researchedTechnologies.computeIfAbsent(player, ignored -> new HashSet<>()).add(key);
+        setDirty();
+        return true;
     }
 
     public void addCoins(UUID player, double amount) {
