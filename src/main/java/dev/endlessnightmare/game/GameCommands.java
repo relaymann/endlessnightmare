@@ -146,7 +146,8 @@ public final class GameCommands {
                                     + " | Cable " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.POWER_CABLE_PRICE.get())
                                     + " | Electric Fence " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.ELECTRIC_FENCE_PRICE.get())
                                     + " | Research Station 32 | Research Table 5"
-                                    + " | Advanced Generator 1500 (research required) | Heavy Turret 1200 (research required)"), false);
+                                    + " | Advanced Generator 1500 (research required) | Heavy Turret 1200 (research required)"
+                                    + (EndlessWorldData.get(context.getSource().getLevel()).hasResearch(context.getSource().getPlayer().getUUID(), "heavy_manned_weaponry") ? " | Heavy Manual Cannon 90 (research unlocked)" : "")), false);
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(Commands.literal("repair")
@@ -188,7 +189,9 @@ public final class GameCommands {
                         .then(Commands.literal("advanced_generator")
                                 .executes(context -> purchaseResearched(context, ModItems.ADVANCED_GENERATOR.get(), 1500.0D, "Advanced Generator", "advanced_generators")))
                         .then(Commands.literal("heavy_turret")
-                                .executes(context -> purchaseResearched(context, ModItems.HEAVY_TURRET.get(), 1200.0D, "Heavy Turret", "heavy_turrets")))));
+                                .executes(context -> purchaseResearched(context, ModItems.HEAVY_TURRET.get(), 1200.0D, "Heavy Turret", "heavy_turrets")))
+                        .then(Commands.literal("heavy_manual_cannon")
+                                .executes(context -> purchaseResearched(context, ModItems.HEAVY_MANUAL_CANNON.get(), 90.0D, "Heavy Manual Cannon", "heavy_manned_weaponry")))));
 
         event.getDispatcher().register(Commands.literal("research")
                 .executes(context -> ResearchMenuService.open(context.getSource().getPlayerOrException()))
