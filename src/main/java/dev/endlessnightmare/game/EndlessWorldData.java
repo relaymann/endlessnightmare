@@ -165,6 +165,7 @@ public final class EndlessWorldData extends SavedData {
         if (initialized) {
             return;
         }
+        nightmareMode = NightmareWorldSelection.consumeSelection();
         initialized = true;
         worldStartTick = gameTime;
         setDirty();
