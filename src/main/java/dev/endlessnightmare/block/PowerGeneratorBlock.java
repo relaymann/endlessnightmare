@@ -1,6 +1,5 @@
 package dev.endlessnightmare.block;
 
-import dev.endlessnightmare.game.PowerGridData;
 import dev.endlessnightmare.game.PowerNetwork;
 import dev.endlessnightmare.game.EnemyTactics;
 import net.minecraft.core.BlockPos;
@@ -21,7 +20,6 @@ public final class PowerGeneratorBlock extends GeoDefenseBlock {
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         super.onPlace(state, level, pos, oldState, movedByPiston);
         if (!level.isClientSide && !state.is(oldState.getBlock()) && level instanceof ServerLevel serverLevel) {
-            PowerGridData.get(serverLevel).setCharge(serverLevel, pos.asLong(), 1200);
             PowerNetwork.invalidate(serverLevel);
             level.scheduleTick(pos, this, 20);
         }
@@ -30,7 +28,6 @@ public final class PowerGeneratorBlock extends GeoDefenseBlock {
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!level.isClientSide && !state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel) {
-            PowerGridData.get(serverLevel).remove(serverLevel, pos.asLong());
             PowerNetwork.invalidate(serverLevel);
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
