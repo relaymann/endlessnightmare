@@ -23,7 +23,9 @@ public final class ModBlockEntities {
                     ModBlocks.REINFORCED_WALL.get(),
                     ModBlocks.SPIKE_TRAP.get(),
                     ModBlocks.POWER_GENERATOR.get(),
-                    ModBlocks.ELECTRIC_FENCE.get()
+                    ModBlocks.ELECTRIC_FENCE.get(),
+                    ModBlocks.RESEARCH_STATION.get(),
+                    ModBlocks.RESEARCH_TABLE.get()
             ).build(null));
 
     private ModBlockEntities() {
