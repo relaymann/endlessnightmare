@@ -147,9 +147,16 @@ public final class PowerNetwork {
         return load.demand();
     }
 
+    public static int getGeneratorSuppliedWatts(ServerLevel level, BlockPos generator) {
+        int output = getGeneratorOutputWatts(level, generator);
+        int demand = getGeneratorDemandWatts(level, generator);
+        if (output <= 0 || demand <= 0) return 0;
+        return Math.min(output, (int) Math.round(demand * Math.min(1.50D, (double) output / demand)));
+    }
+
     public static int getAvailableWatts(ServerLevel level, BlockPos generator) {
         return Math.max(0, getGeneratorOutputWatts(level, generator)
-                - getGeneratorDemandWatts(level, generator));
+                - getGeneratorSuppliedWatts(level, generator));
     }
 
     public static double getMachineSpeedMultiplier(ServerLevel level, BlockPos machine) {
