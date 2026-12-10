@@ -42,6 +42,8 @@ public final class EndlessWorldData extends SavedData {
     private int warningMask;
     private boolean initialized;
     private boolean corePlaced;
+    private boolean nightmareMode;
+    private String nightmareEvent = "";
     private boolean failed;
     private int coreX;
     private int coreY;
@@ -72,6 +74,8 @@ public final class EndlessWorldData extends SavedData {
         data.warningMask = tag.getInt("WarningMask");
         data.initialized = tag.getBoolean("Initialized");
         data.corePlaced = tag.getBoolean("CorePlaced");
+        data.nightmareMode = tag.getBoolean("NightmareMode");
+        data.nightmareEvent = tag.getString("NightmareEvent");
         data.failed = tag.getBoolean("Failed");
         data.coreX = tag.getInt("CoreX");
         data.coreY = tag.getInt("CoreY");
@@ -123,6 +127,8 @@ public final class EndlessWorldData extends SavedData {
         tag.putInt("WarningMask", warningMask);
         tag.putBoolean("Initialized", initialized);
         tag.putBoolean("CorePlaced", corePlaced);
+        tag.putBoolean("NightmareMode", nightmareMode);
+        tag.putString("NightmareEvent", nightmareEvent);
         tag.putBoolean("Failed", failed);
         tag.putInt("CoreX", coreX);
         tag.putInt("CoreY", coreY);
@@ -223,6 +229,17 @@ public final class EndlessWorldData extends SavedData {
         coreZ = pos.getZ();
         setDirty();
     }
+
+    public boolean isNightmareMode() { return nightmareMode; }
+
+    public boolean setNightmareMode(boolean enabled) {
+        if (corePlaced || failed) return false;
+        nightmareMode = enabled;
+        setDirty();
+        return true;
+    }
+
+    public String getNightmareEvent() { return nightmareEvent; }
 
     public boolean hasCore() {
         return corePlaced;
@@ -427,6 +444,14 @@ public final class EndlessWorldData extends SavedData {
         wave++;
         phase = Phase.INVASION.ordinal();
         waveEnemiesToSpawn = getWaveEnemyCount(wave);
+        nightmareEvent = "";
+        if (nightmareMode) {
+            waveEnemiesToSpawn = Math.min(1_000_000, (int) Math.ceil(waveEnemiesToSpawn * (1.25D + Math.min(0.25D, wave / 400.0D))));
+            if (wave % 8 == 0 || level.random.nextFloat() < 0.08F) {
+                nightmareEvent = wave % 3 == 0 ? "BLACKOUT_ASSAULT" : "BREACHING_SURGE";
+                waveEnemiesToSpawn = Math.min(1_000_000, waveEnemiesToSpawn + Math.max(2, wave / 12));
+            }
+        }
         bossSpawnPending = isBossMilestone(wave) || (wave >= 10 && level.random.nextFloat() < 0.02F);
         miniBossSpawnPending = !bossSpawnPending
                 && (wave >= 10 && wave % 10 == 0 || wave >= 15 && level.random.nextFloat() < 0.04F);
@@ -437,7 +462,8 @@ public final class EndlessWorldData extends SavedData {
         nextWaveSpawnTick = level.getGameTime();
         phaseEndTick = 0L;
         setDirty();
-        broadcast(level, "Invasion " + wave + " has begun.");
+        broadcast(level, "Invasion " + wave + " has begun." + (nightmareMode && !nightmareEvent.isEmpty()
+                ? " Nightmare event: " + (nightmareEvent.equals("BLACKOUT_ASSAULT") ? "Blackout Assault." : "Breaching Surge.") : ""));
     }
 
     private boolean isBossMilestone(int currentWave) {
