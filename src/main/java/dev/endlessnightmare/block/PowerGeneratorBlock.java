@@ -12,8 +12,12 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public class PowerGeneratorBlock extends GeoDefenseBlock {
     public PowerGeneratorBlock() {
-        super(BlockBehaviour.Properties.ofFullCopy(Blocks.REDSTONE_LAMP)
+        this(BlockBehaviour.Properties.ofFullCopy(Blocks.REDSTONE_LAMP)
                 .strength(5.0F, 8.0F).lightLevel(state -> 8).noOcclusion());
+    }
+
+    protected PowerGeneratorBlock(BlockBehaviour.Properties properties) {
+        super(properties);
     }
 
     @Override
