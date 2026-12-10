@@ -145,7 +145,8 @@ public final class GameCommands {
                                     + " | Generator " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.POWER_GENERATOR_PRICE.get())
                                     + " | Cable " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.POWER_CABLE_PRICE.get())
                                     + " | Electric Fence " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.ELECTRIC_FENCE_PRICE.get())
-                                    + " | Research Station 500 | Research Table 300"), false);
+                                    + " | Research Station 500 | Research Table 300"
+                                    + " | Advanced Generator 1500 (research required) | Heavy Turret 1200 (research required)"), false);
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(Commands.literal("repair")
@@ -183,7 +184,11 @@ public final class GameCommands {
                         .then(Commands.literal("research_station")
                                 .executes(context -> purchase(context, ModItems.RESEARCH_STATION.get(), 500.0D, "Research Station")))
                         .then(Commands.literal("research_table")
-                                .executes(context -> purchase(context, ModItems.RESEARCH_TABLE.get(), 300.0D, "Research Table")))));
+                                .executes(context -> purchase(context, ModItems.RESEARCH_TABLE.get(), 300.0D, "Research Table")))
+                        .then(Commands.literal("advanced_generator")
+                                .executes(context -> purchaseResearched(context, ModItems.ADVANCED_GENERATOR.get(), 1500.0D, "Advanced Generator", "advanced_generators")))
+                        .then(Commands.literal("heavy_turret")
+                                .executes(context -> purchaseResearched(context, ModItems.HEAVY_TURRET.get(), 1200.0D, "Heavy Turret", "heavy_turrets")))));
 
         event.getDispatcher().register(Commands.literal("research")
                 .executes(context -> ResearchMenuService.open(context.getSource().getPlayerOrException()))
@@ -293,6 +298,16 @@ public final class GameCommands {
         int repaired = data.repairCore(10);
         context.getSource().sendSuccess(() -> Component.literal("Base Core repaired by " + repaired + " health."), false);
         return Command.SINGLE_SUCCESS;
+    }
+
+    private static int purchaseResearched(CommandContext<CommandSourceStack> context, Item item, double price, String name, String researchKey)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = context.getSource().getPlayerOrException();
+        if (!EndlessWorldData.get(player.serverLevel()).hasResearch(player.getUUID(), researchKey)) {
+            context.getSource().sendFailure(Component.literal("Research required: " + researchKey + ". Use the Research Table first."));
+            return 0;
+        }
+        return purchase(context, item, price, name);
     }
 
     private static int purchase(CommandContext<CommandSourceStack> context, Item item, double price, String name)
