@@ -2,14 +2,16 @@ package dev.endlessnightmare.game;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.network.FriendlyByteBuf;
 
 import java.util.List;
 import java.util.Locale;
 
 public final class ResearchMenuService {
-    private record Technology(String key, String category, String name, double cost, String description) {}
+    public record Technology(String key, String category, String name, double cost, String description) {}
 
-    private static final List<Technology> TECHNOLOGIES = List.of(
+    public static final List<Technology> TECHNOLOGIES = List.of(
             new Technology("reinforced_ammo", "weaponry", "Reinforced Ammunition", 150, "Improved ammunition technology."),
             new Technology("heavy_weaponry", "weaponry", "Heavy Weaponry", 450, "Research into heavier weapons."),
             new Technology("advanced_ballistics", "weaponry", "Advanced Ballistics", 1100, "High-performance weapon systems."),
@@ -24,38 +26,16 @@ public final class ResearchMenuService {
     private ResearchMenuService() {}
 
     public static int open(ServerPlayer player) {
-        EndlessWorldData data = EndlessWorldData.get(player.serverLevel());
-        player.sendSystemMessage(Component.literal("========== RESEARCH TABLE =========="));
-        player.sendSystemMessage(Component.literal(String.format(Locale.ROOT, "Research Points: %.1f RP", data.getResearchPoints(player.getUUID()))));
-        player.sendSystemMessage(Component.literal("Choose a category: /research weaponry | /research turrets | /research machines"));
-        player.sendSystemMessage(Component.literal("Technologies are listed from least to most expensive."));
-        return 1;
-    }
-
-    public static int showCategory(ServerPlayer player, String category) {
-        EndlessWorldData data = EndlessWorldData.get(player.serverLevel());
-        String title = switch (category) {
-            case "weaponry" -> "WEAPONRY";
-            case "turrets" -> "TURRETS";
-            case "machines" -> "POWER / MACHINES";
-            default -> "RESEARCH";
-        };
-        player.sendSystemMessage(Component.literal("========== " + title + " =========="));
-        player.sendSystemMessage(Component.literal(String.format(Locale.ROOT, "Available: %.1f RP", data.getResearchPoints(player.getUUID()))));
-        for (Technology technology : TECHNOLOGIES) {
-            if (!technology.category().equals(category)) continue;
-            boolean unlocked = data.hasResearch(player.getUUID(), technology.key());
-            player.sendSystemMessage(Component.literal(String.format(Locale.ROOT, "%s · %.0f RP · %s%s",
-                    technology.name(), technology.cost(), unlocked ? "UNLOCKED" : " /research buy " + technology.key(),
-                    unlocked ? "" : " · " + technology.description())));
-        }
+        player.openMenu(new SimpleMenuProvider(
+                (id, inventory, user) -> new ResearchMenu(id, inventory, "weaponry"),
+                Component.literal("Research Table")), buffer -> buffer.writeUtf("weaponry"));
         return 1;
     }
 
     public static int purchase(ServerPlayer player, String key) {
         Technology selected = TECHNOLOGIES.stream().filter(technology -> technology.key().equals(key)).findFirst().orElse(null);
         if (selected == null) {
-            player.sendSystemMessage(Component.literal("Unknown research. Use /research, /research weaponry, /research turrets or /research machines."));
+            player.sendSystemMessage(Component.literal("Unknown research technology."));
             return 0;
         }
         EndlessWorldData data = EndlessWorldData.get(player.serverLevel());
