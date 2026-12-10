@@ -25,10 +25,13 @@ public final class ResearchMenuService {
 
     private ResearchMenuService() {}
 
-    public static int open(ServerPlayer player) {
+    public static int open(ServerPlayer player) { return showCategory(player, "weaponry"); }
+
+    public static int showCategory(ServerPlayer player, String category) {
+        String selected = category.equals("turrets") || category.equals("machines") ? category : "weaponry";
         player.openMenu(new SimpleMenuProvider(
-                (id, inventory, user) -> new ResearchMenu(id, inventory, "weaponry"),
-                Component.literal("Research Table")), buffer -> buffer.writeUtf("weaponry"));
+                (id, inventory, user) -> new ResearchMenu(id, inventory, selected),
+                Component.literal("Research Table")), buffer -> buffer.writeUtf(selected));
         return 1;
     }
 
