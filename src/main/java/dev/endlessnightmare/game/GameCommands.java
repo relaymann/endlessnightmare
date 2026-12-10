@@ -78,6 +78,24 @@ public final class GameCommands {
                     return Command.SINGLE_SUCCESS;
                 }));
 
+        event.getDispatcher().register(Commands.literal("nightmare")
+                .executes(context -> {
+                    ServerPlayer player = context.getSource().getPlayerOrException();
+                    ServerLevel level = player.serverLevel();
+                    if (level != level.getServer().overworld()) {
+                        context.getSource().sendFailure(Component.literal("Set Nightmare Mode in the Overworld before placing the Base Core."));
+                        return 0;
+                    }
+                    EndlessWorldData data = EndlessWorldData.get(level);
+                    boolean enabled = !data.isNightmareMode();
+                    if (!data.setNightmareMode(enabled)) {
+                        context.getSource().sendFailure(Component.literal("Nightmare Mode can only be changed before the Base Core is placed."));
+                        return 0;
+                    }
+                    context.getSource().sendSuccess(() -> Component.literal("Nightmare Mode " + (enabled ? "enabled." : "disabled.")), false);
+                    return Command.SINGLE_SUCCESS;
+                }));
+
         event.getDispatcher().register(Commands.literal("status")
                 .executes(context -> {
                     ServerPlayer player = context.getSource().getPlayerOrException();
@@ -116,17 +134,17 @@ public final class GameCommands {
         event.getDispatcher().register(Commands.literal("shop")
                 .executes(context -> {
                     context.getSource().sendSuccess(() -> Component.literal(
-                            "Turret " + ENConfig.MACHINE_GUN_TURRET_PRICE.get()
-                                    + " | Reinforced Wall " + ENConfig.REINFORCED_WALL_PRICE.get()
-                                    + " | Spike Trap " + ENConfig.SPIKE_TRAP_PRICE.get()
-                                    + " | Sniper Turret " + ENConfig.SNIPER_TURRET_PRICE.get()
-                                    + " | Cannon Turret " + ENConfig.CANNON_TURRET_PRICE.get()
-                                    + " | Manual Cannon " + ENConfig.MANUAL_CANNON_PRICE.get()
-                                    + " | Repair " + ENConfig.CORE_REPAIR_PRICE.get() + " per 10 health"
-                                    + " | Turret upgrade " + ENConfig.TURRET_UPGRADE_PRICE.get() + " per level"
-                                    + " | Generator " + ENConfig.POWER_GENERATOR_PRICE.get()
-                                    + " | Cable " + ENConfig.POWER_CABLE_PRICE.get()
-                                    + " | Electric Fence " + ENConfig.ELECTRIC_FENCE_PRICE.get()), false);
+                            "Turret " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.MACHINE_GUN_TURRET_PRICE.get())
+                                    + " | Reinforced Wall " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.REINFORCED_WALL_PRICE.get())
+                                    + " | Spike Trap " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.SPIKE_TRAP_PRICE.get())
+                                    + " | Sniper Turret " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.SNIPER_TURRET_PRICE.get())
+                                    + " | Cannon Turret " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.CANNON_TURRET_PRICE.get())
+                                    + " | Manual Cannon " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.MANUAL_CANNON_PRICE.get())
+                                    + " | Repair " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.CORE_REPAIR_PRICE.get()) + " per 10 health"
+                                    + " | Turret upgrade " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.TURRET_UPGRADE_PRICE.get()) + " per level"
+                                    + " | Generator " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.POWER_GENERATOR_PRICE.get())
+                                    + " | Cable " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.POWER_CABLE_PRICE.get())
+                                    + " | Electric Fence " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.ELECTRIC_FENCE_PRICE.get())), false);
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(Commands.literal("repair")
@@ -182,7 +200,7 @@ public final class GameCommands {
                 }));
     }
 
-    private static int upgradeTurret(CommandContext<CommandSourceStack> context) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+    private static double price(EndlessWorldData data, double basePrice) { return basePrice * (data.isNightmareMode() ? 1.25D : 1.0D); }\n\n    private static int upgradeTurret(CommandContext<CommandSourceStack> context) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer player = context.getSource().getPlayerOrException();
         ServerLevel level = player.serverLevel();
         EndlessWorldData data = EndlessWorldData.get(level);
@@ -218,13 +236,13 @@ public final class GameCommands {
             context.getSource().sendFailure(Component.literal("This turret is fully upgraded."));
             return 0;
         }
-        double price = ENConfig.TURRET_UPGRADE_PRICE.get() * (currentLevel + 1);
+        double price = price(data, ENConfig.TURRET_UPGRADE_PRICE.get()) * (currentLevel + 1);
         if (!level.hasChunkAt(data.getCorePos())
                 || !level.getBlockState(data.getCorePos()).is(ModBlocks.BASE_CORE.get())) {
             context.getSource().sendFailure(Component.literal("The Base Core is no longer present."));
             return 0;
         }
-        if (!data.spendCoins(player.getUUID(), price)) {
+        if (!data.spendCoins(player.getUUID(), price(data, price))) {
             context.getSource().sendFailure(Component.literal("Not enough coins."));
             return 0;
         }
@@ -252,7 +270,7 @@ public final class GameCommands {
             context.getSource().sendFailure(Component.literal("The Base Core is already fully repaired."));
             return 0;
         }
-        if (!data.spendCoins(player.getUUID(), ENConfig.CORE_REPAIR_PRICE.get())) {
+        if (!data.spendCoins(player.getUUID(), price(data, ENConfig.CORE_REPAIR_PRICE.get()))) {
             context.getSource().sendFailure(Component.literal("Not enough coins."));
             return 0;
         }
