@@ -305,9 +305,10 @@ public final class EnemyTactics {
         var state = level.getBlockState(obstruction);
         float hardness = state.getDestroySpeed(level, obstruction);
         boolean nightmare = EndlessWorldData.get(level).isNightmareMode();
-        int requiredTicks = Math.max(4, Math.min(2400, (int) Math.ceil(hardness * (nightmare ? 16.0D : 20.0D))));
-        int miningRate = enemy instanceof SiegebreakerEntity ? (nightmare ? 24 : 20)
-                : groupRole(enemy) == 2 ? (nightmare ? 18 : 15) : (nightmare ? 12 : 10);
+        boolean breachSurge = nightmare && EndlessWorldData.get(level).getNightmareEvent().equals("BREACHING_SURGE");
+        int requiredTicks = Math.max(4, Math.min(2400, (int) Math.ceil(hardness * (breachSurge ? 12.0D : nightmare ? 16.0D : 20.0D))));
+        int miningRate = enemy instanceof SiegebreakerEntity ? (breachSurge ? 28 : nightmare ? 24 : 20)
+                : groupRole(enemy) == 2 ? (breachSurge ? 22 : nightmare ? 18 : 15) : (breachSurge ? 15 : nightmare ? 12 : 10);
         int progress = memory.getInt("EndlessMiningProgress") + miningRate;
         memory.putInt("EndlessMiningProgress", progress);
         memory.putInt("EndlessDamagedBlockX", obstruction.getX());
