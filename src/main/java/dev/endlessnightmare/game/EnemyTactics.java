@@ -30,7 +30,7 @@ public final class EnemyTactics {
         memory.putInt("EndlessLastSeenX", net.minecraft.util.Mth.floor(target.getX()));
         memory.putInt("EndlessLastSeenY", net.minecraft.util.Mth.floor(target.getY()));
         memory.putInt("EndlessLastSeenZ", net.minecraft.util.Mth.floor(target.getZ()));
-        memory.putLong("EndlessLastSeenUntil", level.getGameTime() + 240L);
+        memory.putLong("EndlessLastSeenUntil", level.getGameTime() + (EndlessWorldData.get(level).isNightmareMode() ? 360L : 240L));
         memory.remove("EndlessFailedSearchUntil");
         memory.remove("EndlessFailedNoiseUntil");
         memory.putInt("EndlessSearchAttempts", 0);
@@ -49,7 +49,7 @@ public final class EnemyTactics {
                 memory.putInt("EndlessLastSeenX", memory.getInt("EndlessKnownHideX"));
                 memory.putInt("EndlessLastSeenY", memory.getInt("EndlessKnownHideY"));
                 memory.putInt("EndlessLastSeenZ", memory.getInt("EndlessKnownHideZ"));
-                memory.putLong("EndlessLastSeenUntil", now + 100L);
+                memory.putLong("EndlessLastSeenUntil", now + (EndlessWorldData.get(level).isNightmareMode() ? 180L : 100L));
             } else {
                 memory.remove("EndlessLastSeenUntil");
                 memory.remove("EndlessSearchPathX");
@@ -591,8 +591,8 @@ public final class EnemyTactics {
         if (routeFailed && memory.getLong("EndlessStrategyRetryAt") <= now) {
             int strategy = Math.floorMod(memory.getInt("EndlessSquadStrategy") + 1, 4);
             memory.putInt("EndlessSquadStrategy", strategy);
-            memory.putLong("EndlessSquadStrategyUntil", now + 240L);
-            memory.putLong("EndlessStrategyRetryAt", now + 240L);
+            memory.putLong("EndlessSquadStrategyUntil", now + (EndlessWorldData.get(level).isNightmareMode() ? 360L : 240L));
+            memory.putLong("EndlessStrategyRetryAt", now + (EndlessWorldData.get(level).isNightmareMode() ? 180L : 240L));
             memory.remove("EndlessMoveFailedUntil");
             memory.remove("EndlessFailedRouteUntil");
             for (HollowEntity ally : level.getEntitiesOfClass(HollowEntity.class,
@@ -707,7 +707,7 @@ public final class EnemyTactics {
                 memory.putInt("EndlessKnownHideX", x);
                 memory.putInt("EndlessKnownHideY", y);
                 memory.putInt("EndlessKnownHideZ", z);
-                memory.putLong("EndlessKnownHideUntil", now + 1200L);
+                memory.putLong("EndlessKnownHideUntil", now + (EndlessWorldData.get(level).isNightmareMode() ? 1800L : 1200L));
             }
         }
     }
