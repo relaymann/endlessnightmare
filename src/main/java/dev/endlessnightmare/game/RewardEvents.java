@@ -98,7 +98,7 @@ public final class RewardEvents {
             player.setHealth(1.0F);
             player.getPersistentData().putBoolean("EndlessRespawning", true);
             player.getPersistentData().putLong("EndlessRespawnAt",
-                    level.getServer().overworld().getGameTime() + 1200L);
+                    level.getServer().overworld().getGameTime() + (data.isNightmareMode() ? 3600L : 1200L));
             player.getPersistentData().putDouble("EndlessRespawnX", player.getX());
             player.getPersistentData().putDouble("EndlessRespawnY", player.getY());
             player.getPersistentData().putDouble("EndlessRespawnZ", player.getZ());
