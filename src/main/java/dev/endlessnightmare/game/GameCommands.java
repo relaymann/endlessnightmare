@@ -83,16 +83,16 @@ public final class GameCommands {
                     ServerPlayer player = context.getSource().getPlayerOrException();
                     ServerLevel level = player.serverLevel();
                     if (level != level.getServer().overworld()) {
-                        context.getSource().sendFailure(Component.literal("Set Nightmare Mode in the Overworld before placing the Base Core."));
+                        context.getSource().sendFailure(Component.literal("Set Nightmare in the Overworld before placing the Base Core."));
                         return 0;
                     }
                     EndlessWorldData data = EndlessWorldData.get(level);
                     boolean enabled = !data.isNightmareMode();
                     if (!data.setNightmareMode(enabled)) {
-                        context.getSource().sendFailure(Component.literal("Nightmare Mode can only be changed before the Base Core is placed."));
+                        context.getSource().sendFailure(Component.literal("Nightmare can only be changed before the Base Core is placed."));
                         return 0;
                     }
-                    context.getSource().sendSuccess(() -> Component.literal("Nightmare Mode " + (enabled ? "enabled." : "disabled.")), false);
+                    context.getSource().sendSuccess(() -> Component.literal("Nightmare " + (enabled ? "enabled." : "disabled.")), false);
                     return Command.SINGLE_SUCCESS;
                 }));
 
