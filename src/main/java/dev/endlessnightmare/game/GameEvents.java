@@ -128,7 +128,6 @@ public final class GameEvents {
         var state = level.getBlockState(pos);
         if (state.is(ModBlocks.POWER_GENERATOR.get())) {
             int output = PowerNetwork.getGeneratorOutputWatts(level, pos);
-            int demand = PowerNetwork.getGeneratorDemandWatts(level, pos);
             int supplied = PowerNetwork.getGeneratorSuppliedWatts(level, pos);
             int available = PowerNetwork.getAvailableWatts(level, pos);
             player.displayClientMessage(Component.literal(String.format(Locale.ROOT,
