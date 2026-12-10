@@ -454,7 +454,7 @@ public final class EndlessWorldData extends SavedData {
         }
         bossSpawnPending = isBossMilestone(wave) || (wave >= 10 && level.random.nextFloat() < 0.02F);
         miniBossSpawnPending = !bossSpawnPending
-                && (wave >= 10 && wave % 10 == 0 || wave >= 15 && level.random.nextFloat() < 0.04F);
+                && (nightmareMode && wave % 8 == 0 || wave >= 10 && wave % 10 == 0 || wave >= 15 && level.random.nextFloat() < (nightmareMode ? 0.07F : 0.04F));
         if (bossSpawnPending || miniBossSpawnPending) {
             waveEnemiesToSpawn++;
         }
