@@ -144,7 +144,8 @@ public final class GameCommands {
                                     + " | Turret upgrade " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.TURRET_UPGRADE_PRICE.get()) + " per level"
                                     + " | Generator " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.POWER_GENERATOR_PRICE.get())
                                     + " | Cable " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.POWER_CABLE_PRICE.get())
-                                    + " | Electric Fence " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.ELECTRIC_FENCE_PRICE.get())), false);
+                                    + " | Electric Fence " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.ELECTRIC_FENCE_PRICE.get())
+                                    + " | Research Station 500 | Research Table 300"), false);
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(Commands.literal("repair")
