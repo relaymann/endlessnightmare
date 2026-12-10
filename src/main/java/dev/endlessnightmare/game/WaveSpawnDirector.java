@@ -30,7 +30,7 @@ public final class WaveSpawnDirector {
                         && BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType())
                         .getNamespace().equals("endlessnightmare")).size();
         if (active >= ENConfig.MAX_ACTIVE_HOSTILES.get()) {
-            data.deferWaveSpawn(level.getGameTime(), 100L);
+            data.deferWaveSpawn(level.getGameTime(), data.isNightmareMode() ? 60L : 100L);
             return;
         }
 
@@ -64,7 +64,7 @@ public final class WaveSpawnDirector {
         BlockPos core = data.getCorePos();
         for (int attempt = 0; attempt < 18; attempt++) {
             double angle = level.random.nextDouble() * Math.PI * 2.0D;
-            int distance = 22 + level.random.nextInt(9);
+            int distance = (data.isNightmareMode() ? 18 : 22) + level.random.nextInt(9);
             int x = net.minecraft.util.Mth.floor(core.getX() + Math.cos(angle) * distance);
             int z = net.minecraft.util.Mth.floor(core.getZ() + Math.sin(angle) * distance);
             BlockPos column = new BlockPos(x, level.getMinBuildHeight(), z);
@@ -108,7 +108,7 @@ public final class WaveSpawnDirector {
         BlockPos core = data.getCorePos();
         for (int attempt = 0; attempt < 18; attempt++) {
             double angle = level.random.nextDouble() * Math.PI * 2.0D;
-            int distance = 18 + level.random.nextInt(9);
+            int distance = (data.isNightmareMode() ? 15 : 18) + level.random.nextInt(9);
             int x = net.minecraft.util.Mth.floor(core.getX() + Math.cos(angle) * distance);
             int z = net.minecraft.util.Mth.floor(core.getZ() + Math.sin(angle) * distance);
             BlockPos column = new BlockPos(x, level.getMinBuildHeight(), z);
@@ -184,7 +184,7 @@ public final class WaveSpawnDirector {
 
         for (int attempt = 0; attempt < 14; attempt++) {
             double angle = level.random.nextDouble() * Math.PI * 2.0D;
-            int distance = 16 + level.random.nextInt(11);
+            int distance = (data.isNightmareMode() ? 13 : 16) + level.random.nextInt(data.isNightmareMode() ? 8 : 11);
             int x = net.minecraft.util.Mth.floor(core.getX() + Math.cos(angle) * distance);
             int z = net.minecraft.util.Mth.floor(core.getZ() + Math.sin(angle) * distance);
             BlockPos column = new BlockPos(x, level.getMinBuildHeight(), z);
@@ -193,11 +193,11 @@ public final class WaveSpawnDirector {
             if (!validSpawnSurface(level, pos) || tooCloseToPlayer(level, pos, 8.0D)) continue;
 
             double specialRoll = level.random.nextDouble();
-            boolean titan = wave >= 30 && level.random.nextDouble() < 0.004D;
-            boolean climber = !titan && wave >= 4 && specialRoll < 0.10D;
-            boolean disruptor = !titan && !climber && wave >= 8 && specialRoll < 0.19D;
-            boolean infiltrator = !titan && !climber && !disruptor && wave >= 5 && specialRoll < 0.30D;
-            boolean mimic = !titan && !climber && !disruptor && !infiltrator && wave >= 3 && specialRoll < 0.38D;
+            boolean titan = wave >= 30 && level.random.nextDouble() < (data.isNightmareMode() ? 0.012D : 0.004D);
+            boolean climber = !titan && wave >= 4 && specialRoll < (data.isNightmareMode() ? 0.16D : 0.10D);
+            boolean disruptor = !titan && !climber && wave >= 8 && specialRoll < (data.isNightmareMode() ? 0.29D : 0.19D);
+            boolean infiltrator = !titan && !climber && !disruptor && wave >= 5 && specialRoll < (data.isNightmareMode() ? 0.42D : 0.30D);
+            boolean mimic = !titan && !climber && !disruptor && !infiltrator && wave >= 3 && specialRoll < (data.isNightmareMode() ? 0.52D : 0.38D);
             Monster enemy = titan ? ModEntities.SIEGE_TITAN.get().create(level)
                     : climber ? ModEntities.CLIMBER.get().create(level)
                     : disruptor ? ModEntities.DISRUPTOR.get().create(level)
@@ -220,31 +220,32 @@ public final class WaveSpawnDirector {
                 enemy.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(12.0D + Math.min(8.0D, wave / 60.0D));
                 enemy.setHealth((float) enemy.getAttribute(Attributes.MAX_HEALTH).getValue());
             } else if (climber) {
-                enemy.setCustomName(net.minecraft.network.chat.Component.literal("The Climber"));
+                enemy.setCustomName(net.minecraft.network.chat.Component.literal(data.isNightmareMode() ? "The Wallstalker" : "The Climber"));
                 enemy.setCustomNameVisible(true);
             } else if (disruptor) {
-                enemy.setCustomName(net.minecraft.network.chat.Component.literal("The Disruptor"));
+                enemy.setCustomName(net.minecraft.network.chat.Component.literal(data.isNightmareMode() ? "The Blackout Disruptor" : "The Disruptor"));
                 enemy.setCustomNameVisible(true);
             } else if (infiltrator) {
-                enemy.setCustomName(net.minecraft.network.chat.Component.literal("The Infiltrator"));
+                enemy.setCustomName(net.minecraft.network.chat.Component.literal(data.isNightmareMode() ? "The Breachling" : "The Infiltrator"));
                 enemy.setCustomNameVisible(true);
             } else if (mimic) {
-                enemy.setCustomName(net.minecraft.network.chat.Component.literal("The Mimic"));
+                enemy.setCustomName(net.minecraft.network.chat.Component.literal(data.isNightmareMode() ? "The False Defender" : "The Mimic"));
                 enemy.setCustomNameVisible(false);
             }
 
             if (siege && enemy instanceof SiegebreakerEntity breaker) {
-                double health = 34.0D + Math.min(116.0D, wave * 0.35D);
-                double damage = 5.0D + Math.min(5.0D, wave / 80.0D);
+                double health = (34.0D + Math.min(116.0D, wave * 0.35D)) * (data.isNightmareMode() ? 1.25D : 1.0D);
+                double damage = (5.0D + Math.min(5.0D, wave / 80.0D)) * (data.isNightmareMode() ? 1.2D : 1.0D);
                 double speed = 0.22D + Math.min(0.06D, wave / 2500.0D);
                 breaker.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
                 breaker.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(damage);
                 breaker.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(speed);
                 breaker.setHealth((float) health);
             } else if (enemy instanceof HollowEntity hollow) {
-                double health = 12.0D + Math.min(12.0D, wave / 20.0D);
-                double damage = 2.0D + Math.min(4.0D, wave / 50.0D);
-                double speed = 0.24D + Math.min(0.08D, wave / 5000.0D);
+                double nightmareScale = data.isNightmareMode() ? 1.18D + Math.min(0.32D, wave / 300.0D) : 1.0D;
+                double health = (12.0D + Math.min(12.0D, wave / 20.0D)) * nightmareScale;
+                double damage = (2.0D + Math.min(4.0D, wave / 50.0D)) * (data.isNightmareMode() ? 1.18D : 1.0D);
+                double speed = 0.24D + Math.min(0.08D, wave / 5000.0D) + (data.isNightmareMode() ? 0.025D : 0.0D);
                 if (runner) {
                     health *= 0.8D;
                     damage *= 1.15D;
@@ -255,6 +256,12 @@ public final class WaveSpawnDirector {
                 hollow.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(damage);
                 hollow.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(Math.min(0.42D, speed));
                 hollow.setHealth((float) health);
+                if (data.isNightmareMode() && (wave >= 6 || data.getNightmareEvent().equals("BLACKOUT_ASSAULT"))
+                        && level.random.nextFloat() < 0.12F) {
+                    hollow.getPersistentData().putBoolean("EndlessNightmareVariant", true);
+                    hollow.setCustomName(net.minecraft.network.chat.Component.literal("The Dreaded Hollow"));
+                    hollow.setCustomNameVisible(true);
+                }
             }
             return level.addFreshEntity(enemy);
         }
