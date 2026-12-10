@@ -16,11 +16,13 @@ public final class DisruptorEntity extends HollowEntity {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
-        if (!(level() instanceof ServerLevel serverLevel) || tickCount % 100 != 0) return;
+        boolean nightmareVariant = getPersistentData().getBoolean("EndlessNightmareVariant");
+        if (!(level() instanceof ServerLevel serverLevel) || tickCount % (nightmareVariant ? 70 : 100) != 0) return;
         BlockPos origin = blockPosition();
         BlockPos generator = null;
-        double nearest = 9.0D * 9.0D;
-        for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-9, -4, -9), origin.offset(9, 4, 9))) {
+        double range = nightmareVariant ? 12.0D : 9.0D;
+        double nearest = range * range;
+        for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-(int) range, -4, -(int) range), origin.offset((int) range, 4, (int) range))) {
             if (!serverLevel.hasChunkAt(pos) || !serverLevel.getBlockState(pos).is(ModBlocks.POWER_GENERATOR.get())) continue;
             double distance = pos.distSqr(origin);
             if (distance < nearest) {
