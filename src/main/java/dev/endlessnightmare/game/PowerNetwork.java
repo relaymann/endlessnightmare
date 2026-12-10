@@ -94,6 +94,10 @@ public final class PowerNetwork {
 
     private static GridLoad getGridLoad(ServerLevel level, BlockPos generator) {
         Set<Long> machines = new HashSet<>();
+        for (BlockPos nearby : BlockPos.betweenClosed(generator.offset(-8, -8, -8), generator.offset(8, 8, 8))) {
+            if (nearby.distSqr(generator) <= 64.0D && level.hasChunkAt(nearby)
+                    && getMachineDemandWatts(level, nearby) > 0) machines.add(nearby.asLong());
+        }
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
         Set<Long> visitedCables = new HashSet<>();
         for (Direction direction : Direction.values()) {
