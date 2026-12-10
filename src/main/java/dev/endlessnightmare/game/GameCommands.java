@@ -178,7 +178,20 @@ public final class GameCommands {
                                         ENConfig.POWER_CABLE_PRICE.get(), "Power Cable")))
                         .then(Commands.literal("fence")
                                 .executes(context -> purchase(context, ModItems.ELECTRIC_FENCE.get(),
-                                        ENConfig.ELECTRIC_FENCE_PRICE.get(), "Electric Fence")))));
+                                        ENConfig.ELECTRIC_FENCE_PRICE.get(), "Electric Fence")))
+                        .then(Commands.literal("research_station")
+                                .executes(context -> purchase(context, ModItems.RESEARCH_STATION.get(), 500.0D, "Research Station")))
+                        .then(Commands.literal("research_table")
+                                .executes(context -> purchase(context, ModItems.RESEARCH_TABLE.get(), 300.0D, "Research Table")))));
+
+        event.getDispatcher().register(Commands.literal("research")
+                .executes(context -> ResearchMenuService.open(context.getSource().getPlayerOrException()))
+                .then(Commands.literal("weaponry").executes(context -> ResearchMenuService.showCategory(context.getSource().getPlayerOrException(), "weaponry")))
+                .then(Commands.literal("turrets").executes(context -> ResearchMenuService.showCategory(context.getSource().getPlayerOrException(), "turrets")))
+                .then(Commands.literal("machines").executes(context -> ResearchMenuService.showCategory(context.getSource().getPlayerOrException(), "machines")))
+                .then(Commands.literal("buy").then(Commands.argument("technology", com.mojang.brigadier.arguments.StringArgumentType.word())
+                        .executes(context -> ResearchMenuService.purchase(context.getSource().getPlayerOrException(),
+                                com.mojang.brigadier.arguments.StringArgumentType.getString(context, "technology"))))));
 
         event.getDispatcher().register(Commands.literal("power")
                 .executes(context -> {
