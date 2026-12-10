@@ -353,7 +353,7 @@ public final class EndlessWorldData extends SavedData {
         if (waveEnemiesToSpawn > 0) {
             waveEnemiesToSpawn--;
             waveEnemiesAlive++;
-            nextWaveSpawnTick = gameTime + 100L;
+            nextWaveSpawnTick = gameTime + (nightmareMode ? 60L : 100L);
             setDirty();
         }
     }
