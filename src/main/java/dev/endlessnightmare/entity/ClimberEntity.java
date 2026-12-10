@@ -31,7 +31,9 @@ public final class ClimberEntity extends HollowEntity {
                 && level().getBlockState(wall.above()).blocksMotion();
         if (blocked && target.getY() > getY() + 1.0D) {
             setNoGravity(true);
-            setDeltaMovement(horizontal.scale(0.08D).add(0.0D, 0.28D, 0.0D));
+            boolean nightmareVariant = getPersistentData().getBoolean("EndlessNightmareVariant");
+            setDeltaMovement(horizontal.scale(nightmareVariant ? 0.11D : 0.08D)
+                    .add(0.0D, nightmareVariant ? 0.34D : 0.28D, 0.0D));
             hasImpulse = true;
         } else if (onGround() || !blocked) {
             setNoGravity(false);
