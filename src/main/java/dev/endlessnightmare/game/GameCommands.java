@@ -147,7 +147,7 @@ public final class GameCommands {
                                     + " | Electric Fence " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.ELECTRIC_FENCE_PRICE.get())
                                     + " | Research Station 32 | Research Table 5"
                                     + " | Advanced Generator 1500 (research required) | Heavy Turret 1200 (research required)"
-                                    + (EndlessWorldData.get(context.getSource().getLevel()).hasResearch(context.getSource().getPlayer().getUUID(), "heavy_manned_weaponry") ? " | Heavy Manual Cannon 90 (research unlocked)" : "")), false);
+                                    + (EndlessWorldData.get(context.getSource().getLevel()).hasResearch(context.getSource().getPlayerOrException().getUUID(), "heavy_manned_weaponry") ? " | Heavy Manual Cannon 90 (research unlocked)" : "")), false);
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(Commands.literal("repair")
