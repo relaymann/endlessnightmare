@@ -10,6 +10,11 @@ import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.minecraft.tags.BlockTags;
+import dev.endlessnightmare.registry.ModBlocks;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.network.chat.Component;
+import net.minecraft.core.BlockPos;
+import java.util.Locale;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -109,6 +114,35 @@ public final class GameEvents {
         double radius = event.getEntity().isCrouching() ? 7.0D
                 : event.getEntity().isSprinting() ? 28.0D : 15.0D;
         EnemyTactics.reportNoise(level, event.getEntity().blockPosition(), radius);
+    }
+
+
+    @SubscribeEvent
+    public static void onPowerReadout(PlayerInteractEvent.RightClickBlock event) {
+        if (event.getHand() != InteractionHand.MAIN_HAND
+                || !(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)
+                || !(event.getLevel() instanceof ServerLevel level)) return;
+        BlockPos pos = event.getPos();
+        var state = level.getBlockState(pos);
+        if (state.is(ModBlocks.POWER_GENERATOR.get())) {
+            int output = PowerNetwork.getGeneratorOutputWatts(level, pos);
+            int demand = PowerNetwork.getGeneratorDemandWatts(level, pos);
+            int available = Math.max(0, output - demand);
+            player.displayClientMessage(Component.literal(String.format(Locale.ROOT,
+                    "Generator · %,d W output · %,d W demand · %,d W available",
+                    output, demand, available)), true);
+            event.setCanceled(true);
+            return;
+        }
+        int demand = PowerNetwork.getMachineDemandWatts(level, pos);
+        if (demand > 0) {
+            int received = PowerNetwork.getMachineReceivedWatts(level, pos);
+            double speed = PowerNetwork.getMachineSpeedMultiplier(level, pos) * 100.0D;
+            String status = received <= 0 ? "OFFLINE" : String.format(Locale.ROOT, "%.0f%% speed", speed);
+            player.displayClientMessage(Component.literal(String.format(Locale.ROOT,
+                    "Power · %,d W / %,d W · %s", received, demand, status)), true);
+            event.setCanceled(true);
+        }
     }
 
     @SubscribeEvent
