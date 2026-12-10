@@ -92,6 +92,7 @@ public final class PowerNetwork {
         if (block == ModBlocks.CANNON_TURRET.get()) return 350;
         if (block == ModBlocks.ELECTRIC_FENCE.get()) return 150;
         if (block == ModBlocks.SPIKE_TRAP.get()) return 100;
+        if (block == ModBlocks.RESEARCH_STATION.get()) return 1000;
         return 0;
     }
 
@@ -168,6 +169,16 @@ public final class PowerNetwork {
         if (gridDemand <= 0) return 0.0D;
         double multiplier = (double) getGeneratorOutputWatts(level, generator) / gridDemand;
         return Math.max(0.0D, Math.min(1.50D, multiplier));
+    }
+
+    public static int getResearchStationWatts(ServerLevel level, BlockPos station) {
+        if (!level.getBlockState(station).is(ModBlocks.RESEARCH_STATION.get())) return 0;
+        BlockPos generator = findGenerator(level, station);
+        if (generator == null) return 0;
+        int demand = getGeneratorDemandWatts(level, generator);
+        if (demand <= 0) return 0;
+        return (int) Math.floor(getMachineDemandWatts(level, station)
+                * ((double) getGeneratorOutputWatts(level, generator) / demand));
     }
 
     public static int getMachineReceivedWatts(ServerLevel level, BlockPos machine) {
