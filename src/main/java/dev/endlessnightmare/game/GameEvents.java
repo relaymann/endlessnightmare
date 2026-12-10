@@ -136,6 +136,14 @@ public final class GameEvents {
             event.setCanceled(true);
             return;
         }
+        if (state.is(ModBlocks.RESEARCH_STATION.get())) {
+            int watts = PowerNetwork.getResearchStationWatts(level, pos);
+            double points = EndlessWorldData.get(level).getResearchPoints(player.getUUID());
+            player.displayClientMessage(Component.literal(String.format(Locale.ROOT,
+                    "Research Station · %,d W · %.1f RP/s · %.1f RP", watts, watts / 100.0D, points)), true);
+            event.setCanceled(true);
+            return;
+        }
         int demand = PowerNetwork.getMachineDemandWatts(level, pos);
         if (demand > 0) {
             int received = PowerNetwork.getMachineReceivedWatts(level, pos);
