@@ -11,6 +11,8 @@ import dev.endlessnightmare.block.GeoDefenseBlock;
 import dev.endlessnightmare.block.PowerGeneratorBlock;
 import dev.endlessnightmare.block.PowerCableBlock;
 import dev.endlessnightmare.block.ElectricFenceBlock;
+import dev.endlessnightmare.block.ResearchStationBlock;
+import dev.endlessnightmare.block.ResearchTableBlock;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -34,7 +36,8 @@ public final class ModBlocks {
     public static final Supplier<Block> POWER_GENERATOR = BLOCKS.register("power_generator", PowerGeneratorBlock::new);
     public static final Supplier<Block> POWER_CABLE = BLOCKS.register("power_cable", PowerCableBlock::new);
     public static final Supplier<Block> ELECTRIC_FENCE = BLOCKS.register("electric_fence", ElectricFenceBlock::new);
+    public static final Supplier<Block> RESEARCH_STATION = BLOCKS.register("research_station", ResearchStationBlock::new);
+    public static final Supplier<Block> RESEARCH_TABLE = BLOCKS.register("research_table", ResearchTableBlock::new);
 
-    private ModBlocks() {
-    }
+    private ModBlocks() {}
 }
