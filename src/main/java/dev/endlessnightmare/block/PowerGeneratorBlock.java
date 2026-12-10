@@ -41,14 +41,6 @@ public final class PowerGeneratorBlock extends GeoDefenseBlock {
         if (level.getGameTime() % 100L == 0L) {
             EnemyTactics.reportNoise(level, pos, 22.0D);
         }
-        PowerGridData data = PowerGridData.get(level);
-        int current = data.getCharge(level, pos.asLong());
-        if (current < 3000) {
-            int next = Math.min(3000, current + 5);
-            data.setCharge(level, pos.asLong(), next);
-            level.scheduleTick(pos, this, next < 3000 ? 20 : 100);
-        } else {
-            level.scheduleTick(pos, this, 100);
-        }
+        level.scheduleTick(pos, this, 100);
     }
 }
