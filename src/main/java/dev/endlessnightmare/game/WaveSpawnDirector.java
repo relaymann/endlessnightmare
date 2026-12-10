@@ -212,6 +212,9 @@ public final class WaveSpawnDirector {
 
             enemy.getPersistentData().putString("EndlessRank", titan || siege ? eliteRank(wave) : runner ? regularRank(Math.max(5, wave)) : regularRank(wave));
             enemy.getPersistentData().putBoolean("EndlessWaveEnemy", true);
+            if (data.isNightmareMode() && (titan || climber || disruptor || infiltrator || mimic)) {
+                enemy.getPersistentData().putBoolean("EndlessNightmareVariant", true);
+            }
             if (titan) {
                 enemy.getPersistentData().putString("EndlessRank", eliteRank(wave));
                 enemy.setCustomName(net.minecraft.network.chat.Component.literal("The Siege Titan"));
