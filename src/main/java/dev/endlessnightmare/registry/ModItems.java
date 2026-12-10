@@ -38,6 +38,10 @@ public final class ModItems {
             new BlockItem(ModBlocks.RESEARCH_STATION.get(), new Item.Properties()));
     public static final Supplier<Item> RESEARCH_TABLE = ITEMS.register("research_table", () ->
             new BlockItem(ModBlocks.RESEARCH_TABLE.get(), new Item.Properties()));
+    public static final Supplier<Item> ADVANCED_GENERATOR = ITEMS.register("advanced_generator", () ->
+            new BlockItem(ModBlocks.ADVANCED_GENERATOR.get(), new Item.Properties()));
+    public static final Supplier<Item> HEAVY_TURRET = ITEMS.register("heavy_turret", () ->
+            new BlockItem(ModBlocks.HEAVY_TURRET.get(), new Item.Properties()));
 
     private ModItems() {
     }
