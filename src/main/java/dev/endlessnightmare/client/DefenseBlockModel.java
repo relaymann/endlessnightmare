@@ -32,6 +32,8 @@ public final class DefenseBlockModel extends GeoModel<DefenseBlockEntity> {
             case "electric_fence" -> "iron_bars";
             case "research_station" -> "redstone_lamp";
             case "research_table" -> "smithing_table_side";
+            case "advanced_generator" -> "blast_furnace_front";
+            case "heavy_turret" -> "dispenser_front";
             default -> "iron_block";
         };
         return ResourceLocation.withDefaultNamespace("textures/block/" + texture + ".png");
