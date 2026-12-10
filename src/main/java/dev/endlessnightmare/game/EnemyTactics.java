@@ -281,7 +281,7 @@ public final class EnemyTactics {
                 }
                 if (obstruction != null) break;
             }
-            memory.putLong("EndlessMiningNextScan", now + 20L);
+            memory.putLong("EndlessMiningNextScan", now + (EndlessWorldData.get(level).isNightmareMode() ? 10L : 20L));
         }
 
         if (obstruction == null) {
@@ -304,9 +304,10 @@ public final class EnemyTactics {
         enemy.getNavigation().stop();
         var state = level.getBlockState(obstruction);
         float hardness = state.getDestroySpeed(level, obstruction);
-        int requiredTicks = Math.max(4, Math.min(2400, (int) Math.ceil(hardness * 20.0D)));
-        int miningRate = enemy instanceof SiegebreakerEntity ? 20
-                : groupRole(enemy) == 2 ? 15 : 10;
+        boolean nightmare = EndlessWorldData.get(level).isNightmareMode();
+        int requiredTicks = Math.max(4, Math.min(2400, (int) Math.ceil(hardness * (nightmare ? 16.0D : 20.0D))));
+        int miningRate = enemy instanceof SiegebreakerEntity ? (nightmare ? 24 : 20)
+                : groupRole(enemy) == 2 ? (nightmare ? 18 : 15) : (nightmare ? 12 : 10);
         int progress = memory.getInt("EndlessMiningProgress") + miningRate;
         memory.putInt("EndlessMiningProgress", progress);
         memory.putInt("EndlessDamagedBlockX", obstruction.getX());
@@ -496,7 +497,8 @@ public final class EnemyTactics {
                 best = pos.immutable();
             }
         }
-        levelCache.put(cacheKey, new WeakPointCache(best, now + 80L, now + 80L));
+        long cacheTicks = EndlessWorldData.get(level).isNightmareMode() ? 40L : 80L;
+        levelCache.put(cacheKey, new WeakPointCache(best, now + cacheTicks, now + cacheTicks));
         return best;
     }
 
