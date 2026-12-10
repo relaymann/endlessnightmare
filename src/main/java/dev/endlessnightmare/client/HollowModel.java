@@ -22,9 +22,9 @@ public final class HollowModel extends GeoModel<HollowEntity> {
     private static String texture(HollowEntity entity) {
         if (entity instanceof ClimberEntity) return "hunter";
         if (entity instanceof DisruptorEntity) return "watcher";
-        if (entity instanceof InfiltratorEntity) return "runner";
+        if (entity instanceof InfiltratorEntity) return "breacher";
         if (entity instanceof SiegeTitanEntity) return "bastion";
-        if (entity instanceof MimicEntity) return "hollow";
+        if (entity instanceof MimicEntity) return "harbinger";
         return entity.isRunner() ? "runner" : "hollow";
     }
 
