@@ -75,8 +75,8 @@ public final class WaveSpawnDirector {
             SiegebreakerEntity boss = ModEntities.SIEGEBREAKER.get().create(level);
             if (boss == null) return false;
             int wave = data.getWave();
-            double health = 120.0D + Math.min(280.0D, wave * 1.5D);
-            double damage = 8.0D + Math.min(12.0D, wave / 30.0D);
+            double health = (120.0D + Math.min(280.0D, wave * 1.5D)) * (data.isNightmareMode() ? 1.2D : 1.0D);
+            double damage = (8.0D + Math.min(12.0D, wave / 30.0D)) * (data.isNightmareMode() ? 1.15D : 1.0D);
             double speed = 0.22D + Math.min(0.08D, wave / 1500.0D);
             boss.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
             boss.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(damage);
@@ -119,8 +119,8 @@ public final class WaveSpawnDirector {
             SiegebreakerEntity mini = ModEntities.SIEGEBREAKER.get().create(level);
             if (mini == null) return false;
             int wave = data.getWave();
-            double health = 65.0D + Math.min(115.0D, wave * 0.55D);
-            double damage = 6.0D + Math.min(5.0D, wave / 45.0D);
+            double health = (65.0D + Math.min(115.0D, wave * 0.55D)) * (data.isNightmareMode() ? 1.15D : 1.0D);
+            double damage = (6.0D + Math.min(5.0D, wave / 45.0D)) * (data.isNightmareMode() ? 1.12D : 1.0D);
             mini.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
             mini.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(damage);
             mini.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.27D);
@@ -195,7 +195,7 @@ public final class WaveSpawnDirector {
             double specialRoll = level.random.nextDouble();
             boolean titan = wave >= 30 && level.random.nextDouble() < (data.isNightmareMode() ? 0.012D : 0.004D);
             boolean climber = !titan && wave >= 4 && specialRoll < (data.isNightmareMode() ? 0.16D : 0.10D);
-            boolean disruptor = !titan && !climber && wave >= 8 && specialRoll < (data.isNightmareMode() ? 0.29D : 0.19D);
+            boolean disruptor = !titan && !climber && wave >= 8 && specialRoll < (data.isNightmareMode() && data.getNightmareEvent().equals("BLACKOUT_ASSAULT") ? 0.40D : data.isNightmareMode() ? 0.29D : 0.19D);
             boolean infiltrator = !titan && !climber && !disruptor && wave >= 5 && specialRoll < (data.isNightmareMode() ? 0.42D : 0.30D);
             boolean mimic = !titan && !climber && !disruptor && !infiltrator && wave >= 3 && specialRoll < (data.isNightmareMode() ? 0.52D : 0.38D);
             Monster enemy = titan ? ModEntities.SIEGE_TITAN.get().create(level)
@@ -261,6 +261,21 @@ public final class WaveSpawnDirector {
                     hollow.getPersistentData().putBoolean("EndlessNightmareVariant", true);
                     hollow.setCustomName(net.minecraft.network.chat.Component.literal("The Dreaded Hollow"));
                     hollow.setCustomNameVisible(true);
+                }
+            }
+            if (data.isNightmareMode()) {
+                if (enemy.getAttribute(Attributes.MAX_HEALTH) != null) {
+                    enemy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(enemy.getAttribute(Attributes.MAX_HEALTH).getBaseValue() * 1.12D);
+                    enemy.setHealth((float) enemy.getAttribute(Attributes.MAX_HEALTH).getValue());
+                }
+                if (enemy.getAttribute(Attributes.ATTACK_DAMAGE) != null) {
+                    enemy.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(enemy.getAttribute(Attributes.ATTACK_DAMAGE).getBaseValue() * 1.10D);
+                }
+                if (enemy.getAttribute(Attributes.MOVEMENT_SPEED) != null) {
+                    enemy.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(enemy.getAttribute(Attributes.MOVEMENT_SPEED).getBaseValue() * 1.04D);
+                }
+                if (data.getNightmareEvent().equals("BREACHING_SURGE")) {
+                    enemy.getPersistentData().putBoolean("EndlessBreachSurge", true);
                 }
             }
             return level.addFreshEntity(enemy);
