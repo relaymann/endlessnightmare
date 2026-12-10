@@ -200,7 +200,9 @@ public final class GameCommands {
                 }));
     }
 
-    private static double price(EndlessWorldData data, double basePrice) { return basePrice * (data.isNightmareMode() ? 1.25D : 1.0D); }\n\n    private static int upgradeTurret(CommandContext<CommandSourceStack> context) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+    private static double price(EndlessWorldData data, double basePrice) { return basePrice * (data.isNightmareMode() ? 1.25D : 1.0D); }
+
+    private static int upgradeTurret(CommandContext<CommandSourceStack> context) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer player = context.getSource().getPlayerOrException();
         ServerLevel level = player.serverLevel();
         EndlessWorldData data = EndlessWorldData.get(level);
