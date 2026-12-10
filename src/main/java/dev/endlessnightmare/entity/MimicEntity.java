@@ -19,7 +19,7 @@ public final class MimicEntity extends HollowEntity {
         }
         setInvisible(true);
         if (tickCount % 10 != 0) return;
-        Player victim = level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(3.5D),
+        Player victim = level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(getPersistentData().getBoolean("EndlessNightmareVariant") ? 5.5D : 3.5D),
                 player -> player.isAlive() && !player.isCreative() && !player.isSpectator())
                 .stream().min(java.util.Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
         if (victim == null) return;
