@@ -1,6 +1,7 @@
 package dev.endlessnightmare.item;
 
 import dev.endlessnightmare.entity.ModEntities;
+import dev.endlessnightmare.game.EndlessWorldData;
 import dev.endlessnightmare.game.EnemyTactics;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
@@ -21,59 +22,51 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.Comparator;
 
-public final class ManualCannonItem extends Item {
-    private static final double RANGE = 36.0D;
-    private static final double BLAST_RADIUS = 4.0D;
-    private static final float DAMAGE = 18.0F;
-    private static final int COOLDOWN = 60;
-
-    public ManualCannonItem(Properties properties) {
-        super(properties);
-    }
+public class ManualCannonItem extends Item {
+    public ManualCannonItem(Properties properties) { super(properties); }
+    protected double range() { return 36.0D; }
+    protected double blastRadius() { return 4.0D; }
+    protected float baseDamage() { return 18.0F; }
+    protected int cooldown() { return 60; }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (player.getCooldowns().isOnCooldown(this)) {
-            return InteractionResultHolder.fail(stack);
-        }
+        if (player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
         if (!level.isClientSide && level instanceof ServerLevel serverLevel) {
             Vec3 start = player.getEyePosition();
-            Vec3 end = start.add(player.getLookAngle().scale(RANGE));
+            Vec3 end = start.add(player.getLookAngle().scale(range()));
             BlockHitResult blockHit = level.clip(new ClipContext(start, end,
                     ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
             Vec3 impact = blockHit.getLocation();
             AABB search = new AABB(start, impact).inflate(1.25D);
             Monster hit = level.getEntitiesOfClass(Monster.class, search,
-                            entity -> entity.isAlive()
-                                    && entity.getType() != ModEntities.WATCHER.get()
-                                    && entity.getBoundingBox().clip(start, end).isPresent())
-                    .stream()
-                    .min(Comparator.comparingDouble(entity -> entity.getBoundingBox().clip(start, end)
-                            .map(start::distanceToSqr).orElse(Double.MAX_VALUE)))
-                    .orElse(null);
+                    entity -> entity.isAlive() && entity.getType() != ModEntities.WATCHER.get()
+                            && entity.getBoundingBox().clip(start, end).isPresent())
+                    .stream().min(Comparator.comparingDouble(entity -> entity.getBoundingBox().clip(start, end)
+                            .map(start::distanceToSqr).orElse(Double.MAX_VALUE))).orElse(null);
             Vec3 entityImpact = hit == null ? null : hit.getBoundingBox().clip(start, end).orElse(null);
             if (entityImpact != null && (blockHit.getType() == HitResult.Type.MISS
-                    || entityImpact.distanceToSqr(start) < blockHit.getLocation().distanceToSqr(start))) {
-                impact = entityImpact;
-            }
-            AABB blast = AABB.ofSize(impact, BLAST_RADIUS * 2.0D, BLAST_RADIUS * 2.0D, BLAST_RADIUS * 2.0D);
-            for (Monster target : level.getEntitiesOfClass(Monster.class, blast, entity -> entity.isAlive()
-                    && entity.getType() != ModEntities.WATCHER.get())) {
+                    || entityImpact.distanceToSqr(start) < blockHit.getLocation().distanceToSqr(start))) impact = entityImpact;
+            double radius = blastRadius();
+            AABB blast = AABB.ofSize(impact, radius * 2.0D, radius * 2.0D, radius * 2.0D);
+            float damage = baseDamage();
+            if (EndlessWorldData.get(serverLevel).hasResearch(player.getUUID(), "reinforced_ammo")) damage *= 1.25F;
+            for (Monster target : level.getEntitiesOfClass(Monster.class, blast,
+                    entity -> entity.isAlive() && entity.getType() != ModEntities.WATCHER.get())) {
                 double distance = target.position().distanceTo(impact);
-                if (distance > BLAST_RADIUS) {
-                    continue;
-                }
-                float scaledDamage = DAMAGE * (float) (1.0D - 0.45D * distance / BLAST_RADIUS);
+                if (distance > radius) continue;
+                float scaledDamage = damage * (float) (1.0D - 0.45D * distance / radius);
                 target.hurt(level.damageSources().playerAttack(player), scaledDamage);
                 Vec3 knockback = target.position().subtract(impact).normalize().scale(1.1D);
                 target.push(knockback.x, 0.45D, knockback.z);
             }
             serverLevel.sendParticles(ParticleTypes.EXPLOSION, impact.x, impact.y, impact.z, 1, 0, 0, 0, 0);
             serverLevel.sendParticles(ParticleTypes.SMOKE, impact.x, impact.y, impact.z, 18, 0.7D, 0.7D, 0.7D, 0.04D);
-            level.playSound(null, impact.x, impact.y, impact.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.2F, 0.85F);
+            level.playSound(null, impact.x, impact.y, impact.z, SoundEvents.GENERIC_EXPLODE.value(),
+                    SoundSource.PLAYERS, 1.2F, 0.85F);
             EnemyTactics.reportNoise(serverLevel, player.blockPosition(), 56.0D);
-            player.getCooldowns().addCooldown(this, COOLDOWN);
+            player.getCooldowns().addCooldown(this, cooldown());
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
