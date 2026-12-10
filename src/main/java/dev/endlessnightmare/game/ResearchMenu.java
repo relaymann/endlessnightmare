@@ -12,6 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.core.component.DataComponents;
 
 import java.util.List;
 import java.util.Locale;
@@ -61,15 +62,15 @@ public final class ResearchMenu extends ChestMenu {
                 default -> Items.REDSTONE_BLOCK;
             };
             ItemStack stack = new ItemStack(unlocked ? Items.LIME_DYE : icon);
-            stack.setHoverName(Component.literal(String.format(Locale.ROOT, "%s · %.0f RP%s",
-                    technology.name(), technology.cost(), unlocked ? " · UNLOCKED" : "")));
+            stack.set(DataComponents.CUSTOM_NAME, Component.literal(String.format(Locale.ROOT, "%s · %.0f RP%s",
+                    technology.name(), technology.cost(), unlocked ? " · UNLOCKED" : ""))));
             researchInventory.setItem(slot++, stack);
         }
     }
 
     private void putButton(int slot, Item item, String name) {
         ItemStack stack = new ItemStack(item);
-        stack.setHoverName(Component.literal(name));
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));
         researchInventory.setItem(slot, stack);
     }
 
