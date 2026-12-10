@@ -108,7 +108,7 @@ public final class RewardEvents {
             player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
             level.getServer().getPlayerList().broadcastSystemMessage(
                     net.minecraft.network.chat.Component.literal(
-                            player.getGameProfile().getName() + " has fallen and will respawn in 60 seconds."),
+                            player.getGameProfile().getName() + " has fallen and will respawn in " + (data.isNightmareMode() ? "3 minutes." : "60 seconds.")),
                     false);
             return;
         }
