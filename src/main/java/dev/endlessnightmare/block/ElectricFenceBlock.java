@@ -56,13 +56,15 @@ public final class ElectricFenceBlock extends GeoDefenseBlock {
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         super.onPlace(state, level, pos, oldState, movedByPiston);
         if (!level.isClientSide && !state.is(oldState.getBlock())) {
-            level.scheduleTick(pos, this, 20);
+            int nextTick = powerMultiplier <= 0.0D ? 40 : Math.max(10, (int) Math.ceil(20.0D / powerMultiplier));
+        level.scheduleTick(pos, this, nextTick);
         }
     }
 
     @Override
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        if (PowerNetwork.consume(level, pos, 3)) {
+        double powerMultiplier = PowerNetwork.getMachineSpeedMultiplier(level, pos);
+        if (powerMultiplier > 0.0D) {
             for (Monster monster : level.getEntitiesOfClass(Monster.class, new AABB(pos).inflate(0.35D, 0.9D, 0.35D))) {
                 if (!monster.isAlive() || monster.getType() == ModEntities.WATCHER.get()
                         || !BuiltInRegistries.ENTITY_TYPE.getKey(monster.getType()).getNamespace().equals(EndlessNightmare.MOD_ID)) continue;
@@ -71,7 +73,8 @@ public final class ElectricFenceBlock extends GeoDefenseBlock {
                         .filter(player -> player.isAlive() && !player.isCreative() && !player.isSpectator())
                         .filter(player -> player.distanceToSqr(Vec3.atCenterOf(pos)) <= 64.0D * 64.0D)
                         .toList();
-                RewardEvents.applyDefenseDamage(monster, level.damageSources().magic(), 4.0F, contributors);
+                RewardEvents.applyDefenseDamage(monster, level.damageSources().magic(),
+                        (float) (4.0D * powerMultiplier), contributors);
             }
         }
         level.scheduleTick(pos, this, 20);
