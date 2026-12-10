@@ -129,10 +129,11 @@ public final class GameEvents {
         if (state.is(ModBlocks.POWER_GENERATOR.get())) {
             int output = PowerNetwork.getGeneratorOutputWatts(level, pos);
             int demand = PowerNetwork.getGeneratorDemandWatts(level, pos);
-            int available = Math.max(0, output - demand);
+            int supplied = PowerNetwork.getGeneratorSuppliedWatts(level, pos);
+            int available = PowerNetwork.getAvailableWatts(level, pos);
             player.displayClientMessage(Component.literal(String.format(Locale.ROOT,
-                    "Generator · %,d W output · %,d W demand · %,d W available",
-                    output, demand, available)), true);
+                    "Generator · %,d W output · %,d W load · %,d W available",
+                    output, supplied, available)), true);
             event.setCanceled(true);
             return;
         }
