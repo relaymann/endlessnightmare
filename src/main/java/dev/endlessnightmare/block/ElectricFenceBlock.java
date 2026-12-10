@@ -72,8 +72,7 @@ public final class ElectricFenceBlock extends GeoDefenseBlock {
                         .filter(player -> player.isAlive() && !player.isCreative() && !player.isSpectator())
                         .filter(player -> player.distanceToSqr(Vec3.atCenterOf(pos)) <= 64.0D * 64.0D)
                         .toList();
-                RewardEvents.applyDefenseDamage(monster, level.damageSources().magic(),
-                        (float) (4.0D * powerMultiplier), contributors);
+                RewardEvents.applyDefenseDamage(monster, level.damageSources().magic(), 4.0F, contributors);
             }
         }
         int nextTick = powerMultiplier <= 0.0D ? 40 : Math.max(10, (int) Math.ceil(20.0D / powerMultiplier));
