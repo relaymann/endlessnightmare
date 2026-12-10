@@ -41,6 +41,7 @@ public final class GameEvents {
     @SubscribeEvent
     public static void onBlockBreak(BlockEvent.BreakEvent event) {
         if (event.getLevel() instanceof ServerLevel level) {
+            PowerNetwork.invalidate(level);
             EnemyTactics.reportNoise(level, event.getPos(), 24.0D);
         }
     }
@@ -48,6 +49,7 @@ public final class GameEvents {
     @SubscribeEvent
     public static void onBlockPlace(BlockEvent.EntityPlaceEvent event) {
         if (event.getLevel() instanceof ServerLevel level) {
+            PowerNetwork.invalidate(level);
             EnemyTactics.reportNoise(level, event.getPos(), 20.0D);
         }
     }
