@@ -14,9 +14,11 @@ public final class SiegeTitanEntity extends SiegebreakerEntity {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
-        if (!(level() instanceof ServerLevel serverLevel) || tickCount % 40 != 0) return;
+        boolean nightmareVariant = getPersistentData().getBoolean("EndlessNightmareVariant");
+        if (!(level() instanceof ServerLevel serverLevel) || tickCount % (nightmareVariant ? 24 : 40) != 0) return;
         BlockPos center = blockPosition();
-        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-2, 0, -2), center.offset(2, 2, 2))) {
+        for (BlockPos pos : BlockPos.betweenClosed(center.offset(nightmareVariant ? -3 : -2, 0, nightmareVariant ? -3 : -2),
+                center.offset(nightmareVariant ? 3 : 2, nightmareVariant ? 3 : 2, nightmareVariant ? 3 : 2))) {
             if (pos.equals(center) || !serverLevel.hasChunkAt(pos)) continue;
             var state = serverLevel.getBlockState(pos);
             float hardness = state.getDestroySpeed(serverLevel, pos);
