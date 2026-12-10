@@ -84,6 +84,17 @@ def render(creature, action):
         elif kind in ("airy", "choir"):
             value = 0.72 * value + 0.28 * math.sin(2 * math.pi * base * 2.4 * t)
         samples.append(value)
+    if action in ("ambient", "detect", "attack", "death", "breach"):
+        dry = samples[:]
+        first_echo = int(rate * 0.075)
+        second_echo = int(rate * 0.145)
+        for i in range(count):
+            echo = 0.0
+            if i >= first_echo:
+                echo += dry[i - first_echo] * 0.16
+            if i >= second_echo:
+                echo += dry[i - second_echo] * 0.08
+            samples[i] = dry[i] + echo
     peak = max(0.001, max(abs(x) for x in samples))
     pcm = bytearray()
     for value in samples:
