@@ -3,6 +3,7 @@ package dev.endlessnightmare.registry;
 import dev.endlessnightmare.EndlessNightmare;
 import dev.endlessnightmare.item.BaseCoreItem;
 import dev.endlessnightmare.item.ManualCannonItem;
+import dev.endlessnightmare.item.HeavyManualCannonItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -24,6 +25,8 @@ public final class ModItems {
             new BlockItem(ModBlocks.CANNON_TURRET.get(), new Item.Properties()));
     public static final Supplier<Item> MANUAL_CANNON = ITEMS.register("manual_cannon", () ->
             new ManualCannonItem(new Item.Properties().stacksTo(1)));
+    public static final Supplier<Item> HEAVY_MANUAL_CANNON = ITEMS.register("heavy_manual_cannon", () ->
+            new HeavyManualCannonItem(new Item.Properties().stacksTo(1)));
     public static final Supplier<Item> REINFORCED_WALL = ITEMS.register("reinforced_wall", () ->
             new BlockItem(ModBlocks.REINFORCED_WALL.get(), new Item.Properties()));
     public static final Supplier<Item> SPIKE_TRAP = ITEMS.register("spike_trap", () ->
