@@ -167,7 +167,7 @@ public final class PowerNetwork {
         int gridDemand = getGeneratorDemandWatts(level, generator);
         if (gridDemand <= 0) return 0.0D;
         double multiplier = (double) getGeneratorOutputWatts(level, generator) / gridDemand;
-        return Math.max(0.20D, Math.min(1.50D, multiplier));
+        return Math.max(0.0D, Math.min(1.50D, multiplier));
     }
 
     public static int getMachineReceivedWatts(ServerLevel level, BlockPos machine) {
