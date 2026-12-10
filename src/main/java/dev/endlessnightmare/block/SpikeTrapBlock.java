@@ -59,6 +59,8 @@ public final class SpikeTrapBlock extends GeoDefenseBlock {
                 .filter(player -> player.isAlive() && !player.isCreative() && !player.isSpectator())
                 .filter(player -> player.distanceToSqr(Vec3.atCenterOf(pos)) <= 64.0D * 64.0D)
                 .toList();
-        RewardEvents.applyDefenseDamage(monster, level.damageSources().magic(), 2.0F, contributors);
+        double powerMultiplier = PowerNetwork.getMachineSpeedMultiplier(serverLevel, pos);
+        RewardEvents.applyDefenseDamage(monster, level.damageSources().magic(),
+                (float) (2.0D * powerMultiplier), contributors);
     }
 }
