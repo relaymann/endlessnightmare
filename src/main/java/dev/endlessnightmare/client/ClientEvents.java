@@ -3,6 +3,8 @@ package dev.endlessnightmare.client;
 import dev.endlessnightmare.EndlessNightmare;
 import dev.endlessnightmare.entity.ModEntities;
 import dev.endlessnightmare.registry.ModBlockEntities;
+import dev.endlessnightmare.registry.ModMenus;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -12,6 +14,11 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 @EventBusSubscriber(modid = EndlessNightmare.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ClientEvents {
     private ClientEvents() {
+    }
+
+    @SubscribeEvent
+    public static void registerScreens(RegisterMenuScreensEvent event) {
+        event.register(ModMenus.RESEARCH_MENU.get(), ResearchScreen::new);
     }
 
     @SubscribeEvent
