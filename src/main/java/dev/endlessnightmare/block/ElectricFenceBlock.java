@@ -56,8 +56,7 @@ public final class ElectricFenceBlock extends GeoDefenseBlock {
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         super.onPlace(state, level, pos, oldState, movedByPiston);
         if (!level.isClientSide && !state.is(oldState.getBlock())) {
-            int nextTick = powerMultiplier <= 0.0D ? 40 : Math.max(10, (int) Math.ceil(20.0D / powerMultiplier));
-        level.scheduleTick(pos, this, nextTick);
+            level.scheduleTick(pos, this, 20);
         }
     }
 
@@ -77,6 +76,7 @@ public final class ElectricFenceBlock extends GeoDefenseBlock {
                         (float) (4.0D * powerMultiplier), contributors);
             }
         }
-        level.scheduleTick(pos, this, 20);
+        int nextTick = powerMultiplier <= 0.0D ? 40 : Math.max(10, (int) Math.ceil(20.0D / powerMultiplier));
+        level.scheduleTick(pos, this, nextTick);
     }
 }
