@@ -34,6 +34,10 @@ public final class ModItems {
             new BlockItem(ModBlocks.POWER_CABLE.get(), new Item.Properties()));
     public static final Supplier<Item> ELECTRIC_FENCE = ITEMS.register("electric_fence", () ->
             new BlockItem(ModBlocks.ELECTRIC_FENCE.get(), new Item.Properties()));
+    public static final Supplier<Item> RESEARCH_STATION = ITEMS.register("research_station", () ->
+            new BlockItem(ModBlocks.RESEARCH_STATION.get(), new Item.Properties()));
+    public static final Supplier<Item> RESEARCH_TABLE = ITEMS.register("research_table", () ->
+            new BlockItem(ModBlocks.RESEARCH_TABLE.get(), new Item.Properties()));
 
     private ModItems() {
     }
