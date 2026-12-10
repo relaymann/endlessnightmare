@@ -5,8 +5,6 @@ import dev.endlessnightmare.client.ResearchScreen;
 import dev.endlessnightmare.game.ResearchMenu;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.inventory.MenuType;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.network.IContainerFactory;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.function.Supplier;
