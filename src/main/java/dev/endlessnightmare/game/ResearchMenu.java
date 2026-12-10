@@ -75,6 +75,11 @@ public final class ResearchMenu extends ChestMenu {
     }
 
     @Override
+    public ItemStack quickMoveStack(Player player, int index) {
+        return ItemStack.EMPTY;
+    }
+
+    @Override
     public void clicked(int slotId, int button, ClickType clickType, Player player) {
         if (slotId >= 0 && slotId < 27) {
             if (player instanceof ServerPlayer serverPlayer) {
