@@ -52,7 +52,9 @@ public abstract class AutomatedTurretBlock extends GeoDefenseBlock {
         int upgrade = EndlessWorldData.get(level).getTurretUpgrade(level, pos);
         double effectiveRange = range() + upgrade * 3.0D;
         float effectiveDamage = damage() + upgrade * 1.5F;
-        int effectiveCooldown = Math.max(4, cooldown() - upgrade * 2);
+        double powerMultiplier = PowerNetwork.getMachineSpeedMultiplier(level, pos);
+        int effectiveCooldown = powerMultiplier <= 0.0D ? 20
+                : Math.max(4, (int) Math.ceil(Math.max(4, cooldown() - upgrade * 2) / powerMultiplier));
         Monster target = level.getEntitiesOfClass(Monster.class, new AABB(pos).inflate(effectiveRange),
                         entity -> entity.isAlive()
                                 && entity.getType() != ModEntities.WATCHER.get()
