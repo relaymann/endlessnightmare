@@ -1,9 +1,9 @@
 package dev.endlessnightmare.client;
 
 import dev.endlessnightmare.EndlessNightmare;
-import net.minecraft.client.Minecraft;
+import dev.endlessnightmare.game.NightmareWorldSelection;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -17,15 +17,18 @@ public final class NightmareModeButton {
 
     @SubscribeEvent
     public static void onScreenInit(ScreenEvent.Init.Post event) {
-        if (!(event.getScreen() instanceof PauseScreen)) {
+        if (!(event.getScreen() instanceof CreateWorldScreen screen)) {
             return;
         }
-        int x = event.getScreen().width - 112;
-        event.addListener(Button.builder(Component.literal("Nightmare Mode"), button -> {
-            Minecraft minecraft = Minecraft.getInstance();
-            if (minecraft.player != null && minecraft.player.connection != null) {
-                minecraft.player.connection.sendCommand("nightmare");
-            }
-        }).bounds(x, 8, 104, 20).build());
+
+        Button modeButton = Button.builder(label(), button -> {
+            boolean enabled = NightmareWorldSelection.toggle();
+            button.setMessage(label());
+        }).bounds(screen.width - 164, 8, 156, 20).build();
+        event.addListener(modeButton);
+    }
+
+    private static Component label() {
+        return Component.literal("Nightmare: " + (NightmareWorldSelection.isSelected() ? "ON" : "OFF"));
     }
 }
