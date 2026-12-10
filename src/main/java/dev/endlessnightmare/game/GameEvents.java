@@ -126,7 +126,7 @@ public final class GameEvents {
                 || !(event.getLevel() instanceof ServerLevel level)) return;
         BlockPos pos = event.getPos();
         var state = level.getBlockState(pos);
-        if (state.is(ModBlocks.POWER_GENERATOR.get())) {
+        if (state.is(ModBlocks.POWER_GENERATOR.get()) || state.is(ModBlocks.ADVANCED_GENERATOR.get())) {
             int output = PowerNetwork.getGeneratorOutputWatts(level, pos);
             int supplied = PowerNetwork.getGeneratorSuppliedWatts(level, pos);
             int available = PowerNetwork.getAvailableWatts(level, pos);
