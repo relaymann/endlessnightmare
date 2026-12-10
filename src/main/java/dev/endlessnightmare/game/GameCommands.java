@@ -145,7 +145,7 @@ public final class GameCommands {
                                     + " | Generator " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.POWER_GENERATOR_PRICE.get())
                                     + " | Cable " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.POWER_CABLE_PRICE.get())
                                     + " | Electric Fence " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.ELECTRIC_FENCE_PRICE.get())
-                                    + " | Research Station 500 | Research Table 300"
+                                    + " | Research Station 32 | Research Table 5"
                                     + " | Advanced Generator 1500 (research required) | Heavy Turret 1200 (research required)"), false);
                     return Command.SINGLE_SUCCESS;
                 })
@@ -182,9 +182,9 @@ public final class GameCommands {
                                 .executes(context -> purchase(context, ModItems.ELECTRIC_FENCE.get(),
                                         ENConfig.ELECTRIC_FENCE_PRICE.get(), "Electric Fence")))
                         .then(Commands.literal("research_station")
-                                .executes(context -> purchase(context, ModItems.RESEARCH_STATION.get(), 500.0D, "Research Station")))
+                                .executes(context -> purchase(context, ModItems.RESEARCH_STATION.get(), 32.0D, "Research Station")))
                         .then(Commands.literal("research_table")
-                                .executes(context -> purchase(context, ModItems.RESEARCH_TABLE.get(), 300.0D, "Research Table")))
+                                .executes(context -> purchase(context, ModItems.RESEARCH_TABLE.get(), 5.0D, "Research Table")))
                         .then(Commands.literal("advanced_generator")
                                 .executes(context -> purchaseResearched(context, ModItems.ADVANCED_GENERATOR.get(), 1500.0D, "Advanced Generator", "advanced_generators")))
                         .then(Commands.literal("heavy_turret")
