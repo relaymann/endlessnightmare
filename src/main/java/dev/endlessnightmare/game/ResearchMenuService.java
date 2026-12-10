@@ -11,7 +11,8 @@ public final class ResearchMenuService {
     public record Technology(String key, String category, String name, double cost, String description) {}
 
     public static final List<Technology> TECHNOLOGIES = List.of(
-            new Technology("reinforced_ammo", "weaponry", "Reinforced Ammunition", 150, "Improved ammunition technology."),
+            new Technology("reinforced_ammo", "weaponry", "Reinforced Ammunition", 30, "Manual Cannon damage increased by 25%."),
+            new Technology("heavy_manned_weaponry", "weaponry", "Heavy Manned-Weaponry", 75, "Unlocks the Heavy Manual Cannon: slower firing, higher damage."),
             new Technology("heavy_weaponry", "weaponry", "Heavy Weaponry", 450, "Research into heavier weapons."),
             new Technology("advanced_ballistics", "weaponry", "Advanced Ballistics", 1100, "High-performance weapon systems."),
             new Technology("improved_targeting", "turrets", "Improved Targeting", 200, "More accurate automated defenses."),
