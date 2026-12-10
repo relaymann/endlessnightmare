@@ -13,6 +13,8 @@ import dev.endlessnightmare.block.PowerCableBlock;
 import dev.endlessnightmare.block.ElectricFenceBlock;
 import dev.endlessnightmare.block.ResearchStationBlock;
 import dev.endlessnightmare.block.ResearchTableBlock;
+import dev.endlessnightmare.block.AdvancedGeneratorBlock;
+import dev.endlessnightmare.block.HeavyTurretBlock;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -38,6 +40,8 @@ public final class ModBlocks {
     public static final Supplier<Block> ELECTRIC_FENCE = BLOCKS.register("electric_fence", ElectricFenceBlock::new);
     public static final Supplier<Block> RESEARCH_STATION = BLOCKS.register("research_station", ResearchStationBlock::new);
     public static final Supplier<Block> RESEARCH_TABLE = BLOCKS.register("research_table", ResearchTableBlock::new);
+    public static final Supplier<Block> ADVANCED_GENERATOR = BLOCKS.register("advanced_generator", AdvancedGeneratorBlock::new);
+    public static final Supplier<Block> HEAVY_TURRET = BLOCKS.register("heavy_turret", HeavyTurretBlock::new);
 
     private ModBlocks() {}
 }
