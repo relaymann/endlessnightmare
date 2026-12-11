@@ -25,6 +25,7 @@ public final class PowerNetwork {
     private static final Map<ServerLevel, Map<Long, CacheEntry>> CACHE = new WeakHashMap<>();
     private static final Map<ServerLevel, Map<Long, Long>> ENERGY_TICKS = new WeakHashMap<>();
     private static final Map<ServerLevel, Map<Long, Integer>> STORAGE_OUTPUT = new WeakHashMap<>();
+    private static final Map<ServerLevel, Map<Long, Long>> DIESEL_LAST_BURN = new WeakHashMap<>();
     private record GridSnapshot(Set<Long> generators, Set<Long> machines, Set<Long> storage,
                                 Set<Long> dieselBackups, Set<Long> electricBackups,
                                 int output, int demand, long key) {}
@@ -253,7 +254,13 @@ public final class PowerNetwork {
                 int supplied = Math.min(2000, deficit);
                 dieselOutput += supplied;
                 deficit -= supplied;
-                if (now % 1200L < 20L) data.consumeDieselFuel(level, packed);
+                Map<Long, Long> lastBurns = DIESEL_LAST_BURN.computeIfAbsent(level, ignored -> new HashMap<>());
+                Long lastBurn = lastBurns.get(packed);
+                if (lastBurn == null) {
+                    lastBurns.put(packed, now);
+                } else if (now - lastBurn >= 1200L && data.consumeDieselFuel(level, packed)) {
+                    lastBurns.put(packed, now);
+                }
                 if (deficit <= 0) break;
             }
         }
