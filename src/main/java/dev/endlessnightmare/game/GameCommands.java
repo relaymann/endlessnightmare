@@ -133,6 +133,8 @@ public final class GameCommands {
 
         event.getDispatcher().register(Commands.literal("shop")
                 .executes(context -> {
+                    ServerPlayer shopPlayer = context.getSource().getPlayerOrException();
+                    EndlessWorldData shopData = EndlessWorldData.get(shopPlayer.serverLevel());
                     context.getSource().sendSuccess(() -> Component.literal(
                             "Turret " + price(shopData, ENConfig.MACHINE_GUN_TURRET_PRICE.get())
                                     + " | Reinforced Wall " + price(shopData, ENConfig.REINFORCED_WALL_PRICE.get())
@@ -146,7 +148,8 @@ public final class GameCommands {
                                     + " | Cable " + price(shopData, ENConfig.POWER_CABLE_PRICE.get())
                                     + " | Electric Fence " + price(shopData, ENConfig.ELECTRIC_FENCE_PRICE.get())
                                     + " | Research Station 32 | Research Table 5"
-                                    + " | Advanced Generator 1500 (research required) | Heavy Turret 1200 (research required)"
+                                    + (shopData.hasResearch(shopPlayer.getUUID(), "advanced_generators") ? " | Advanced Generator 1500" : "")
+                                    + (shopData.hasResearch(shopPlayer.getUUID(), "heavy_turrets") ? " | Heavy Turret 1200" : "")
                                     + (shopData.hasResearch(shopPlayer.getUUID(), "power_distribution") ? " | Junction Box 15 | Transformer 25 | Power Switch 10" : "")
                                     + (shopData.hasResearch(shopPlayer.getUUID(), "battery_storage") ? " | Battery Bank 35 | Capacitor 30" : "")
                                     + (shopData.hasResearch(shopPlayer.getUUID(), "large_battery_storage") ? " | Large Battery Bank 55" : "")
