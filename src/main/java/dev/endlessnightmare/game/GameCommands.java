@@ -134,25 +134,25 @@ public final class GameCommands {
         event.getDispatcher().register(Commands.literal("shop")
                 .executes(context -> {
                     context.getSource().sendSuccess(() -> Component.literal(
-                            "Turret " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.MACHINE_GUN_TURRET_PRICE.get())
-                                    + " | Reinforced Wall " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.REINFORCED_WALL_PRICE.get())
-                                    + " | Spike Trap " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.SPIKE_TRAP_PRICE.get())
-                                    + " | Sniper Turret " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.SNIPER_TURRET_PRICE.get())
-                                    + " | Cannon Turret " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.CANNON_TURRET_PRICE.get())
-                                    + " | Manual Cannon " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.MANUAL_CANNON_PRICE.get())
-                                    + " | Repair " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.CORE_REPAIR_PRICE.get()) + " per 10 health"
-                                    + " | Turret upgrade " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.TURRET_UPGRADE_PRICE.get()) + " per level"
-                                    + " | Generator " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.POWER_GENERATOR_PRICE.get())
-                                    + " | Cable " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.POWER_CABLE_PRICE.get())
-                                    + " | Electric Fence " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.ELECTRIC_FENCE_PRICE.get())
+                            "Turret " + price(shopData, ENConfig.MACHINE_GUN_TURRET_PRICE.get())
+                                    + " | Reinforced Wall " + price(shopData, ENConfig.REINFORCED_WALL_PRICE.get())
+                                    + " | Spike Trap " + price(shopData, ENConfig.SPIKE_TRAP_PRICE.get())
+                                    + " | Sniper Turret " + price(shopData, ENConfig.SNIPER_TURRET_PRICE.get())
+                                    + " | Cannon Turret " + price(shopData, ENConfig.CANNON_TURRET_PRICE.get())
+                                    + " | Manual Cannon " + price(shopData, ENConfig.MANUAL_CANNON_PRICE.get())
+                                    + " | Repair " + price(shopData, ENConfig.CORE_REPAIR_PRICE.get()) + " per 10 health"
+                                    + " | Turret upgrade " + price(shopData, ENConfig.TURRET_UPGRADE_PRICE.get()) + " per level"
+                                    + " | Generator " + price(shopData, ENConfig.POWER_GENERATOR_PRICE.get())
+                                    + " | Cable " + price(shopData, ENConfig.POWER_CABLE_PRICE.get())
+                                    + " | Electric Fence " + price(shopData, ENConfig.ELECTRIC_FENCE_PRICE.get())
                                     + " | Research Station 32 | Research Table 5"
                                     + " | Advanced Generator 1500 (research required) | Heavy Turret 1200 (research required)"
-                                    + (EndlessWorldData.get(context.getSource().getLevel()).hasResearch(context.getSource().getPlayerOrException().getUUID(), "power_distribution") ? " | Junction Box 15 | Transformer 25 | Power Switch 10" : "")
-                                    + (EndlessWorldData.get(context.getSource().getLevel()).hasResearch(context.getSource().getPlayerOrException().getUUID(), "battery_storage") ? " | Battery Bank 35 | Capacitor 30" : "")
-                                    + (EndlessWorldData.get(context.getSource().getLevel()).hasResearch(context.getSource().getPlayerOrException().getUUID(), "large_battery_storage") ? " | Large Battery Bank 55" : "")
-                                    + (EndlessWorldData.get(context.getSource().getLevel()).hasResearch(context.getSource().getPlayerOrException().getUUID(), "diesel_backup") ? " | Diesel Backup Generator 75 | Diesel Fuel 5" : "")
-                                    + (EndlessWorldData.get(context.getSource().getLevel()).hasResearch(context.getSource().getPlayerOrException().getUUID(), "electrical_backup") ? " | Electrical Backup Generator 100" : "")
-                                    + (EndlessWorldData.get(context.getSource().getLevel()).hasResearch(context.getSource().getPlayerOrException().getUUID(), "heavy_manned_weaponry") ? " | Heavy Manual Cannon 90 (research unlocked)" : "")), false);
+                                    + (shopData.hasResearch(shopPlayer.getUUID(), "power_distribution") ? " | Junction Box 15 | Transformer 25 | Power Switch 10" : "")
+                                    + (shopData.hasResearch(shopPlayer.getUUID(), "battery_storage") ? " | Battery Bank 35 | Capacitor 30" : "")
+                                    + (shopData.hasResearch(shopPlayer.getUUID(), "large_battery_storage") ? " | Large Battery Bank 55" : "")
+                                    + (shopData.hasResearch(shopPlayer.getUUID(), "diesel_backup") ? " | Diesel Backup Generator 75 | Diesel Fuel 5" : "")
+                                    + (shopData.hasResearch(shopPlayer.getUUID(), "electrical_backup") ? " | Electrical Backup Generator 100" : "")
+                                    + (shopData.hasResearch(shopPlayer.getUUID(), "heavy_manned_weaponry") ? " | Heavy Manual Cannon 90 (research unlocked)" : "")), false);
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(Commands.literal("repair")

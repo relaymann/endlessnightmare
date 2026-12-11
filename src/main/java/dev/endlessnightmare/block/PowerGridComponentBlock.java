@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -59,7 +60,7 @@ public final class PowerGridComponentBlock extends Block {
     }
 
     @Override
-    public InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+    public ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                           Player player, InteractionHand hand, BlockHitResult hit) {
         if (kind == Kind.DIESEL_BACKUP && stack.is(ModItems.DIESEL_FUEL.get()) && level instanceof ServerLevel serverLevel) {
             int inserted = PowerGridData.get(serverLevel).addDieselFuel(serverLevel, pos.asLong(), stack.getCount());
@@ -67,10 +68,10 @@ public final class PowerGridComponentBlock extends Block {
                 if (!player.getAbilities().instabuild) stack.shrink(inserted);
                 player.displayClientMessage(Component.literal("Diesel Fuel loaded · "
                         + PowerGridData.get(serverLevel).getDieselFuel(serverLevel, pos.asLong()) + " stored"), true);
-                return InteractionResult.SUCCESS;
+                return ItemInteractionResult.SUCCESS;
             }
             player.displayClientMessage(Component.literal("Diesel fuel tank is full."), true);
-            return InteractionResult.SUCCESS;
+            return ItemInteractionResult.SUCCESS;
         }
         return super.useItemOn(stack, state, level, pos, player, hand, hit);
     }
