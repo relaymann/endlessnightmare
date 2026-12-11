@@ -878,7 +878,9 @@ public final class EnemyTactics {
             if (!level.hasChunkAt(pos)) continue;
             var state = level.getBlockState(pos);
             boolean poweredTurret = (state.is(ModBlocks.MACHINE_GUN_TURRET.get())
-                    || state.is(ModBlocks.SNIPER_TURRET.get()) || state.is(ModBlocks.CANNON_TURRET.get()))
+                    || state.is(ModBlocks.SNIPER_TURRET.get())
+                    || state.is(ModBlocks.CANNON_TURRET.get())
+                    || state.is(ModBlocks.HEAVY_TURRET.get()))
                     && groupRole(enemy) != 4 && PowerNetwork.charge(level, pos) > 0;
             if (state.is(ModBlocks.SPIKE_TRAP.get()) || state.is(ModBlocks.ELECTRIC_FENCE.get())
                     || poweredTurret) {
