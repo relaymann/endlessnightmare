@@ -2,15 +2,13 @@ package dev.endlessnightmare.block;
 
 import dev.endlessnightmare.EndlessNightmare;
 import dev.endlessnightmare.entity.ModEntities;
-import dev.endlessnightmare.game.RewardEvents;
-import net.minecraft.core.registries.BuiltInRegistries;
 import dev.endlessnightmare.game.PowerNetwork;
+import dev.endlessnightmare.game.RewardEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -22,15 +20,6 @@ public final class SpikeTrapBlock extends GeoDefenseBlock {
     public SpikeTrapBlock() {
         super(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK)
                 .strength(3.0F, 5.0F).noOcclusion());
-    }
-
-    @Override
-    public void playerDestroy(Level level, Player player, BlockPos pos, BlockState state,
-                              net.minecraft.world.level.block.entity.BlockEntity blockEntity, ItemStack tool) {
-        super.playerDestroy(level, player, pos, state, blockEntity, tool);
-        if (!level.isClientSide && !player.isCreative()) {
-            popResource(level, pos, new ItemStack(dev.endlessnightmare.registry.ModItems.SPIKE_TRAP.get()));
-        }
     }
 
     @Override
