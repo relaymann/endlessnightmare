@@ -46,14 +46,19 @@ public final class ResearchMenuService {
             player.sendSystemMessage(Component.literal("Unknown research technology."));
             return 0;
         }
-        if (player.serverLevel() != player.server.getLevel(net.minecraft.world.level.Level.OVERWORLD)) {
+        if (player.serverLevel() != player.serverLevel().getServer().overworld()) {
             player.sendSystemMessage(Component.literal("Research can only be completed at a Research Table in the Overworld."));
             return 0;
         }
         net.minecraft.core.BlockPos playerPos = player.blockPosition();
-        boolean nearResearchTable = net.minecraft.core.BlockPos.betweenClosed(
-                playerPos.offset(-6, -4, -6), playerPos.offset(6, 4, 6))
-                .anyMatch(pos -> player.serverLevel().getBlockState(pos).is(dev.endlessnightmare.registry.ModBlocks.RESEARCH_TABLE.get()));
+        boolean nearResearchTable = false;
+        for (net.minecraft.core.BlockPos pos : net.minecraft.core.BlockPos.betweenClosed(
+                playerPos.offset(-6, -4, -6), playerPos.offset(6, 4, 6))) {
+            if (player.serverLevel().getBlockState(pos).is(dev.endlessnightmare.registry.ModBlocks.RESEARCH_TABLE.get())) {
+                nearResearchTable = true;
+                break;
+            }
+        }
         if (!nearResearchTable) {
             player.sendSystemMessage(Component.literal("Stand beside a Research Table to complete research."));
             return 0;
