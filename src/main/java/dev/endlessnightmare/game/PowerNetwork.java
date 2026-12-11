@@ -41,6 +41,13 @@ public final class PowerNetwork {
         STORAGE_OUTPUT.remove(level);
     }
 
+    public static void onComponentRemoved(ServerLevel level, BlockPos pos) {
+        Map<Long, Integer> runtime = DIESEL_RUN_TICKS.get(level);
+        if (runtime != null) runtime.remove(pos.asLong());
+        PowerGridData.get(level).remove(level, pos.asLong());
+        invalidate(level);
+    }
+
     private static boolean isGenerator(ServerLevel level, BlockPos pos) {
         return level.getBlockState(pos).is(ModBlocks.POWER_GENERATOR.get())
                 || level.getBlockState(pos).is(ModBlocks.ADVANCED_GENERATOR.get());
