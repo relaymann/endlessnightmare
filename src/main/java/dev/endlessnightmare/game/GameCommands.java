@@ -261,7 +261,8 @@ public final class GameCommands {
             var state = level.getBlockState(pos);
             if (!state.is(ModBlocks.MACHINE_GUN_TURRET.get())
                     && !state.is(ModBlocks.SNIPER_TURRET.get())
-                    && !state.is(ModBlocks.CANNON_TURRET.get())) {
+                    && !state.is(ModBlocks.CANNON_TURRET.get())
+                    && !state.is(ModBlocks.HEAVY_TURRET.get())) {
                 continue;
             }
             double distance = player.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
