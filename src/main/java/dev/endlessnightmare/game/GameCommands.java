@@ -223,10 +223,13 @@ public final class GameCommands {
                 .executes(context -> {
                     ServerPlayer player = context.getSource().getPlayerOrException();
                     ServerLevel level = player.serverLevel();
-                    int charge = PowerNetwork.charge(level, player.blockPosition());
-                    context.getSource().sendSuccess(() -> Component.literal(charge > 0
-                            ? "Connected grid charge: " + charge + " / 3000"
-                            : "No powered generator connection. Place a generator nearby or connect it with power cables."), false);
+                    int demand = PowerNetwork.getGeneratorDemandWatts(level, player.blockPosition());
+                    int supplied = PowerNetwork.getGeneratorSuppliedWatts(level, player.blockPosition());
+                    int available = PowerNetwork.getAvailableWatts(level, player.blockPosition());
+                    context.getSource().sendSuccess(() -> Component.literal(supplied > 0 || available > 0
+                            ? "Connected grid · " + supplied + " W supplied / " + demand
+                                    + " W demand · " + available + " W spare"
+                            : "No powered generator connection. Stand beside a cable connected to a generator."), false);
                     return Command.SINGLE_SUCCESS;
                 }));
 
