@@ -59,7 +59,7 @@ public final class PowerGridComponentBlock extends Block {
     }
 
     @Override
-    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+    public InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                           Player player, InteractionHand hand, BlockHitResult hit) {
         if (kind == Kind.DIESEL_BACKUP && stack.is(ModItems.DIESEL_FUEL.get()) && level instanceof ServerLevel serverLevel) {
             int inserted = PowerGridData.get(serverLevel).addDieselFuel(serverLevel, pos.asLong(), stack.getCount());

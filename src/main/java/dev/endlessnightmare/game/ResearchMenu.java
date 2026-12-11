@@ -63,7 +63,7 @@ public final class ResearchMenu extends ChestMenu {
             };
             ItemStack stack = new ItemStack(unlocked ? Items.LIME_DYE : icon);
             stack.set(DataComponents.CUSTOM_NAME, Component.literal(String.format(Locale.ROOT, "%s · %.0f RP%s",
-                    technology.name(), technology.cost(), unlocked ? " · UNLOCKED" : ""))));
+                    technology.name(), technology.cost(), unlocked ? " · UNLOCKED" : "")));
             researchInventory.setItem(slot++, stack);
         }
     }
