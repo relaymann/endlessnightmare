@@ -25,7 +25,8 @@ public final class PowerNetwork {
     private static final Map<ServerLevel, Map<Long, CacheEntry>> CACHE = new WeakHashMap<>();
     private static final Map<ServerLevel, Map<Long, Long>> ENERGY_TICKS = new WeakHashMap<>();
     private static final Map<ServerLevel, Map<Long, Integer>> STORAGE_OUTPUT = new WeakHashMap<>();
-    private static final Map<ServerLevel, Map<Long, Long>> DIESEL_LAST_BURN = new WeakHashMap<>();
+    private static final Map<ServerLevel, Map<Long, Integer>> ENERGY_REMAINDER_TICKS = new WeakHashMap<>();
+    private static final Map<ServerLevel, Map<Long, Integer>> DIESEL_RUN_TICKS = new WeakHashMap<>();
     private record GridSnapshot(Set<Long> generators, Set<Long> machines, Set<Long> storage,
                                 Set<Long> dieselBackups, Set<Long> electricBackups,
                                 int output, int demand, long key) {}
@@ -36,6 +37,7 @@ public final class PowerNetwork {
     public static void invalidate(ServerLevel level) {
         CACHE.remove(level);
         ENERGY_TICKS.remove(level);
+        ENERGY_REMAINDER_TICKS.remove(level);
         STORAGE_OUTPUT.remove(level);
     }
 
@@ -45,9 +47,11 @@ public final class PowerNetwork {
     }
 
     public static int getGeneratorOutputWatts(ServerLevel level, BlockPos generator) {
-        if (level.getBlockState(generator).is(ModBlocks.ADVANCED_GENERATOR.get())) return 3000;
-        return level.getBlockState(generator).is(ModBlocks.POWER_GENERATOR.get())
-                ? GENERATOR_OUTPUT_WATTS : 0;
+        boolean advanced = level.getBlockState(generator).is(ModBlocks.ADVANCED_GENERATOR.get());
+        boolean standard = level.getBlockState(generator).is(ModBlocks.POWER_GENERATOR.get());
+        if (!advanced && !standard) return 0;
+        if (PowerGridData.get(level).isGeneratorDisrupted(level, generator.asLong())) return 0;
+        return advanced ? 3000 : GENERATOR_OUTPUT_WATTS;
     }
 
     public static int getMachineDemandWatts(ServerLevel level, BlockPos pos) {
@@ -194,13 +198,30 @@ public final class PowerNetwork {
     private static void updateGridEnergy(ServerLevel level, GridSnapshot grid) {
         long now = level.getGameTime();
         Map<Long, Long> ticks = ENERGY_TICKS.computeIfAbsent(level, ignored -> new HashMap<>());
-        if (ticks.getOrDefault(grid.key(), Long.MIN_VALUE) == now) return;
-        ticks.put(grid.key(), now);
+        Long previous = ticks.put(grid.key(), now);
+        if (previous == null) {
+            STORAGE_OUTPUT.computeIfAbsent(level, ignored -> new HashMap<>()).put(grid.key(), 0);
+            return;
+        }
+
+        long elapsedTicks = now - previous;
+        if (elapsedTicks <= 0L) return;
+        Map<Long, Integer> remainders = ENERGY_REMAINDER_TICKS.computeIfAbsent(level, ignored -> new HashMap<>());
+        int carry = remainders.getOrDefault(grid.key(), 0);
+        if (elapsedTicks > 40L) {
+            elapsedTicks = 20L;
+            carry = 0;
+        }
+        long totalTicks = elapsedTicks + carry;
+        int elapsedSeconds = (int) (totalTicks / 20L);
+        remainders.put(grid.key(), (int) (totalTicks % 20L));
+        if (elapsedSeconds <= 0) return;
 
         PowerGridData data = PowerGridData.get(level);
-        int surplus = Math.max(0, grid.output() - grid.demand());
-        int deficit = Math.max(0, grid.demand() - grid.output());
-        int delivered = 0;
+        long surplusEnergy = (long) Math.max(0, grid.output() - grid.demand()) * elapsedSeconds;
+        long deficitEnergy = (long) Math.max(0, grid.demand() - grid.output()) * elapsedSeconds;
+        long deliveredEnergy = 0L;
+
         List<Long> stores = new ArrayList<>(grid.storage());
         stores.sort(Comparator.comparingInt(pos -> {
             var block = level.getBlockState(BlockPos.of(pos)).getBlock();
@@ -215,18 +236,20 @@ public final class PowerNetwork {
             PowerGridComponentBlock.Kind kind = component.kind();
             int current = data.getCharge(level, packed);
             int capacity = batteryCapacity(kind);
-            if (surplus > 0) {
-                int added = Math.min(Math.min(surplus, chargeRate(kind)), capacity - current);
+            if (surplusEnergy > 0L) {
+                long rateEnergy = (long) chargeRate(kind) * elapsedSeconds;
+                int added = (int) Math.min(Math.min(surplusEnergy, rateEnergy), capacity - current);
                 if (added > 0) {
                     data.setCharge(level, packed, current + added);
-                    surplus -= added;
+                    surplusEnergy -= added;
                 }
-            } else if (deficit > 0) {
-                int used = Math.min(Math.min(deficit, dischargeRate(kind)), current);
+            } else if (deficitEnergy > 0L) {
+                long rateEnergy = (long) dischargeRate(kind) * elapsedSeconds;
+                int used = (int) Math.min(Math.min(deficitEnergy, rateEnergy), current);
                 if (used > 0) {
                     data.setCharge(level, packed, current - used);
-                    deficit -= used;
-                    delivered += used;
+                    deficitEnergy -= used;
+                    deliveredEnergy += used;
                 }
             }
         }
@@ -236,40 +259,49 @@ public final class PowerNetwork {
         for (long packed : electricUnits) {
             if (!level.hasChunkAt(BlockPos.of(packed))) continue;
             int current = data.getCharge(level, packed);
-            if (surplus > 0) {
-                int added = Math.min(Math.min(surplus, 1000), 120000 - current);
-                if (added > 0) { data.setCharge(level, packed, current + added); surplus -= added; }
-            } else if (deficit > 0) {
-                int used = Math.min(Math.min(deficit, 2500), current);
-                if (used > 0) { data.setCharge(level, packed, current - used); deficit -= used; delivered += used; }
+            if (surplusEnergy > 0L) {
+                long rateEnergy = 1000L * elapsedSeconds;
+                int added = (int) Math.min(Math.min(surplusEnergy, rateEnergy), 120000 - current);
+                if (added > 0) {
+                    data.setCharge(level, packed, current + added);
+                    surplusEnergy -= added;
+                }
+            } else if (deficitEnergy > 0L) {
+                long rateEnergy = 2500L * elapsedSeconds;
+                int used = (int) Math.min(Math.min(deficitEnergy, rateEnergy), current);
+                if (used > 0) {
+                    data.setCharge(level, packed, current - used);
+                    deficitEnergy -= used;
+                    deliveredEnergy += used;
+                }
             }
         }
 
         int dieselOutput = 0;
-        if (deficit > 0) {
+        Map<Long, Integer> dieselRuntime = DIESEL_RUN_TICKS.computeIfAbsent(level, ignored -> new HashMap<>());
+        if (deficitEnergy > 0L) {
             List<Long> dieselUnits = new ArrayList<>(grid.dieselBackups());
             dieselUnits.sort(Long::compare);
             for (long packed : dieselUnits) {
                 if (!level.hasChunkAt(BlockPos.of(packed)) || data.getDieselFuel(level, packed) <= 0) continue;
-                int supplied = Math.min(2000, deficit);
+                int remainingWatts = (int) Math.min(Integer.MAX_VALUE,
+                        (deficitEnergy + elapsedSeconds - 1L) / elapsedSeconds);
+                int supplied = Math.min(2000, remainingWatts);
+                if (supplied <= 0) continue;
                 dieselOutput += supplied;
-                deficit -= supplied;
-                Map<Long, Long> lastBurns = DIESEL_LAST_BURN.computeIfAbsent(level, ignored -> new HashMap<>());
-                Long lastBurn = lastBurns.get(packed);
-                if (lastBurn == null) {
-                    lastBurns.put(packed, now);
-                } else if (now - lastBurn >= 1200L && data.consumeDieselFuel(level, packed)) {
-                    lastBurns.put(packed, now);
-                }
-                if (deficit <= 0) break;
+                deficitEnergy = Math.max(0L, deficitEnergy - (long) supplied * elapsedSeconds);
+                int runtime = dieselRuntime.getOrDefault(packed, 0) + elapsedSeconds * 20;
+                if (runtime >= 1200 && data.consumeDieselFuel(level, packed)) runtime -= 1200;
+                dieselRuntime.put(packed, runtime);
+                if (deficitEnergy <= 0L) break;
             }
         }
-        STORAGE_OUTPUT.computeIfAbsent(level, ignored -> new HashMap<>())
-                .put(grid.key(), delivered + dieselOutput);
+
+        int storedOutput = (int) Math.min(Integer.MAX_VALUE, deliveredEnergy / elapsedSeconds) + dieselOutput;
+        STORAGE_OUTPUT.computeIfAbsent(level, ignored -> new HashMap<>()).put(grid.key(), storedOutput);
     }
 
     private static int effectiveOutput(ServerLevel level, GridSnapshot grid) {
-        updateGridEnergy(level, grid);
         return (int) Math.min(Integer.MAX_VALUE, (long) grid.output()
                 + STORAGE_OUTPUT.getOrDefault(level, Map.of()).getOrDefault(grid.key(), 0));
     }
@@ -309,8 +341,11 @@ public final class PowerNetwork {
         if (!level.getBlockState(station).is(ModBlocks.RESEARCH_STATION.get())) return 0;
         GridSnapshot grid = gridFor(level, station);
         int output = effectiveOutput(level, grid);
-        if (output <= 0 || !grid.machines().contains(station.asLong())) return 0;
-        return output;
+        int demand = getMachineDemandWatts(level, station);
+        if (output <= 0 || demand <= 0 || grid.demand() <= 0
+                || !grid.machines().contains(station.asLong())) return 0;
+        double allocation = (double) demand * output / grid.demand();
+        return (int) Math.min(Integer.MAX_VALUE, Math.floor(allocation));
     }
 
     public static int getMachineReceivedWatts(ServerLevel level, BlockPos machine) {

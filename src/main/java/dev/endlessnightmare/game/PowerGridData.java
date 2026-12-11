@@ -17,6 +17,7 @@ public final class PowerGridData extends SavedData {
     private static final int MAX_DIESEL_FUEL = 64;
     private final Map<String, Integer> charge = new HashMap<>();
     private final Map<String, Integer> dieselFuel = new HashMap<>();
+    private final Map<String, Long> generatorDisruptions = new HashMap<>();
 
     private static final Factory<PowerGridData> FACTORY = new Factory<>(
             PowerGridData::new, PowerGridData::load, null);
@@ -43,6 +44,14 @@ public final class PowerGridData extends SavedData {
             long position = entry.getLong("Position");
             int amount = Math.max(0, Math.min(MAX_DIESEL_FUEL, entry.getInt("Amount")));
             if (amount > 0) data.dieselFuel.put(dimension + "|" + position, amount);
+        }
+        ListTag disruptedEntries = tag.getList("DisruptedGenerators", Tag.TAG_COMPOUND);
+        for (int i = 0; i < disruptedEntries.size(); i++) {
+            CompoundTag entry = disruptedEntries.getCompound(i);
+            String dimension = entry.getString("Dimension");
+            long position = entry.getLong("Position");
+            long until = Math.max(0L, entry.getLong("Until"));
+            if (until > 0L) data.generatorDisruptions.put(dimension + "|" + position, until);
         }
         return data;
     }
@@ -77,6 +86,20 @@ public final class PowerGridData extends SavedData {
             }
         });
         tag.put("DieselFuel", fuelEntries);
+        ListTag disruptedEntries = new ListTag();
+        generatorDisruptions.forEach((key, until) -> {
+            int separator = key.lastIndexOf('|');
+            if (separator <= 0 || until <= 0L) return;
+            try {
+                CompoundTag entry = new CompoundTag();
+                entry.putString("Dimension", key.substring(0, separator));
+                entry.putLong("Position", Long.parseLong(key.substring(separator + 1)));
+                entry.putLong("Until", until);
+                disruptedEntries.add(entry);
+            } catch (NumberFormatException ignored) {
+            }
+        });
+        tag.put("DisruptedGenerators", disruptedEntries);
         return tag;
     }
 
@@ -109,6 +132,28 @@ public final class PowerGridData extends SavedData {
         return true;
     }
 
+    public boolean isGeneratorDisrupted(ServerLevel level, long position) {
+        String key = key(level, position);
+        Long until = generatorDisruptions.get(key);
+        if (until == null) return false;
+        if (level.getGameTime() >= until) {
+            generatorDisruptions.remove(key);
+            setDirty();
+            return false;
+        }
+        return true;
+    }
+
+    public void disruptGenerator(ServerLevel level, long position, long durationTicks) {
+        if (durationTicks <= 0L) return;
+        String key = key(level, position);
+        long until = level.getGameTime() + durationTicks;
+        if (until > generatorDisruptions.getOrDefault(key, 0L)) {
+            generatorDisruptions.put(key, until);
+            setDirty();
+        }
+    }
+
     public int getDieselFuel(ServerLevel level, long position) {
         return dieselFuel.getOrDefault(key(level, position), 0);
     }
@@ -138,6 +183,7 @@ public final class PowerGridData extends SavedData {
     public void remove(ServerLevel level, long position) {
         boolean changed = charge.remove(key(level, position)) != null;
         changed |= dieselFuel.remove(key(level, position)) != null;
+        changed |= generatorDisruptions.remove(key(level, position)) != null;
         if (changed) setDirty();
     }
 }
