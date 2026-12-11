@@ -18,6 +18,11 @@ public final class ResearchMenuService {
             new Technology("improved_targeting", "turrets", "Improved Targeting", 200, "More accurate automated defenses."),
             new Technology("heavy_turrets", "turrets", "Heavy Turrets", 600, "Research for heavier turret platforms."),
             new Technology("advanced_turrets", "turrets", "Advanced Turrets", 1500, "Advanced automated defense designs."),
+            new Technology("power_distribution", "machines", "Power Distribution", 25, "Unlocks Junction Boxes, Transformers, and Power Switches."),
+            new Technology("battery_storage", "machines", "Battery Storage", 25, "Unlocks Battery Banks and Capacitors."),
+            new Technology("large_battery_storage", "machines", "Large Battery Storage", 40, "Unlocks Large Battery Banks."),
+            new Technology("diesel_backup", "machines", "Diesel Backup Systems", 50, "Unlocks fuel-powered emergency generators."),
+            new Technology("electrical_backup", "machines", "Electrical Backup Systems", 70, "Unlocks rechargeable emergency generators."),
             new Technology("industrial_power", "machines", "Industrial Power", 250, "Improved industrial power equipment."),
             new Technology("advanced_generators", "machines", "Advanced Generators", 750, "Higher-output generator designs."),
             new Technology("experimental_machinery", "machines", "Experimental Machinery", 1800, "Research into high-end machinery.")

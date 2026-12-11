@@ -1,6 +1,7 @@
 package dev.endlessnightmare.game;
 
 import dev.endlessnightmare.registry.ModBlocks;
+import dev.endlessnightmare.block.PowerGridComponentBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -90,7 +91,29 @@ public final class PowerNetwork {
                     generators.add(next.asLong());
                 } else if (getMachineDemandWatts(level, next) > 0) {
                     machines.add(next.asLong());
-                }
+                } else if (level.getBlockState(next).getBlock() instanceof PowerGridComponentBlock component) {
+                    PowerGridComponentBlock.Kind kind = component.kind();
+                    if (kind == PowerGridComponentBlock.Kind.SWITCH
+                            && !level.getBlockState(next).getValue(PowerGridComponentBlock.ENABLED)) continue;
+                    if (kind == PowerGridComponentBlock.Kind.JUNCTION || kind == PowerGridComponentBlock.Kind.SWITCH) {
+                        for (Direction branch : Direction.values()) {
+                            BlockPos branchCable = next.relative(branch);
+                            if (level.hasChunkAt(branchCable)
+                                    && level.getBlockState(branchCable).is(ModBlocks.POWER_CABLE.get())
+                                    && cables.add(branchCable.asLong())) queue.addLast(branchCable.immutable());
+                        }
+                    } else if (kind == PowerGridComponentBlock.Kind.TRANSFORMER) {
+                        Direction connectedSide = direction.getOpposite();
+                        Direction output = level.getBlockState(next).getValue(PowerGridComponentBlock.FACING);
+                        if (connectedSide == output || connectedSide == output.getOpposite()) {
+                            for (Direction side : new Direction[]{output, output.getOpposite()}) {
+                                BlockPos branchCable = next.relative(side);
+                                if (level.hasChunkAt(branchCable)
+                                        && level.getBlockState(branchCable).is(ModBlocks.POWER_CABLE.get())
+                                        && cables.add(branchCable.asLong())) queue.addLast(branchCable.immutable());
+                            }
+                        }
+                    }
             }
         }
 

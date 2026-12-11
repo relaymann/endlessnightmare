@@ -147,6 +147,11 @@ public final class GameCommands {
                                     + " | Electric Fence " + price(EndlessWorldData.get(context.getSource().getLevel()), ENConfig.ELECTRIC_FENCE_PRICE.get())
                                     + " | Research Station 32 | Research Table 5"
                                     + " | Advanced Generator 1500 (research required) | Heavy Turret 1200 (research required)"
+                                    + (EndlessWorldData.get(context.getSource().getLevel()).hasResearch(context.getSource().getPlayerOrException().getUUID(), "power_distribution") ? " | Junction Box 15 | Transformer 25 | Power Switch 10" : "")
+                                    + (EndlessWorldData.get(context.getSource().getLevel()).hasResearch(context.getSource().getPlayerOrException().getUUID(), "battery_storage") ? " | Battery Bank 35 | Capacitor 30" : "")
+                                    + (EndlessWorldData.get(context.getSource().getLevel()).hasResearch(context.getSource().getPlayerOrException().getUUID(), "large_battery_storage") ? " | Large Battery Bank 55" : "")
+                                    + (EndlessWorldData.get(context.getSource().getLevel()).hasResearch(context.getSource().getPlayerOrException().getUUID(), "diesel_backup") ? " | Diesel Backup Generator 75 | Diesel Fuel 5" : "")
+                                    + (EndlessWorldData.get(context.getSource().getLevel()).hasResearch(context.getSource().getPlayerOrException().getUUID(), "electrical_backup") ? " | Electrical Backup Generator 100" : "")
                                     + (EndlessWorldData.get(context.getSource().getLevel()).hasResearch(context.getSource().getPlayerOrException().getUUID(), "heavy_manned_weaponry") ? " | Heavy Manual Cannon 90 (research unlocked)" : "")), false);
                     return Command.SINGLE_SUCCESS;
                 })
@@ -191,7 +196,16 @@ public final class GameCommands {
                         .then(Commands.literal("heavy_turret")
                                 .executes(context -> purchaseResearched(context, ModItems.HEAVY_TURRET.get(), 1200.0D, "Heavy Turret", "heavy_turrets")))
                         .then(Commands.literal("heavy_manual_cannon")
-                                .executes(context -> purchaseResearched(context, ModItems.HEAVY_MANUAL_CANNON.get(), 90.0D, "Heavy Manual Cannon", "heavy_manned_weaponry")))));
+                                .executes(context -> purchaseResearched(context, ModItems.HEAVY_MANUAL_CANNON.get(), 90.0D, "Heavy Manual Cannon", "heavy_manned_weaponry")))
+                        .then(Commands.literal("junction_box").executes(context -> purchaseResearched(context, ModItems.JUNCTION_BOX.get(), 15.0D, "Junction Box", "power_distribution")))
+                        .then(Commands.literal("transformer").executes(context -> purchaseResearched(context, ModItems.TRANSFORMER.get(), 25.0D, "Transformer", "power_distribution")))
+                        .then(Commands.literal("power_switch").executes(context -> purchaseResearched(context, ModItems.POWER_SWITCH.get(), 10.0D, "Power Switch", "power_distribution")))
+                        .then(Commands.literal("battery_bank").executes(context -> purchaseResearched(context, ModItems.BATTERY_BANK.get(), 35.0D, "Battery Bank", "battery_storage")))
+                        .then(Commands.literal("large_battery_bank").executes(context -> purchaseResearched(context, ModItems.LARGE_BATTERY_BANK.get(), 55.0D, "Large Battery Bank", "large_battery_storage")))
+                        .then(Commands.literal("capacitor").executes(context -> purchaseResearched(context, ModItems.CAPACITOR.get(), 30.0D, "Capacitor", "battery_storage")))
+                        .then(Commands.literal("diesel_backup_generator").executes(context -> purchaseResearched(context, ModItems.DIESEL_BACKUP_GENERATOR.get(), 75.0D, "Diesel Backup Generator", "diesel_backup")))
+                        .then(Commands.literal("electrical_backup_generator").executes(context -> purchaseResearched(context, ModItems.ELECTRICAL_BACKUP_GENERATOR.get(), 100.0D, "Electrical Backup Generator", "electrical_backup")))
+                        .then(Commands.literal("diesel_fuel").executes(context -> purchaseResearched(context, ModItems.DIESEL_FUEL.get(), 5.0D, "Diesel Fuel", "diesel_backup")))));
 
         event.getDispatcher().register(Commands.literal("research")
                 .executes(context -> ResearchMenuService.open(context.getSource().getPlayerOrException()))

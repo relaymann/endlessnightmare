@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "facing=north,enabled=true": {
+      "model": "endlessnightmare:block/capacitor",
+      "y": 0
+    },
+    "facing=north,enabled=false": {
+      "model": "endlessnightmare:block/capacitor",
+      "y": 0
+    },
+    "facing=east,enabled=true": {
+      "model": "endlessnightmare:block/capacitor",
+      "y": 90
+    },
+    "facing=east,enabled=false": {
+      "model": "endlessnightmare:block/capacitor",
+      "y": 90
+    },
+    "facing=south,enabled=true": {
+      "model": "endlessnightmare:block/capacitor",
+      "y": 180
+    },
+    "facing=south,enabled=false": {
+      "model": "endlessnightmare:block/capacitor",
+      "y": 180
+    },
+    "facing=west,enabled=true": {
+      "model": "endlessnightmare:block/capacitor",
+      "y": 270
+    },
+    "facing=west,enabled=false": {
+      "model": "endlessnightmare:block/capacitor",
+      "y": 270
+    }
+  }
+}

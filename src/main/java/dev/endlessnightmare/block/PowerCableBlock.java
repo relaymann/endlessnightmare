@@ -109,7 +109,15 @@ public final class PowerCableBlock extends Block {
                 || state.is(dev.endlessnightmare.registry.ModBlocks.HEAVY_TURRET.get())
                 || state.is(dev.endlessnightmare.registry.ModBlocks.RESEARCH_STATION.get())
                 || state.is(dev.endlessnightmare.registry.ModBlocks.SPIKE_TRAP.get())
-                || state.is(dev.endlessnightmare.registry.ModBlocks.ELECTRIC_FENCE.get());
+                || state.is(dev.endlessnightmare.registry.ModBlocks.ELECTRIC_FENCE.get())
+                || state.is(dev.endlessnightmare.registry.ModBlocks.JUNCTION_BOX.get())
+                || state.is(dev.endlessnightmare.registry.ModBlocks.TRANSFORMER.get())
+                || state.is(dev.endlessnightmare.registry.ModBlocks.POWER_SWITCH.get())
+                || state.is(dev.endlessnightmare.registry.ModBlocks.BATTERY_BANK.get())
+                || state.is(dev.endlessnightmare.registry.ModBlocks.LARGE_BATTERY_BANK.get())
+                || state.is(dev.endlessnightmare.registry.ModBlocks.CAPACITOR.get())
+                || state.is(dev.endlessnightmare.registry.ModBlocks.DIESEL_BACKUP_GENERATOR.get())
+                || state.is(dev.endlessnightmare.registry.ModBlocks.ELECTRICAL_BACKUP_GENERATOR.get());
     }
 
     @Override

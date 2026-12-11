@@ -46,6 +46,16 @@ public final class ModItems {
     public static final Supplier<Item> HEAVY_TURRET = ITEMS.register("heavy_turret", () ->
             new BlockItem(ModBlocks.HEAVY_TURRET.get(), new Item.Properties()));
 
+    public static final Supplier<Item> JUNCTION_BOX = ITEMS.register("junction_box", () -> new BlockItem(ModBlocks.JUNCTION_BOX.get(), new Item.Properties()));
+    public static final Supplier<Item> TRANSFORMER = ITEMS.register("transformer", () -> new BlockItem(ModBlocks.TRANSFORMER.get(), new Item.Properties()));
+    public static final Supplier<Item> POWER_SWITCH = ITEMS.register("power_switch", () -> new BlockItem(ModBlocks.POWER_SWITCH.get(), new Item.Properties()));
+    public static final Supplier<Item> BATTERY_BANK = ITEMS.register("battery_bank", () -> new BlockItem(ModBlocks.BATTERY_BANK.get(), new Item.Properties()));
+    public static final Supplier<Item> LARGE_BATTERY_BANK = ITEMS.register("large_battery_bank", () -> new BlockItem(ModBlocks.LARGE_BATTERY_BANK.get(), new Item.Properties()));
+    public static final Supplier<Item> CAPACITOR = ITEMS.register("capacitor", () -> new BlockItem(ModBlocks.CAPACITOR.get(), new Item.Properties()));
+    public static final Supplier<Item> DIESEL_BACKUP_GENERATOR = ITEMS.register("diesel_backup_generator", () -> new BlockItem(ModBlocks.DIESEL_BACKUP_GENERATOR.get(), new Item.Properties()));
+    public static final Supplier<Item> ELECTRICAL_BACKUP_GENERATOR = ITEMS.register("electrical_backup_generator", () -> new BlockItem(ModBlocks.ELECTRICAL_BACKUP_GENERATOR.get(), new Item.Properties()));
+    public static final Supplier<Item> DIESEL_FUEL = ITEMS.register("diesel_fuel", () -> new Item(new Item.Properties()));
+
     private ModItems() {
     }
 }

@@ -15,6 +15,7 @@ import dev.endlessnightmare.block.ResearchStationBlock;
 import dev.endlessnightmare.block.ResearchTableBlock;
 import dev.endlessnightmare.block.AdvancedGeneratorBlock;
 import dev.endlessnightmare.block.HeavyTurretBlock;
+import dev.endlessnightmare.block.PowerGridComponentBlock;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -42,6 +43,14 @@ public final class ModBlocks {
     public static final Supplier<Block> RESEARCH_TABLE = BLOCKS.register("research_table", ResearchTableBlock::new);
     public static final Supplier<Block> ADVANCED_GENERATOR = BLOCKS.register("advanced_generator", AdvancedGeneratorBlock::new);
     public static final Supplier<Block> HEAVY_TURRET = BLOCKS.register("heavy_turret", HeavyTurretBlock::new);
+    public static final Supplier<Block> JUNCTION_BOX = BLOCKS.register("junction_box", () -> new PowerGridComponentBlock(PowerGridComponentBlock.Kind.JUNCTION));
+    public static final Supplier<Block> TRANSFORMER = BLOCKS.register("transformer", () -> new PowerGridComponentBlock(PowerGridComponentBlock.Kind.TRANSFORMER));
+    public static final Supplier<Block> POWER_SWITCH = BLOCKS.register("power_switch", () -> new PowerGridComponentBlock(PowerGridComponentBlock.Kind.SWITCH));
+    public static final Supplier<Block> BATTERY_BANK = BLOCKS.register("battery_bank", () -> new PowerGridComponentBlock(PowerGridComponentBlock.Kind.BATTERY));
+    public static final Supplier<Block> LARGE_BATTERY_BANK = BLOCKS.register("large_battery_bank", () -> new PowerGridComponentBlock(PowerGridComponentBlock.Kind.LARGE_BATTERY));
+    public static final Supplier<Block> CAPACITOR = BLOCKS.register("capacitor", () -> new PowerGridComponentBlock(PowerGridComponentBlock.Kind.CAPACITOR));
+    public static final Supplier<Block> DIESEL_BACKUP_GENERATOR = BLOCKS.register("diesel_backup_generator", () -> new PowerGridComponentBlock(PowerGridComponentBlock.Kind.DIESEL_BACKUP));
+    public static final Supplier<Block> ELECTRICAL_BACKUP_GENERATOR = BLOCKS.register("electrical_backup_generator", () -> new PowerGridComponentBlock(PowerGridComponentBlock.Kind.ELECTRIC_BACKUP));
 
     private ModBlocks() {}
 }
