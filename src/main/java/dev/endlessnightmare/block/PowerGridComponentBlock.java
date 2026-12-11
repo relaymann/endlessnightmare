@@ -1,13 +1,18 @@
 package dev.endlessnightmare.block;
 
 import com.mojang.serialization.MapCodec;
+import dev.endlessnightmare.game.PowerGridData;
 import dev.endlessnightmare.game.PowerNetwork;
+import dev.endlessnightmare.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -54,6 +59,23 @@ public final class PowerGridComponentBlock extends Block {
     }
 
     @Override
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                          Player player, InteractionHand hand, BlockHitResult hit) {
+        if (kind == Kind.DIESEL_BACKUP && stack.is(ModItems.DIESEL_FUEL.get()) && level instanceof ServerLevel serverLevel) {
+            int inserted = PowerGridData.get(serverLevel).addDieselFuel(serverLevel, pos.asLong(), stack.getCount());
+            if (inserted > 0) {
+                if (!player.getAbilities().instabuild) stack.shrink(inserted);
+                player.displayClientMessage(Component.literal("Diesel Fuel loaded · "
+                        + PowerGridData.get(serverLevel).getDieselFuel(serverLevel, pos.asLong()) + " stored"), true);
+                return InteractionResult.SUCCESS;
+            }
+            player.displayClientMessage(Component.literal("Diesel fuel tank is full."), true);
+            return InteractionResult.SUCCESS;
+        }
+        return super.useItemOn(stack, state, level, pos, player, hand, hit);
+    }
+
+    @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
                                                 Player player, BlockHitResult hit) {
         if (kind == Kind.SWITCH) {
@@ -61,18 +83,23 @@ public final class PowerGridComponentBlock extends Block {
                 BlockState updated = state.cycle(ENABLED);
                 level.setBlock(pos, updated, 3);
                 if (level instanceof ServerLevel serverLevel) PowerNetwork.invalidate(serverLevel);
-                player.displayClientMessage(Component.literal("Power Switch " +
-                        (updated.getValue(ENABLED) ? "ON" : "OFF")), true);
+                player.displayClientMessage(Component.literal("Power Switch "
+                        + (updated.getValue(ENABLED) ? "ON" : "OFF")), true);
             }
         } else if (!level.isClientSide) {
             String message = switch (kind) {
                 case JUNCTION -> "Junction Box · branches connected cable runs.";
                 case TRANSFORMER -> "Transformer · facing marks the output side; the opposite side is the input.";
-                case BATTERY -> "Battery Bank · stores surplus grid power.";
-                case LARGE_BATTERY -> "Large Battery Bank · expanded energy storage.";
-                case CAPACITOR -> "Capacitor · fast-response stored power.";
-                case DIESEL_BACKUP -> "Diesel Backup Generator · requires Diesel Fuel.";
-                case ELECTRIC_BACKUP -> "Electrical Backup Generator · charges from the main grid.";
+                case BATTERY, LARGE_BATTERY, CAPACITOR, ELECTRIC_BACKUP -> {
+                    int stored = level instanceof ServerLevel serverLevel
+                            ? PowerGridData.get(serverLevel).getCharge(serverLevel, pos.asLong()) : 0;
+                    yield "Stored energy · " + stored + " W·s";
+                }
+                case DIESEL_BACKUP -> {
+                    int fuel = level instanceof ServerLevel serverLevel
+                            ? PowerGridData.get(serverLevel).getDieselFuel(serverLevel, pos.asLong()) : 0;
+                    yield "Diesel Backup Generator · fuel: " + fuel;
+                }
                 default -> "Power component.";
             };
             player.displayClientMessage(Component.literal(message), true);
@@ -83,8 +110,17 @@ public final class PowerGridComponentBlock extends Block {
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         super.onPlace(state, level, pos, oldState, movedByPiston);
-        if (!level.isClientSide && !state.is(oldState.getBlock()) && level instanceof ServerLevel serverLevel)
+        if (!level.isClientSide && !state.is(oldState.getBlock()) && level instanceof ServerLevel serverLevel) {
             PowerNetwork.invalidate(serverLevel);
+            level.scheduleTick(pos, this, 20);
+        }
+    }
+
+    @Override
+    public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (!state.is(this)) return;
+        PowerNetwork.tickGrid(level, pos);
+        level.scheduleTick(pos, this, 20);
     }
 
     @Override

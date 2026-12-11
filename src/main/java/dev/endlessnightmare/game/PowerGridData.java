@@ -13,7 +13,10 @@ import java.util.Map;
 
 public final class PowerGridData extends SavedData {
     private static final String DATA_NAME = EndlessNightmare.MOD_ID + "_power";
+    private static final int MAX_STORED_ENERGY = 250_000;
+    private static final int MAX_DIESEL_FUEL = 64;
     private final Map<String, Integer> charge = new HashMap<>();
+    private final Map<String, Integer> dieselFuel = new HashMap<>();
 
     private static final Factory<PowerGridData> FACTORY = new Factory<>(
             PowerGridData::new, PowerGridData::load, null);
@@ -30,10 +33,16 @@ public final class PowerGridData extends SavedData {
             long position = entry.getLong("Position");
             String dimension = entry.contains("Dimension", Tag.TAG_STRING)
                     ? entry.getString("Dimension") : "minecraft:overworld";
-            int amount = Math.max(0, Math.min(3000, entry.getInt("Charge")));
-            if (amount > 0) {
-                data.charge.put(dimension + "|" + position, amount);
-            }
+            int amount = Math.max(0, Math.min(MAX_STORED_ENERGY, entry.getInt("Charge")));
+            if (amount > 0) data.charge.put(dimension + "|" + position, amount);
+        }
+        ListTag fuelEntries = tag.getList("DieselFuel", Tag.TAG_COMPOUND);
+        for (int i = 0; i < fuelEntries.size(); i++) {
+            CompoundTag entry = fuelEntries.getCompound(i);
+            String dimension = entry.getString("Dimension");
+            long position = entry.getLong("Position");
+            int amount = Math.max(0, Math.min(MAX_DIESEL_FUEL, entry.getInt("Amount")));
+            if (amount > 0) data.dieselFuel.put(dimension + "|" + position, amount);
         }
         return data;
     }
@@ -44,9 +53,9 @@ public final class PowerGridData extends SavedData {
         charge.forEach((key, amount) -> {
             int separator = key.lastIndexOf('|');
             if (separator <= 0) return;
-            CompoundTag entry = new CompoundTag();
-            entry.putString("Dimension", key.substring(0, separator));
             try {
+                CompoundTag entry = new CompoundTag();
+                entry.putString("Dimension", key.substring(0, separator));
                 entry.putLong("Position", Long.parseLong(key.substring(separator + 1)));
                 entry.putInt("Charge", amount);
                 entries.add(entry);
@@ -54,6 +63,20 @@ public final class PowerGridData extends SavedData {
             }
         });
         tag.put("Generators", entries);
+        ListTag fuelEntries = new ListTag();
+        dieselFuel.forEach((key, amount) -> {
+            int separator = key.lastIndexOf('|');
+            if (separator <= 0) return;
+            try {
+                CompoundTag entry = new CompoundTag();
+                entry.putString("Dimension", key.substring(0, separator));
+                entry.putLong("Position", Long.parseLong(key.substring(separator + 1)));
+                entry.putInt("Amount", amount);
+                fuelEntries.add(entry);
+            } catch (NumberFormatException ignored) {
+            }
+        });
+        tag.put("DieselFuel", fuelEntries);
         return tag;
     }
 
@@ -67,7 +90,7 @@ public final class PowerGridData extends SavedData {
 
     public void setCharge(ServerLevel level, long position, int amount) {
         String key = key(level, position);
-        int value = Math.max(0, Math.min(3000, amount));
+        int value = Math.max(0, Math.min(MAX_STORED_ENERGY, amount));
         if (value == 0) {
             if (charge.remove(key) != null) setDirty();
         } else if (!Integer.valueOf(value).equals(charge.put(key, value))) {
@@ -81,11 +104,40 @@ public final class PowerGridData extends SavedData {
         int current = charge.getOrDefault(key, 0);
         if (current < amount) return false;
         charge.put(key, current - amount);
+        if (current == amount) charge.remove(key);
+        setDirty();
+        return true;
+    }
+
+    public int getDieselFuel(ServerLevel level, long position) {
+        return dieselFuel.getOrDefault(key(level, position), 0);
+    }
+
+    public int addDieselFuel(ServerLevel level, long position, int amount) {
+        if (amount <= 0) return 0;
+        String key = key(level, position);
+        int current = dieselFuel.getOrDefault(key, 0);
+        int inserted = Math.min(amount, MAX_DIESEL_FUEL - current);
+        if (inserted > 0) {
+            dieselFuel.put(key, current + inserted);
+            setDirty();
+        }
+        return inserted;
+    }
+
+    public boolean consumeDieselFuel(ServerLevel level, long position) {
+        String key = key(level, position);
+        int current = dieselFuel.getOrDefault(key, 0);
+        if (current <= 0) return false;
+        if (current == 1) dieselFuel.remove(key);
+        else dieselFuel.put(key, current - 1);
         setDirty();
         return true;
     }
 
     public void remove(ServerLevel level, long position) {
-        if (charge.remove(key(level, position)) != null) setDirty();
+        boolean changed = charge.remove(key(level, position)) != null;
+        changed |= dieselFuel.remove(key(level, position)) != null;
+        if (changed) setDirty();
     }
 }
