@@ -52,6 +52,16 @@ public final class PowerNetwork {
         return 0;
     }
 
+    private static void addGenerator(ServerLevel level, BlockPos generator, Set<Long> generators, Set<Long> machines) {
+        generators.add(generator.asLong());
+        for (Direction direction : Direction.values()) {
+            BlockPos adjacent = generator.relative(direction);
+            if (level.hasChunkAt(adjacent) && getMachineDemandWatts(level, adjacent) > 0) {
+                machines.add(adjacent.asLong());
+            }
+        }
+    }
+
     private static GridSnapshot discoverGrid(ServerLevel level, BlockPos origin) {
         Set<Long> cables = new HashSet<>();
         Set<Long> generators = new HashSet<>();
@@ -67,7 +77,7 @@ public final class PowerNetwork {
             if (level.getBlockState(adjacent).is(ModBlocks.POWER_CABLE.get())) {
                 if (cables.add(adjacent.asLong())) queue.addLast(adjacent.immutable());
             } else if (isGenerator(level, adjacent)) {
-                generators.add(adjacent.asLong());
+                addGenerator(level, adjacent, generators, machines);
             }
         }
 
@@ -80,7 +90,7 @@ public final class PowerNetwork {
                 if (level.getBlockState(next).is(ModBlocks.POWER_CABLE.get())) {
                     if (cables.add(next.asLong())) queue.addLast(next.immutable());
                 } else if (isGenerator(level, next)) {
-                    generators.add(next.asLong());
+                    addGenerator(level, next, generators, machines);
                 } else if (getMachineDemandWatts(level, next) > 0) {
                     machines.add(next.asLong());
                 }
