@@ -309,9 +309,8 @@ public final class PowerNetwork {
         if (!level.getBlockState(station).is(ModBlocks.RESEARCH_STATION.get())) return 0;
         GridSnapshot grid = gridFor(level, station);
         int output = effectiveOutput(level, grid);
-        if (output <= 0 || grid.demand() <= 0 || !grid.machines().contains(station.asLong())) return 0;
-        double suppliedShare = (double) getMachineDemandWatts(level, station) * ((double) output / grid.demand());
-        return (int) Math.min(Integer.MAX_VALUE, Math.floor(suppliedShare));
+        if (output <= 0 || !grid.machines().contains(station.asLong())) return 0;
+        return output;
     }
 
     public static int getMachineReceivedWatts(ServerLevel level, BlockPos machine) {
