@@ -82,6 +82,9 @@ public final class ResearchMenu extends ChestMenu {
     @Override
     public void clicked(int slotId, int button, ClickType clickType, Player player) {
         if (slotId >= 0 && slotId < 27) {
+            if (clickType != ClickType.PICKUP || button != 0) {
+                return;
+            }
             if (player instanceof ServerPlayer serverPlayer) {
                 if (slotId == 0) category = "weaponry";
                 else if (slotId == 1) category = "turrets";
