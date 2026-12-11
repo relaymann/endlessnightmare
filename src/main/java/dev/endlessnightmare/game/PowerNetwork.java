@@ -376,7 +376,8 @@ public final class PowerNetwork {
         if (output <= 0 || demand <= 0 || grid.demand() <= 0
                 || !grid.machines().contains(station.asLong())) return 0;
         double allocation = (double) demand * output / grid.demand();
-        return (int) Math.min(Integer.MAX_VALUE, Math.floor(allocation));
+        int maximumAllocation = (int) Math.ceil(demand * 1.5D);
+        return (int) Math.max(0L, Math.min(maximumAllocation, (long) Math.floor(allocation)));
     }
 
     public static int getMachineReceivedWatts(ServerLevel level, BlockPos machine) {
