@@ -62,7 +62,12 @@ public final class GameEvents {
     @SubscribeEvent
     public static void onBlockBreak(BlockEvent.BreakEvent event) {
         if (event.getLevel() instanceof ServerLevel level) {
-            if (affectsPowerNetwork(level.getBlockState(event.getPos()))) PowerNetwork.invalidate(level);
+            var state = level.getBlockState(event.getPos());
+            if (state.is(ModBlocks.BASE_CORE.get())) {
+                EndlessWorldData.get(level).failWorld(level, "The Base Core has been destroyed.");
+                return;
+            }
+            if (affectsPowerNetwork(state)) PowerNetwork.invalidate(level);
             EnemyTactics.reportNoise(level, event.getPos(), 24.0D);
         }
     }
@@ -195,7 +200,14 @@ public final class GameEvents {
     @SubscribeEvent
     public static void onExplosion(ExplosionEvent.Detonate event) {
         if (event.getLevel() instanceof ServerLevel level) {
-            event.getExplosion().getToBlow().stream().findFirst()
+            var affectedBlocks = event.getExplosion().getToBlow();
+            for (BlockPos pos : affectedBlocks) {
+                if (level.getBlockState(pos).is(ModBlocks.BASE_CORE.get())) {
+                    EndlessWorldData.get(level).failWorld(level, "The Base Core has been destroyed.");
+                    break;
+                }
+            }
+            affectedBlocks.stream().findFirst()
                     .ifPresent(pos -> EnemyTactics.reportNoise(level, pos, 48.0D));
         }
     }
