@@ -38,10 +38,31 @@ public final class GameEvents {
     }
 
 
+    private static boolean affectsPowerNetwork(net.minecraft.world.level.block.state.BlockState state) {
+        return state.is(ModBlocks.POWER_GENERATOR.get())
+                || state.is(ModBlocks.ADVANCED_GENERATOR.get())
+                || state.is(ModBlocks.POWER_CABLE.get())
+                || state.is(ModBlocks.ELECTRIC_FENCE.get())
+                || state.is(ModBlocks.RESEARCH_STATION.get())
+                || state.is(ModBlocks.SPIKE_TRAP.get())
+                || state.is(ModBlocks.MACHINE_GUN_TURRET.get())
+                || state.is(ModBlocks.SNIPER_TURRET.get())
+                || state.is(ModBlocks.CANNON_TURRET.get())
+                || state.is(ModBlocks.HEAVY_TURRET.get())
+                || state.is(ModBlocks.JUNCTION_BOX.get())
+                || state.is(ModBlocks.TRANSFORMER.get())
+                || state.is(ModBlocks.POWER_SWITCH.get())
+                || state.is(ModBlocks.BATTERY_BANK.get())
+                || state.is(ModBlocks.LARGE_BATTERY_BANK.get())
+                || state.is(ModBlocks.CAPACITOR.get())
+                || state.is(ModBlocks.DIESEL_BACKUP_GENERATOR.get())
+                || state.is(ModBlocks.ELECTRICAL_BACKUP_GENERATOR.get());
+    }
+
     @SubscribeEvent
     public static void onBlockBreak(BlockEvent.BreakEvent event) {
         if (event.getLevel() instanceof ServerLevel level) {
-            PowerNetwork.invalidate(level);
+            if (affectsPowerNetwork(level.getBlockState(event.getPos()))) PowerNetwork.invalidate(level);
             EnemyTactics.reportNoise(level, event.getPos(), 24.0D);
         }
     }
@@ -49,7 +70,7 @@ public final class GameEvents {
     @SubscribeEvent
     public static void onBlockPlace(BlockEvent.EntityPlaceEvent event) {
         if (event.getLevel() instanceof ServerLevel level) {
-            PowerNetwork.invalidate(level);
+            if (affectsPowerNetwork(level.getBlockState(event.getPos()))) PowerNetwork.invalidate(level);
             EnemyTactics.reportNoise(level, event.getPos(), 20.0D);
         }
     }
