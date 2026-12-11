@@ -210,7 +210,10 @@ public final class WaveSpawnDirector {
                     level.random.nextFloat() * 360.0F, 0.0F);
             if (!level.noCollision(enemy)) continue;
 
-            enemy.getPersistentData().putString("EndlessRank", titan || siege ? eliteRank(wave) : runner ? regularRank(Math.max(5, wave)) : regularRank(wave));
+            boolean eliteEnemy = titan || siege && enemy instanceof SiegebreakerEntity;
+            boolean runnerEnemy = runner && enemy.getType() == ModEntities.HOLLOW.get();
+            enemy.getPersistentData().putString("EndlessRank", eliteEnemy ? eliteRank(wave)
+                    : runnerEnemy ? regularRank(Math.max(5, wave)) : regularRank(wave));
             enemy.getPersistentData().putBoolean("EndlessWaveEnemy", true);
             if (data.isNightmareMode() && (titan || climber || disruptor || infiltrator || mimic)) {
                 enemy.getPersistentData().putBoolean("EndlessNightmareVariant", true);
@@ -244,7 +247,7 @@ public final class WaveSpawnDirector {
                 breaker.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(damage);
                 breaker.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(speed);
                 breaker.setHealth((float) health);
-            } else if (enemy instanceof HollowEntity hollow) {
+            } else if (enemy.getType() == ModEntities.HOLLOW.get() && enemy instanceof HollowEntity hollow) {
                 double nightmareScale = data.isNightmareMode() ? 1.18D + Math.min(0.32D, wave / 300.0D) : 1.0D;
                 double health = (12.0D + Math.min(12.0D, wave / 20.0D)) * nightmareScale;
                 double damage = (2.0D + Math.min(4.0D, wave / 50.0D)) * (data.isNightmareMode() ? 1.18D : 1.0D);
