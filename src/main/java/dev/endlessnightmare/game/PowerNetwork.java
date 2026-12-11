@@ -28,7 +28,7 @@ public final class PowerNetwork {
     private static final Map<ServerLevel, Map<Long, Integer>> ENERGY_REMAINDER_TICKS = new WeakHashMap<>();
     private static final Map<ServerLevel, Map<Long, Integer>> DIESEL_RUN_TICKS = new WeakHashMap<>();
     private record GridSnapshot(Set<Long> generators, Set<Long> machines, Set<Long> storage,
-                                Set<Long> dieselBackups, Set<Long> electricBackups,
+                                Set<Long> dieselBackups, Set<Long> electricBackups, Set<Long> members,
                                 int output, int demand, long key) {}
     private record CacheEntry(GridSnapshot grid, long expiresAt) {}
 
@@ -73,13 +73,28 @@ public final class PowerNetwork {
         Set<Long> storage = new HashSet<>();
         Set<Long> diesel = new HashSet<>();
         Set<Long> electric = new HashSet<>();
+        Set<Long> members = new HashSet<>();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
+        members.add(origin.asLong());
 
-        if (level.getBlockState(origin).is(ModBlocks.POWER_CABLE.get())) {
+        var originState = level.getBlockState(origin);
+        if (originState.is(ModBlocks.POWER_CABLE.get())) {
             cables.add(origin.asLong());
             queue.add(origin.immutable());
         } else {
-            for (Direction direction : Direction.values()) {
+            Direction[] seedDirections = Direction.values();
+            if (originState.getBlock() instanceof PowerGridComponentBlock originComponent) {
+                if (originComponent.kind() == PowerGridComponentBlock.Kind.SWITCH
+                        && !originState.getValue(PowerGridComponentBlock.ENABLED)) {
+                    return new GridSnapshot(Set.of(), Set.of(), Set.of(), Set.of(), Set.of(),
+                            Set.copyOf(members), 0, 0, origin.asLong());
+                }
+                if (originComponent.kind() == PowerGridComponentBlock.Kind.TRANSFORMER) {
+                    Direction outputSide = originState.getValue(PowerGridComponentBlock.FACING);
+                    seedDirections = new Direction[]{outputSide, outputSide.getOpposite()};
+                }
+            }
+            for (Direction direction : seedDirections) {
                 BlockPos adjacent = origin.relative(direction);
                 if (level.hasChunkAt(adjacent)
                         && level.getBlockState(adjacent).is(ModBlocks.POWER_CABLE.get())
@@ -99,41 +114,48 @@ public final class PowerNetwork {
                 }
                 if (isGenerator(level, next)) {
                     generators.add(next.asLong());
+                    members.add(next.asLong());
                     continue;
                 }
                 if (getMachineDemandWatts(level, next) > 0) {
                     machines.add(next.asLong());
+                    members.add(next.asLong());
                     continue;
                 }
                 if (!(level.getBlockState(next).getBlock() instanceof PowerGridComponentBlock component)) continue;
+                var componentState = level.getBlockState(next);
                 PowerGridComponentBlock.Kind kind = component.kind();
-                BlockStateCheck:
-                {
-                    if (kind == PowerGridComponentBlock.Kind.SWITCH
-                            && !level.getBlockState(next).getValue(PowerGridComponentBlock.ENABLED)) break BlockStateCheck;
-                    if (kind == PowerGridComponentBlock.Kind.BATTERY
-                            || kind == PowerGridComponentBlock.Kind.LARGE_BATTERY
-                            || kind == PowerGridComponentBlock.Kind.CAPACITOR) storage.add(next.asLong());
-                    if (kind == PowerGridComponentBlock.Kind.DIESEL_BACKUP) diesel.add(next.asLong());
-                    if (kind == PowerGridComponentBlock.Kind.ELECTRIC_BACKUP) electric.add(next.asLong());
+                if (kind == PowerGridComponentBlock.Kind.SWITCH
+                        && !componentState.getValue(PowerGridComponentBlock.ENABLED)) continue;
+                if (kind == PowerGridComponentBlock.Kind.TRANSFORMER) {
+                    Direction outputSide = componentState.getValue(PowerGridComponentBlock.FACING);
+                    Direction inputSide = outputSide.getOpposite();
+                    Direction connectedSide = direction.getOpposite();
+                    if (connectedSide != inputSide && connectedSide != outputSide) continue;
+                }
 
-                    if (kind == PowerGridComponentBlock.Kind.TRANSFORMER) {
-                        Direction input = level.getBlockState(next).getValue(PowerGridComponentBlock.FACING).getOpposite();
-                        Direction connectedSide = direction.getOpposite();
-                        if (connectedSide != input && connectedSide != input.getOpposite()) break BlockStateCheck;
-                        for (Direction side : new Direction[]{input, input.getOpposite()}) {
-                            BlockPos branchCable = next.relative(side);
-                            if (level.hasChunkAt(branchCable)
-                                    && level.getBlockState(branchCable).is(ModBlocks.POWER_CABLE.get())
-                                    && cables.add(branchCable.asLong())) queue.addLast(branchCable.immutable());
-                        }
-                    } else {
-                        for (Direction branch : Direction.values()) {
-                            BlockPos branchCable = next.relative(branch);
-                            if (level.hasChunkAt(branchCable)
-                                    && level.getBlockState(branchCable).is(ModBlocks.POWER_CABLE.get())
-                                    && cables.add(branchCable.asLong())) queue.addLast(branchCable.immutable());
-                        }
+                members.add(next.asLong());
+                if (kind == PowerGridComponentBlock.Kind.BATTERY
+                        || kind == PowerGridComponentBlock.Kind.LARGE_BATTERY
+                        || kind == PowerGridComponentBlock.Kind.CAPACITOR) storage.add(next.asLong());
+                if (kind == PowerGridComponentBlock.Kind.DIESEL_BACKUP) diesel.add(next.asLong());
+                if (kind == PowerGridComponentBlock.Kind.ELECTRIC_BACKUP) electric.add(next.asLong());
+
+                if (kind == PowerGridComponentBlock.Kind.TRANSFORMER) {
+                    Direction outputSide = componentState.getValue(PowerGridComponentBlock.FACING);
+                    Direction inputSide = outputSide.getOpposite();
+                    for (Direction side : new Direction[]{inputSide, outputSide}) {
+                        BlockPos branchCable = next.relative(side);
+                        if (level.hasChunkAt(branchCable)
+                                && level.getBlockState(branchCable).is(ModBlocks.POWER_CABLE.get())
+                                && cables.add(branchCable.asLong())) queue.addLast(branchCable.immutable());
+                    }
+                } else {
+                    for (Direction branch : Direction.values()) {
+                        BlockPos branchCable = next.relative(branch);
+                        if (level.hasChunkAt(branchCable)
+                                && level.getBlockState(branchCable).is(ModBlocks.POWER_CABLE.get())
+                                && cables.add(branchCable.asLong())) queue.addLast(branchCable.immutable());
                     }
                 }
             }
@@ -151,7 +173,7 @@ public final class PowerNetwork {
         }
         long key = cables.stream().min(Long::compare).orElse(origin.asLong());
         return new GridSnapshot(Set.copyOf(generators), Set.copyOf(machines), Set.copyOf(storage),
-                Set.copyOf(diesel), Set.copyOf(electric), output, demand, key);
+                Set.copyOf(diesel), Set.copyOf(electric), Set.copyOf(members), output, demand, key);
     }
 
     private static GridSnapshot gridFor(ServerLevel level, BlockPos component) {
@@ -160,8 +182,10 @@ public final class PowerNetwork {
         CacheEntry cached = entries.get(component.asLong());
         if (cached != null && now < cached.expiresAt()) return cached.grid();
         GridSnapshot grid = discoverGrid(level, component);
-        if (entries.size() >= MAX_CACHED_MACHINES) entries.clear();
-        entries.put(component.asLong(), new CacheEntry(grid, now + CACHE_TICKS));
+        if (entries.size() + grid.members().size() >= MAX_CACHED_MACHINES) entries.clear();
+        CacheEntry entry = new CacheEntry(grid, now + CACHE_TICKS);
+        for (long member : grid.members()) entries.put(member, entry);
+        entries.put(component.asLong(), entry);
         return grid;
     }
 
