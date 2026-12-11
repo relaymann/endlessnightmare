@@ -32,7 +32,7 @@ public class PowerGeneratorBlock extends GeoDefenseBlock {
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!level.isClientSide && !state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel) {
-            PowerNetwork.invalidate(serverLevel);
+            PowerNetwork.onComponentRemoved(serverLevel, pos);
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
