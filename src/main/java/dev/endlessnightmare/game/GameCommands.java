@@ -223,13 +223,28 @@ public final class GameCommands {
                 .executes(context -> {
                     ServerPlayer player = context.getSource().getPlayerOrException();
                     ServerLevel level = player.serverLevel();
-                    int demand = PowerNetwork.getGeneratorDemandWatts(level, player.blockPosition());
-                    int supplied = PowerNetwork.getGeneratorSuppliedWatts(level, player.blockPosition());
-                    int available = PowerNetwork.getAvailableWatts(level, player.blockPosition());
-                    context.getSource().sendSuccess(() -> Component.literal(supplied > 0 || available > 0
-                            ? "Connected grid · " + supplied + " W supplied / " + demand
-                                    + " W demand · " + available + " W spare"
-                            : "No powered generator connection. Stand beside a cable connected to a generator."), false);
+                    BlockPos readoutPos = player.blockPosition();
+                    if (!level.getBlockState(readoutPos).is(ModBlocks.POWER_CABLE.get())) {
+                        for (net.minecraft.core.Direction direction : net.minecraft.core.Direction.values()) {
+                            BlockPos adjacent = readoutPos.relative(direction);
+                            if (level.hasChunkAt(adjacent)
+                                    && level.getBlockState(adjacent).is(ModBlocks.POWER_CABLE.get())) {
+                                readoutPos = adjacent;
+                                break;
+                            }
+                        }
+                    }
+                    if (!level.getBlockState(readoutPos).is(ModBlocks.POWER_CABLE.get())) {
+                        context.getSource().sendFailure(Component.literal(
+                                "Stand next to a connected power cable to inspect its grid."));
+                        return 0;
+                    }
+                    int demand = PowerNetwork.getGeneratorDemandWatts(level, readoutPos);
+                    int supplied = PowerNetwork.getGeneratorSuppliedWatts(level, readoutPos);
+                    int available = PowerNetwork.getAvailableWatts(level, readoutPos);
+                    context.getSource().sendSuccess(() -> Component.literal(
+                            "Connected grid · " + supplied + " W supplied / " + demand
+                                    + " W demand · " + available + " W spare"), false);
                     return Command.SINGLE_SUCCESS;
                 }));
 
