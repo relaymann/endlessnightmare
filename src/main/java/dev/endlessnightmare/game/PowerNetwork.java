@@ -90,13 +90,23 @@ public final class PowerNetwork {
             queue.add(origin.immutable());
         } else {
             Direction[] seedDirections = Direction.values();
-            if (originState.getBlock() instanceof PowerGridComponentBlock originComponent) {
-                if (originComponent.kind() == PowerGridComponentBlock.Kind.SWITCH
+            if (isGenerator(level, origin)) {
+                generators.add(origin.asLong());
+            } else if (getMachineDemandWatts(level, origin) > 0) {
+                machines.add(origin.asLong());
+            } else if (originState.getBlock() instanceof PowerGridComponentBlock originComponent) {
+                PowerGridComponentBlock.Kind kind = originComponent.kind();
+                if (kind == PowerGridComponentBlock.Kind.SWITCH
                         && !originState.getValue(PowerGridComponentBlock.ENABLED)) {
                     return new GridSnapshot(Set.of(), Set.of(), Set.of(), Set.of(), Set.of(),
                             Set.copyOf(members), 0, 0, origin.asLong());
                 }
-                if (originComponent.kind() == PowerGridComponentBlock.Kind.TRANSFORMER) {
+                if (kind == PowerGridComponentBlock.Kind.BATTERY
+                        || kind == PowerGridComponentBlock.Kind.LARGE_BATTERY
+                        || kind == PowerGridComponentBlock.Kind.CAPACITOR) storage.add(origin.asLong());
+                if (kind == PowerGridComponentBlock.Kind.DIESEL_BACKUP) diesel.add(origin.asLong());
+                if (kind == PowerGridComponentBlock.Kind.ELECTRIC_BACKUP) electric.add(origin.asLong());
+                if (kind == PowerGridComponentBlock.Kind.TRANSFORMER) {
                     Direction outputSide = originState.getValue(PowerGridComponentBlock.FACING);
                     seedDirections = new Direction[]{outputSide, outputSide.getOpposite()};
                 }
