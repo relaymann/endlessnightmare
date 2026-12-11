@@ -81,7 +81,11 @@ public final class PowerCableBlock extends Block {
     @Override
     public BlockState updateShape(BlockState state, net.minecraft.core.Direction direction,
                                   BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-        return state.setValue(property(direction), connects(neighborState));
+        BlockState updated = state.setValue(property(direction), connects(neighborState));
+        if (!level.isClientSide() && level instanceof ServerLevel serverLevel && updated != state) {
+            PowerNetwork.invalidate(serverLevel);
+        }
+        return updated;
     }
 
     private BooleanProperty property(net.minecraft.core.Direction direction) {
@@ -98,9 +102,12 @@ public final class PowerCableBlock extends Block {
     private boolean connects(BlockState state) {
         return state.is(this)
                 || state.is(dev.endlessnightmare.registry.ModBlocks.POWER_GENERATOR.get())
+                || state.is(dev.endlessnightmare.registry.ModBlocks.ADVANCED_GENERATOR.get())
                 || state.is(dev.endlessnightmare.registry.ModBlocks.MACHINE_GUN_TURRET.get())
                 || state.is(dev.endlessnightmare.registry.ModBlocks.SNIPER_TURRET.get())
                 || state.is(dev.endlessnightmare.registry.ModBlocks.CANNON_TURRET.get())
+                || state.is(dev.endlessnightmare.registry.ModBlocks.HEAVY_TURRET.get())
+                || state.is(dev.endlessnightmare.registry.ModBlocks.RESEARCH_STATION.get())
                 || state.is(dev.endlessnightmare.registry.ModBlocks.SPIKE_TRAP.get())
                 || state.is(dev.endlessnightmare.registry.ModBlocks.ELECTRIC_FENCE.get());
     }
