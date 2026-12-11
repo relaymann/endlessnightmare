@@ -122,6 +122,7 @@ public final class PowerNetwork {
         int examined = 0;
         while (!queue.isEmpty() && examined++ < MAX_CABLE_LENGTH) {
             BlockPos cable = queue.removeFirst();
+            members.add(cable.asLong());
             for (Direction direction : Direction.values()) {
                 BlockPos next = cable.relative(direction);
                 if (!level.hasChunkAt(next)) continue;
