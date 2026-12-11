@@ -15,79 +15,29 @@ import java.util.WeakHashMap;
 
 public final class PowerNetwork {
     public static final int GENERATOR_OUTPUT_WATTS = 1200;
-    private static final int MAX_CACHED_DEFENSES = 8192;
     private static final int MAX_CABLE_LENGTH = 2048;
-    private static final long NEGATIVE_CACHE_TICKS = 100L;
+    private static final int MAX_CACHED_MACHINES = 8192;
+    private static final long CACHE_TICKS = 10L;
     private static final Map<ServerLevel, Map<Long, CacheEntry>> CACHE = new WeakHashMap<>();
 
-    private record CacheEntry(BlockPos generator, long expiresAt) {}
-    private record GridLoad(int demand, int machines) {}
-    private record GridLoadCache(GridLoad load, long expiresAt) {}
-    private static final Map<ServerLevel, Map<Long, GridLoadCache>> LOAD_CACHE = new WeakHashMap<>();
+    private record GridSnapshot(Set<Long> generators, Set<Long> machines, int output, int demand) {}
+    private record CacheEntry(GridSnapshot grid, long expiresAt) {}
 
     private PowerNetwork() {}
+
+    public static void invalidate(ServerLevel level) {
+        CACHE.remove(level);
+    }
 
     private static boolean isGenerator(ServerLevel level, BlockPos pos) {
         return level.getBlockState(pos).is(ModBlocks.POWER_GENERATOR.get())
                 || level.getBlockState(pos).is(ModBlocks.ADVANCED_GENERATOR.get());
     }
 
-    public static void invalidate(ServerLevel level) {
-        CACHE.remove(level);
-        LOAD_CACHE.remove(level);
-    }
-
-    public static BlockPos findGenerator(ServerLevel level, BlockPos machine) {
-        Map<Long, CacheEntry> entries = CACHE.computeIfAbsent(level, ignored -> new HashMap<>());
-        long key = machine.asLong();
-        long now = level.getGameTime();
-        CacheEntry cached = entries.get(key);
-        if (cached != null) {
-            if (cached.generator() == null && now < cached.expiresAt()) return null;
-            if (cached.generator() != null && level.hasChunkAt(cached.generator())
-                    && isGenerator(level, cached.generator())) {
-                return cached.generator();
-            }
-            entries.remove(key);
-        }
-
-        BlockPos generator = findNearbyGenerator(level, machine);
-        if (generator == null) generator = findCableGenerator(level, machine);
-        if (entries.size() >= MAX_CACHED_DEFENSES) entries.clear();
-        entries.put(key, new CacheEntry(generator == null ? null : generator.immutable(),
-                generator == null ? now + NEGATIVE_CACHE_TICKS : Long.MAX_VALUE));
-        return generator;
-    }
-
-    private static BlockPos findNearbyGenerator(ServerLevel level, BlockPos machine) {
-        for (BlockPos pos : BlockPos.betweenClosed(machine.offset(-8, -8, -8), machine.offset(8, 8, 8))) {
-            if (pos.distSqr(machine) <= 64.0D && level.hasChunkAt(pos)
-                    && isGenerator(level, pos)) return pos.immutable();
-        }
-        return null;
-    }
-
-    private static BlockPos findCableGenerator(ServerLevel level, BlockPos machine) {
-        ArrayDeque<BlockPos> queue = new ArrayDeque<>();
-        Set<Long> visited = new HashSet<>();
-        for (Direction direction : Direction.values()) {
-            BlockPos cable = machine.relative(direction);
-            if (level.hasChunkAt(cable) && level.getBlockState(cable).is(ModBlocks.POWER_CABLE.get())
-                    && visited.add(cable.asLong())) queue.addLast(cable.immutable());
-        }
-        int examined = 0;
-        while (!queue.isEmpty() && examined++ < MAX_CABLE_LENGTH) {
-            BlockPos cable = queue.removeFirst();
-            for (Direction direction : Direction.values()) {
-                BlockPos next = cable.relative(direction);
-                if (!level.hasChunkAt(next)) continue;
-                if (isGenerator(level, next)) return next.immutable();
-                if (level.getBlockState(next).is(ModBlocks.POWER_CABLE.get()) && visited.add(next.asLong())) {
-                    queue.addLast(next.immutable());
-                }
-            }
-        }
-        return null;
+    public static int getGeneratorOutputWatts(ServerLevel level, BlockPos generator) {
+        if (level.getBlockState(generator).is(ModBlocks.ADVANCED_GENERATOR.get())) return 3000;
+        return level.getBlockState(generator).is(ModBlocks.POWER_GENERATOR.get())
+                ? GENERATOR_OUTPUT_WATTS : 0;
     }
 
     public static int getMachineDemandWatts(ServerLevel level, BlockPos pos) {
@@ -102,20 +52,23 @@ public final class PowerNetwork {
         return 0;
     }
 
-    private static GridLoad getGridLoad(ServerLevel level, BlockPos generator) {
+    private static GridSnapshot discoverGrid(ServerLevel level, BlockPos origin) {
+        Set<Long> cables = new HashSet<>();
+        Set<Long> generators = new HashSet<>();
         Set<Long> machines = new HashSet<>();
-        for (BlockPos nearby : BlockPos.betweenClosed(generator.offset(-8, -8, -8), generator.offset(8, 8, 8))) {
-            if (nearby.distSqr(generator) <= 64.0D && level.hasChunkAt(nearby)
-                    && getMachineDemandWatts(level, nearby) > 0) machines.add(nearby.asLong());
-        }
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
-        Set<Long> visitedCables = new HashSet<>();
+
+        int originDemand = getMachineDemandWatts(level, origin);
+        if (originDemand > 0) machines.add(origin.asLong());
+
         for (Direction direction : Direction.values()) {
-            BlockPos adjacent = generator.relative(direction);
+            BlockPos adjacent = origin.relative(direction);
             if (!level.hasChunkAt(adjacent)) continue;
-            if (level.getBlockState(adjacent).is(ModBlocks.POWER_CABLE.get())
-                    && visitedCables.add(adjacent.asLong())) queue.addLast(adjacent.immutable());
-            else if (getMachineDemandWatts(level, adjacent) > 0) machines.add(adjacent.asLong());
+            if (level.getBlockState(adjacent).is(ModBlocks.POWER_CABLE.get())) {
+                if (cables.add(adjacent.asLong())) queue.addLast(adjacent.immutable());
+            } else if (isGenerator(level, adjacent)) {
+                generators.add(adjacent.asLong());
+            }
         }
 
         int examined = 0;
@@ -125,71 +78,72 @@ public final class PowerNetwork {
                 BlockPos next = cable.relative(direction);
                 if (!level.hasChunkAt(next)) continue;
                 if (level.getBlockState(next).is(ModBlocks.POWER_CABLE.get())) {
-                    if (visitedCables.add(next.asLong())) queue.addLast(next.immutable());
-                } else if (!next.equals(generator) && getMachineDemandWatts(level, next) > 0) {
+                    if (cables.add(next.asLong())) queue.addLast(next.immutable());
+                } else if (isGenerator(level, next)) {
+                    generators.add(next.asLong());
+                } else if (getMachineDemandWatts(level, next) > 0) {
                     machines.add(next.asLong());
                 }
             }
         }
 
+        int output = 0;
+        for (long packed : generators) output += getGeneratorOutputWatts(level, BlockPos.of(packed));
         int demand = 0;
         for (long packed : machines) demand += getMachineDemandWatts(level, BlockPos.of(packed));
-        return new GridLoad(demand, machines.size());
+        return new GridSnapshot(Set.copyOf(generators), Set.copyOf(machines), output, demand);
     }
 
-    public static int getGeneratorOutputWatts(ServerLevel level, BlockPos generator) {
-        if (level.getBlockState(generator).is(ModBlocks.ADVANCED_GENERATOR.get())) return 3000;
-        return level.getBlockState(generator).is(ModBlocks.POWER_GENERATOR.get()) ? GENERATOR_OUTPUT_WATTS : 0;
+    private static GridSnapshot gridFor(ServerLevel level, BlockPos machine) {
+        Map<Long, CacheEntry> entries = CACHE.computeIfAbsent(level, ignored -> new HashMap<>());
+        long now = level.getGameTime();
+        CacheEntry cached = entries.get(machine.asLong());
+        if (cached != null && now < cached.expiresAt()) return cached.grid();
+        GridSnapshot grid = discoverGrid(level, machine);
+        if (entries.size() >= MAX_CACHED_MACHINES) entries.clear();
+        entries.put(machine.asLong(), new CacheEntry(grid, now + CACHE_TICKS));
+        return grid;
+    }
+
+    public static BlockPos findGenerator(ServerLevel level, BlockPos machine) {
+        GridSnapshot grid = gridFor(level, machine);
+        return grid.generators().stream().findFirst().map(BlockPos::of).orElse(null);
     }
 
     public static int getGeneratorDemandWatts(ServerLevel level, BlockPos generator) {
-        Map<Long, GridLoadCache> entries = LOAD_CACHE.computeIfAbsent(level, ignored -> new HashMap<>());
-        long key = generator.asLong();
-        long now = level.getGameTime();
-        GridLoadCache cached = entries.get(key);
-        if (cached != null && now < cached.expiresAt()) return cached.load().demand();
-        GridLoad load = getGridLoad(level, generator);
-        if (entries.size() >= 2048) entries.clear();
-        entries.put(key, new GridLoadCache(load, now + 10L));
-        return load.demand();
+        GridSnapshot grid = gridFor(level, generator);
+        return grid.demand();
     }
 
     public static int getGeneratorSuppliedWatts(ServerLevel level, BlockPos generator) {
-        int output = getGeneratorOutputWatts(level, generator);
-        int demand = getGeneratorDemandWatts(level, generator);
-        if (output <= 0 || demand <= 0) return 0;
-        return Math.min(output, (int) Math.round(demand * Math.min(1.50D, (double) output / demand)));
+        GridSnapshot grid = gridFor(level, generator);
+        return Math.min(grid.output(), grid.demand());
     }
 
     public static int getAvailableWatts(ServerLevel level, BlockPos generator) {
-        return Math.max(0, getGeneratorOutputWatts(level, generator)
-                - getGeneratorSuppliedWatts(level, generator));
+        GridSnapshot grid = gridFor(level, generator);
+        return Math.max(0, grid.output() - grid.demand());
     }
 
     public static double getMachineSpeedMultiplier(ServerLevel level, BlockPos machine) {
-        BlockPos generator = findGenerator(level, machine);
-        if (generator == null) return 0.0D;
         int demand = getMachineDemandWatts(level, machine);
         if (demand <= 0) return 0.0D;
-        int gridDemand = getGeneratorDemandWatts(level, generator);
-        if (gridDemand <= 0) return 0.0D;
-        double multiplier = (double) getGeneratorOutputWatts(level, generator) / gridDemand;
-        return Math.max(0.0D, Math.min(1.50D, multiplier));
+        GridSnapshot grid = gridFor(level, machine);
+        if (grid.output() <= 0 || grid.demand() <= 0 || !grid.machines().contains(machine.asLong())) {
+            return 0.0D;
+        }
+        return Math.max(0.0D, Math.min(1.50D, (double) grid.output() / grid.demand()));
     }
 
     public static int getResearchStationWatts(ServerLevel level, BlockPos station) {
         if (!level.getBlockState(station).is(ModBlocks.RESEARCH_STATION.get())) return 0;
-        BlockPos generator = findGenerator(level, station);
-        if (generator == null) return 0;
-        int demand = getGeneratorDemandWatts(level, generator);
-        if (demand <= 0) return 0;
-        return (int) Math.floor(getMachineDemandWatts(level, station)
-                * ((double) getGeneratorOutputWatts(level, generator) / demand));
+        GridSnapshot grid = gridFor(level, station);
+        if (grid.output() <= 0 || grid.demand() <= 0 || !grid.machines().contains(station.asLong())) return 0;
+        return (int) Math.floor(getMachineDemandWatts(level, station) * ((double) grid.output() / grid.demand()));
     }
 
     public static int getMachineReceivedWatts(ServerLevel level, BlockPos machine) {
-        int demand = getMachineDemandWatts(level, machine);
-        return (int) Math.round(demand * getMachineSpeedMultiplier(level, machine));
+        return (int) Math.round(getMachineDemandWatts(level, machine) * getMachineSpeedMultiplier(level, machine));
     }
 
     public static boolean consume(ServerLevel level, BlockPos machine, int ignoredLegacyAmount) {
