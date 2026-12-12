@@ -64,8 +64,7 @@ public final class HerobrineDirector {
             double horizontalLength = Math.sqrt(dx * dx + dz * dz);
             double facingDot = (player.getLookAngle().x * dx + player.getLookAngle().z * dz)
                     / Math.max(0.001D, horizontalLength);
-            // Keep him in the player's peripheral vision, not directly in front.
-            if (facingDot < 0.08D || facingDot > 0.42D) continue;
+                if (facingDot < 0.08D || facingDot > 0.42D) continue;
 
             HerobrineEntity herobrine = ModEntities.HEROBRINE.get().create(level);
             if (herobrine == null) return null;
