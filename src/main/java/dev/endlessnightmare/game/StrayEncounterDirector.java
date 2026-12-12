@@ -60,8 +60,8 @@ public final class StrayEncounterDirector {
         BlockPos column = BlockPos.containing(player.getX() + Math.cos(angle) * distance, player.getY(),
                 player.getZ() + Math.sin(angle) * distance);
         if (!level.hasChunkAt(column)) return;
-        BlockPos pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
-        if (!level.hasChunkAt(pos) || !level.getBlockState(pos).isAir()) return;
+        BlockPos pos = SurfaceSpawnFinder.find(level, column);
+        if (pos == null) return;
         if (level.random.nextBoolean()) {
             level.playSound(null, pos, SoundEvents.WOODEN_DOOR_OPEN, SoundSource.BLOCKS, 0.45F, 0.7F);
         } else {
@@ -79,8 +79,8 @@ public final class StrayEncounterDirector {
         if (!level.hasChunkAt(column)) {
             return false;
         }
-        BlockPos pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
-        if (!level.getBlockState(pos).isAir() || !level.getBlockState(pos.above()).isAir()
+        BlockPos pos = SurfaceSpawnFinder.find(level, column);
+        if (pos == null || !level.getBlockState(pos).isAir() || !level.getBlockState(pos.above()).isAir()
                 || !level.getFluidState(pos).isEmpty() || level.getMaxLocalRawBrightness(pos) > 8
                 || pos.distToCenterSqr(data.getCorePos().getCenter()) < 144.0D) {
             return false;
@@ -106,9 +106,9 @@ public final class StrayEncounterDirector {
             if (!level.hasChunkAt(column)) {
                 continue;
             }
-            BlockPos pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
+            BlockPos pos = SurfaceSpawnFinder.find(level, column);
 
-            if (!level.hasChunkAt(pos) || !level.getBlockState(pos).isAir()
+            if (pos == null || !level.hasChunkAt(pos) || !level.getBlockState(pos).isAir()
                     || !level.getBlockState(pos.above()).isAir() || !level.getFluidState(pos).isEmpty()
                     || level.getMaxLocalRawBrightness(pos) > 8
                     || pos.distToCenterSqr(data.getCorePos().getCenter()) < 144.0D) {

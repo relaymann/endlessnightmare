@@ -36,8 +36,8 @@ public final class HerobrineDirector {
             BlockPos column = BlockPos.containing(x, level.getMinBuildHeight(), z);
             if (!level.hasChunkAt(column)) continue;
 
-            BlockPos pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
-            if (!level.hasChunkAt(pos) || !level.getBlockState(pos).isAir()
+            BlockPos pos = SurfaceSpawnFinder.find(level, column);
+            if (pos == null || !level.hasChunkAt(pos) || !level.getBlockState(pos).isAir()
                     || !level.getBlockState(pos.above()).isAir()
                     || !level.getBlockState(pos.below()).isSolid()
                     || !level.getFluidState(pos).isEmpty()
