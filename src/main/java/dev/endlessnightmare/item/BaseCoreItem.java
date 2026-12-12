@@ -56,7 +56,7 @@ public final class BaseCoreItem extends Item {
         BlockState support = level.getBlockState(context.getClickedPos());
         if (!level.getBlockState(target).canBeReplaced() || !level.getFluidState(target).isEmpty()
                 || !support.isFaceSturdy(level, context.getClickedPos(), context.getClickedFace())
-                || !level.getEntities(null, new AABB(target), entity -> entity != context.getPlayer()).isEmpty()) {
+                || !level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new AABB(target), entity -> entity != context.getPlayer()).isEmpty()) {
             return InteractionResult.FAIL;
         }
 
