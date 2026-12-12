@@ -23,7 +23,9 @@ public final class EntityAttributes {
         AttributeSupplier.Builder siege = Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 30.0D).add(Attributes.MOVEMENT_SPEED, 0.20D)
                 .add(Attributes.ATTACK_DAMAGE, 3.5D).add(Attributes.FOLLOW_RANGE, 32.0D);
-        event.put(ModEntities.HEROBRINE.get(), Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 20.0D)\n                .add(Attributes.MOVEMENT_SPEED, 0.22D).add(Attributes.FOLLOW_RANGE, 40.0D).build());\n        event.put(ModEntities.WATCHER.get(), watcher.build());
+        event.put(ModEntities.HEROBRINE.get(), Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 20.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.22D).add(Attributes.FOLLOW_RANGE, 40.0D).build());
+        event.put(ModEntities.WATCHER.get(), watcher.build());
         event.put(ModEntities.HOLLOW.get(), hollow.build());
         event.put(ModEntities.SIEGEBREAKER.get(), siege.build());
         event.put(ModEntities.CLIMBER.get(), Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 22.0D)
