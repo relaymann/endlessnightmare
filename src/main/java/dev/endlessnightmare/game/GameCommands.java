@@ -148,14 +148,14 @@ public final class GameCommands {
                                     + " | Cable " + price(shopData, ENConfig.POWER_CABLE_PRICE.get())
                                     + " | Electric Fence " + price(shopData, ENConfig.ELECTRIC_FENCE_PRICE.get())
                                     + " | Research Station 32 | Research Table 5"
-                                    + (shopData.hasResearch(shopPlayer.getUUID(), "advanced_generators") ? " | Advanced Generator 1500" : "")
-                                    + (shopData.hasResearch(shopPlayer.getUUID(), "heavy_turrets") ? " | Heavy Turret 1200" : "")
-                                    + (shopData.hasResearch(shopPlayer.getUUID(), "power_distribution") ? " | Junction Box 15 | Transformer 25 | Power Switch 10" : "")
-                                    + (shopData.hasResearch(shopPlayer.getUUID(), "battery_storage") ? " | Battery Bank 35 | Capacitor 30" : "")
-                                    + (shopData.hasResearch(shopPlayer.getUUID(), "large_battery_storage") ? " | Large Battery Bank 55" : "")
-                                    + (shopData.hasResearch(shopPlayer.getUUID(), "diesel_backup") ? " | Diesel Backup Generator 75 | Diesel Fuel 5" : "")
-                                    + (shopData.hasResearch(shopPlayer.getUUID(), "electrical_backup") ? " | Electrical Backup Generator 100" : "")
-                                    + (shopData.hasResearch(shopPlayer.getUUID(), "heavy_manned_weaponry") ? " | Heavy Manual Cannon 90 (research unlocked)" : "")), false);
+                                    + (shopData.hasResearch(shopPlayer.getUUID(), "advanced_generators") ? " | Advanced Generator " + price(shopData, 1500.0D) : "")
+                                    + (shopData.hasResearch(shopPlayer.getUUID(), "heavy_turrets") ? " | Heavy Turret " + price(shopData, 1200.0D) : "")
+                                    + (shopData.hasResearch(shopPlayer.getUUID(), "power_distribution") ? " | Junction Box " + price(shopData, 15.0D) + " | Transformer " + price(shopData, 25.0D) + " | Power Switch " + price(shopData, 10.0D) : "")
+                                    + (shopData.hasResearch(shopPlayer.getUUID(), "battery_storage") ? " | Battery Bank " + price(shopData, 35.0D) + " | Capacitor " + price(shopData, 30.0D) : "")
+                                    + (shopData.hasResearch(shopPlayer.getUUID(), "large_battery_storage") ? " | Large Battery Bank " + price(shopData, 55.0D) : "")
+                                    + (shopData.hasResearch(shopPlayer.getUUID(), "diesel_backup") ? " | Diesel Backup Generator " + price(shopData, 75.0D) + " | Diesel Fuel " + price(shopData, 5.0D) : "")
+                                    + (shopData.hasResearch(shopPlayer.getUUID(), "electrical_backup") ? " | Electrical Backup Generator " + price(shopData, 100.0D) : "")
+                                    + (shopData.hasResearch(shopPlayer.getUUID(), "heavy_manned_weaponry") ? " | Heavy Manual Cannon " + price(shopData, 90.0D) + " (research unlocked)" : "")), false);
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(Commands.literal("repair")
@@ -302,7 +302,9 @@ public final class GameCommands {
             context.getSource().sendFailure(Component.literal("The Base Core is no longer present."));
             return 0;
         }
-        if (!data.spendCoins(player.getUUID(), price)) {
+        double chargedPrice = item == ModItems.RESEARCH_STATION.get() || item == ModItems.RESEARCH_TABLE.get()
+                ? price : price(data, price);
+        if (!data.spendCoins(player.getUUID(), chargedPrice)) {
             context.getSource().sendFailure(Component.literal("Not enough coins."));
             return 0;
         }
