@@ -27,6 +27,12 @@ public final class HerobrineDirector {
 
     private static HerobrineEntity findStalkingPosition(ServerLevel level, EndlessWorldData data, ServerPlayer player) {
         for (int attempt = 0; attempt < 24; attempt++) {
+            if (level.random.nextFloat() < 0.18F) {
+                HerobrineEntity tunnelStalker = findTunnelPosition(level, data, player);
+                if (tunnelStalker != null) return tunnelStalker;
+                continue;
+            }
+
             boolean caveAttempt = level.random.nextFloat() < 0.25F;
             double angle = level.random.nextDouble() * Math.PI * 2.0D;
             double distance = 19.0D + level.random.nextDouble() * 9.0D;
@@ -74,6 +80,49 @@ public final class HerobrineDirector {
             return herobrine;
         }
         return null;
+    }
+
+    private static HerobrineEntity findTunnelPosition(ServerLevel level, EndlessWorldData data, ServerPlayer player) {
+        if (level.canSeeSky(player.blockPosition())) return null;
+
+        net.minecraft.world.phys.Vec3 look = player.getLookAngle();
+        double horizontalLength = Math.sqrt(look.x * look.x + look.z * look.z);
+        if (horizontalLength < 0.2D) return null;
+        double dirX = look.x / horizontalLength;
+        double dirZ = look.z / horizontalLength;
+        double distance = 25.0D + level.random.nextDouble() * 10.0D;
+        BlockPos playerPos = player.blockPosition();
+
+        for (double step = 3.0D; step <= distance; step += 2.0D) {
+            BlockPos sample = BlockPos.containing(
+                    player.getX() + dirX * step, playerPos.getY(), player.getZ() + dirZ * step);
+            if (!level.hasChunkAt(sample) || level.canSeeSky(sample)) return null;
+            if (!level.getBlockState(sample).isAir()
+                    || !level.getBlockState(sample.above()).isAir()
+                    || !level.getBlockState(sample.below()).blocksMotion()
+                    || !level.getFluidState(sample).isEmpty()) return null;
+        }
+
+        BlockPos spawnPos = BlockPos.containing(
+                player.getX() + dirX * distance, playerPos.getY(), player.getZ() + dirZ * distance);
+        if (!level.hasChunkAt(spawnPos) || spawnPos.distToCenterSqr(data.getCorePos().getCenter()) < 100.0D
+                || !level.getBlockState(spawnPos).isAir()
+                || !level.getBlockState(spawnPos.above()).isAir()
+                || !level.getBlockState(spawnPos.below()).blocksMotion()
+                || !level.getFluidState(spawnPos).isEmpty()) return null;
+
+        HerobrineEntity herobrine = ModEntities.HEROBRINE.get().create(level);
+        if (herobrine == null) return null;
+        float yaw = (float) (Math.atan2(player.getX() - spawnPos.getX(),
+                spawnPos.getZ() - player.getZ()) * 180.0D / Math.PI);
+        herobrine.moveTo(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D, yaw, 0.0F);
+        if (!level.noCollision(herobrine) || !player.hasLineOfSight(herobrine)) {
+            herobrine.discard();
+            return null;
+        }
+        herobrine.setSilent(true);
+        herobrine.getPersistentData().putBoolean("EndlessNoReward", true);
+        return herobrine;
     }
 
     private static BlockPos findLargeCaveFloor(ServerLevel level, BlockPos around) {
