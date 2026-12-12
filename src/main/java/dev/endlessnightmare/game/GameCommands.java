@@ -302,9 +302,7 @@ public final class GameCommands {
             context.getSource().sendFailure(Component.literal("The Base Core is no longer present."));
             return 0;
         }
-        double chargedPrice = item == ModItems.RESEARCH_STATION.get() || item == ModItems.RESEARCH_TABLE.get()
-                ? price : price(data, price);
-        if (!data.spendCoins(player.getUUID(), chargedPrice)) {
+        if (!data.spendCoins(player.getUUID(), price)) {
             context.getSource().sendFailure(Component.literal("Not enough coins."));
             return 0;
         }
@@ -366,7 +364,9 @@ public final class GameCommands {
             context.getSource().sendFailure(Component.literal("The Base Core is no longer present."));
             return 0;
         }
-        if (!data.spendCoins(player.getUUID(), price)) {
+        double chargedPrice = item == ModItems.RESEARCH_STATION.get() || item == ModItems.RESEARCH_TABLE.get()
+                ? price : price(data, price);
+        if (!data.spendCoins(player.getUUID(), chargedPrice)) {
             context.getSource().sendFailure(Component.literal("Not enough coins."));
             return 0;
         }
