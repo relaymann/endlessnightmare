@@ -23,7 +23,7 @@ public final class ClientEvents {
 
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(ModEntities.WATCHER.get(), WatcherRenderer::new);
+        event.registerEntityRenderer(ModEntities.HEROBRINE.get(), HerobrineRenderer::new);\n        event.registerEntityRenderer(ModEntities.WATCHER.get(), WatcherRenderer::new);
         event.registerEntityRenderer(ModEntities.HOLLOW.get(), HollowRenderer::new);
         event.registerEntityRenderer(ModEntities.SIEGEBREAKER.get(), SiegebreakerRenderer::new);
         event.registerEntityRenderer(ModEntities.CLIMBER.get(), HollowRenderer::new);

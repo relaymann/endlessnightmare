@@ -26,6 +26,8 @@ public final class ModEntities {
             EntityType.Builder.of(SiegeTitanEntity::new, MobCategory.MONSTER).sized(1.9F, 3.4F).clientTrackingRange(10).build("siege_titan"));
     public static final Supplier<EntityType<MimicEntity>> MIMIC = ENTITY_TYPES.register("mimic", () ->
             EntityType.Builder.of(MimicEntity::new, MobCategory.MONSTER).sized(0.7F, 1.9F).clientTrackingRange(8).build("mimic"));
+    public static final Supplier<EntityType<HerobrineEntity>> HEROBRINE = ENTITY_TYPES.register("herobrine", () ->
+            EntityType.Builder.of(HerobrineEntity::new, MobCategory.MONSTER).sized(0.6F, 1.95F).clientTrackingRange(8).build("herobrine"));
 
     private ModEntities() {
     }
