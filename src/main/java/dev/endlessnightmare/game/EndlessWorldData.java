@@ -40,6 +40,7 @@ public final class EndlessWorldData extends SavedData {
     private boolean miniBossSpawnPending;
     private int phase = Phase.WAITING_FOR_CORE.ordinal();
     private int warningMask;
+    private int lastWarningMinute = -1;
     private boolean initialized;
     private boolean corePlaced;
     private boolean nightmareMode;
@@ -74,6 +75,7 @@ public final class EndlessWorldData extends SavedData {
         data.miniBossSpawnPending = tag.getBoolean("MiniBossSpawnPending");
         data.phase = Math.max(0, Math.min(Phase.values().length - 1, tag.getInt("Phase")));
         data.warningMask = tag.getInt("WarningMask");
+        data.lastWarningMinute = tag.contains("LastWarningMinute") ? tag.getInt("LastWarningMinute") : -1;
         data.initialized = tag.getBoolean("Initialized");
         data.corePlaced = tag.getBoolean("CorePlaced");
         data.nightmareMode = tag.getBoolean("NightmareMode");
@@ -140,6 +142,7 @@ public final class EndlessWorldData extends SavedData {
         tag.putBoolean("MiniBossSpawnPending", miniBossSpawnPending);
         tag.putInt("Phase", phase);
         tag.putInt("WarningMask", warningMask);
+        tag.putInt("LastWarningMinute", lastWarningMinute);
         tag.putBoolean("Initialized", initialized);
         tag.putBoolean("CorePlaced", corePlaced);
         tag.putBoolean("NightmareMode", nightmareMode);
@@ -207,20 +210,19 @@ public final class EndlessWorldData extends SavedData {
             return;
         }
         if (!corePlaced) {
-            long elapsed = Math.max(0L, level.getGameTime() - worldStartTick);
-            int[] minutes = {25, 20, 15, 10, 8, 6, 4, 2, 1};
-            for (int i = 0; i < minutes.length; i++) {
-                if (minutes[i] >= ENConfig.BASE_PLACEMENT_MINUTES.get()) {
-                    continue;
-                }
-                long threshold = (long) (ENConfig.BASE_PLACEMENT_MINUTES.get() - minutes[i]) * TICKS_PER_MINUTE;
-                int bit = 1 << i;
-                if (elapsed >= threshold && (warningMask & bit) == 0) {
-                    warningMask |= bit;
-                    setDirty();
-                    broadcast(level, minutes[i] + " minute" + (minutes[i] == 1 ? "" : "s") + " remain to place the Base Core.");
-                }
+            long deadline = worldStartTick + (long) ENConfig.BASE_PLACEMENT_MINUTES.get() * TICKS_PER_MINUTE;
+            long remainingTicks = Math.max(0L, deadline - level.getGameTime());
+            int remainingMinutes = (int) ((remainingTicks + TICKS_PER_MINUTE - 1L) / TICKS_PER_MINUTE);
+            boolean regularWarning = remainingMinutes > 10 && remainingMinutes % 5 == 0;
+            boolean finalWarning = remainingMinutes > 0 && remainingMinutes <= 10
+                    && (remainingMinutes % 2 == 0 || remainingMinutes == 1);
+            if ((regularWarning || finalWarning) && lastWarningMinute != remainingMinutes) {
+                lastWarningMinute = remainingMinutes;
+                setDirty();
+                broadcast(level, remainingMinutes + " minute" + (remainingMinutes == 1 ? "" : "s")
+                        + " remain to place the Base Core.");
             }
+            long elapsed = Math.max(0L, level.getGameTime() - worldStartTick);
             if (elapsed >= (long) ENConfig.BASE_PLACEMENT_MINUTES.get() * TICKS_PER_MINUTE) {
                 fail(level, "The Base Core deadline expired.");
             }
