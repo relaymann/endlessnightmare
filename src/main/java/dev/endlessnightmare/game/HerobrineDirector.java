@@ -43,7 +43,7 @@ public final class HerobrineDirector {
 
             BlockPos pos;
             if (caveAttempt) {
-                int y = net.minecraft.util.Mth.clamp(
+                int y = net.minecraft.core.Mth.clamp(
                         player.blockPosition().getY() - 16 + level.random.nextInt(23),
                         level.getMinBuildHeight() + 2, level.getMaxBuildHeight() - 4);
                 pos = findLargeCaveFloor(level, BlockPos.containing(x, y, z));
