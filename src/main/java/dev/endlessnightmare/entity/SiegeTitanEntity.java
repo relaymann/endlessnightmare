@@ -5,6 +5,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.EntityBlock;
 
 public final class SiegeTitanEntity extends SiegebreakerEntity {
     public SiegeTitanEntity(EntityType<? extends Monster> type, Level level) {
@@ -15,19 +16,33 @@ public final class SiegeTitanEntity extends SiegebreakerEntity {
     protected void customServerAiStep() {
         super.customServerAiStep();
         boolean nightmareVariant = getPersistentData().getBoolean("EndlessNightmareVariant");
-        if (!(level() instanceof ServerLevel serverLevel) || tickCount % (nightmareVariant ? 24 : 40) != 0) return;
+        if (!(level() instanceof ServerLevel serverLevel)
+                || tickCount % (nightmareVariant ? 24 : 40) != 0) return;
+
         BlockPos center = blockPosition();
-        for (BlockPos pos : BlockPos.betweenClosed(center.offset(nightmareVariant ? -3 : -2, 0, nightmareVariant ? -3 : -2),
-                center.offset(nightmareVariant ? 3 : 2, nightmareVariant ? 3 : 2, nightmareVariant ? 3 : 2))) {
+        int radius = nightmareVariant ? 3 : 2;
+        int height = nightmareVariant ? 3 : 2;
+        int maxDestroyed = nightmareVariant ? 20 : 12;
+        int destroyed = 0;
+
+        for (BlockPos pos : BlockPos.betweenClosed(
+                center.offset(-radius, 0, -radius), center.offset(radius, height, radius))) {
+            if (destroyed >= maxDestroyed) break;
             if (pos.equals(center) || !serverLevel.hasChunkAt(pos)) continue;
+
             var state = serverLevel.getBlockState(pos);
+            if (state.isAir() || state.getBlock() instanceof EntityBlock
+                    || serverLevel.getBlockEntity(pos) != null) continue;
+
             float hardness = state.getDestroySpeed(serverLevel, pos);
-            if (state.isAir() || state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock
-                    || hardness < 0.0F || hardness > 8.0F) continue;
-            if (state.is(dev.endlessnightmare.registry.ModBlocks.BASE_CORE.get())
+            if (hardness < 0.0F || hardness > 8.0F
+                    || state.is(dev.endlessnightmare.registry.ModBlocks.BASE_CORE.get())
                     || state.is(dev.endlessnightmare.registry.ModBlocks.SHOP_TERMINAL.get())) continue;
-            serverLevel.destroyBlock(pos, false, this);
+
+            if (serverLevel.destroyBlock(pos, false, this)) destroyed++;
         }
+
+        if (destroyed == 0) return;
         serverLevel.playSound(null, center, net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(),
                 net.minecraft.sounds.SoundSource.HOSTILE, 1.3F, 0.55F);
         serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION,
