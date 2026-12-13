@@ -55,6 +55,11 @@ public final class ModItems {
     public static final Supplier<Item> DIESEL_BACKUP_GENERATOR = ITEMS.register("diesel_backup_generator", () -> new BlockItem(ModBlocks.DIESEL_BACKUP_GENERATOR.get(), new Item.Properties()));
     public static final Supplier<Item> ELECTRICAL_BACKUP_GENERATOR = ITEMS.register("electrical_backup_generator", () -> new BlockItem(ModBlocks.ELECTRICAL_BACKUP_GENERATOR.get(), new Item.Properties()));
     public static final Supplier<Item> DIESEL_FUEL = ITEMS.register("diesel_fuel", () -> new Item(new Item.Properties()));
+    public static final Supplier<Item> AMMO_DEPOT = ITEMS.register("ammo_depot", () ->
+            new BlockItem(ModBlocks.AMMO_DEPOT.get(), new Item.Properties()));
+    public static final Supplier<Item> STANDARD_AMMO = ITEMS.register("standard_ammo", () -> new Item(new Item.Properties()));
+    public static final Supplier<Item> ARMOR_PIERCING_AMMO = ITEMS.register("armor_piercing_ammo", () -> new Item(new Item.Properties()));
+    public static final Supplier<Item> EXPLOSIVE_AMMO = ITEMS.register("explosive_ammo", () -> new Item(new Item.Properties()));
 
     private ModItems() {
     }
