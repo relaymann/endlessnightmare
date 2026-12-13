@@ -108,8 +108,9 @@ public final class WaveSpawnDirector {
 
     private static boolean spawnMiniBoss(ServerLevel level, EndlessWorldData data) {
         BlockPos core = data.getCorePos();
+        int attackSector = AdaptiveWaveDirector.chooseAttackSector(level, data);
         for (int attempt = 0; attempt < 18; attempt++) {
-            double angle = level.random.nextDouble() * Math.PI * 2.0D;
+            double angle = AdaptiveWaveDirector.angleForSector(level, attackSector);
             int distance = (data.isNightmareMode() ? 15 : 18) + level.random.nextInt(9);
             int x = net.minecraft.util.Mth.floor(core.getX() + Math.cos(angle) * distance);
             int z = net.minecraft.util.Mth.floor(core.getZ() + Math.sin(angle) * distance);
