@@ -185,7 +185,21 @@ public final class WaveSpawnDirector {
         double roll = level.random.nextDouble();
         boolean siege = roll < siegeChance;
         boolean runner = !siege && roll < siegeChance + runnerChance;
-        int attackSector = AdaptiveWaveDirector.chooseAttackSector(level, data);
+        double specialRoll = level.random.nextDouble();
+        boolean titan = wave >= 30 && level.random.nextDouble() < (data.isNightmareMode() ? 0.012D : 0.004D);
+        boolean climber = !titan && wave >= 4 && specialRoll < (data.isNightmareMode() ? 0.16D : 0.10D);
+        double disruptorBaseThreshold = data.isNightmareMode()
+                ? data.getNightmareEvent().equals("BLACKOUT_ASSAULT") ? 0.40D : 0.29D
+                : 0.19D;
+        double disruptorThreshold = AdaptiveWaveDirector.adjustDisruptorThreshold(
+                level, data, disruptorBaseThreshold);
+        boolean disruptor = !titan && !climber && wave >= 8 && specialRoll < disruptorThreshold;
+        boolean infiltrator = !titan && !climber && !disruptor && wave >= 5 && specialRoll < (data.isNightmareMode() ? 0.42D : 0.30D);
+        boolean mimic = !titan && !climber && !disruptor && !infiltrator && wave >= 3 && specialRoll < (data.isNightmareMode() ? 0.52D : 0.38D);
+        int attackSector = disruptor ? AdaptiveWaveDirector.chooseSaboteurSector(level, data)
+                : siege && !titan && !climber && !infiltrator && !mimic
+                ? AdaptiveWaveDirector.chooseBreachSector(level, data)
+                : AdaptiveWaveDirector.chooseAttackSector(level, data);
 
         for (int attempt = 0; attempt < 14; attempt++) {
             double angle = AdaptiveWaveDirector.angleForSector(level, attackSector);
@@ -197,17 +211,6 @@ public final class WaveSpawnDirector {
             BlockPos pos = SurfaceSpawnFinder.find(level, column);
             if (pos == null || !validSpawnSurface(level, pos) || tooCloseToPlayer(level, pos, 8.0D)) continue;
 
-            double specialRoll = level.random.nextDouble();
-            boolean titan = wave >= 30 && level.random.nextDouble() < (data.isNightmareMode() ? 0.012D : 0.004D);
-            boolean climber = !titan && wave >= 4 && specialRoll < (data.isNightmareMode() ? 0.16D : 0.10D);
-            double disruptorBaseThreshold = data.isNightmareMode()
-                    ? data.getNightmareEvent().equals("BLACKOUT_ASSAULT") ? 0.40D : 0.29D
-                    : 0.19D;
-            double disruptorThreshold = AdaptiveWaveDirector.adjustDisruptorThreshold(
-                    level, data, disruptorBaseThreshold);
-            boolean disruptor = !titan && !climber && wave >= 8 && specialRoll < disruptorThreshold;
-            boolean infiltrator = !titan && !climber && !disruptor && wave >= 5 && specialRoll < (data.isNightmareMode() ? 0.42D : 0.30D);
-            boolean mimic = !titan && !climber && !disruptor && !infiltrator && wave >= 3 && specialRoll < (data.isNightmareMode() ? 0.52D : 0.38D);
             Monster enemy = titan ? ModEntities.SIEGE_TITAN.get().create(level)
                     : climber ? ModEntities.CLIMBER.get().create(level)
                     : disruptor ? ModEntities.DISRUPTOR.get().create(level)
@@ -222,8 +225,7 @@ public final class WaveSpawnDirector {
 
             boolean eliteEnemy = titan || siege && enemy instanceof SiegebreakerEntity;
             boolean runnerEnemy = runner && enemy.getType() == ModEntities.HOLLOW.get();
-            AdaptiveWaveDirector.assignAttackSector(enemy, disruptor
-                    ? AdaptiveWaveDirector.chooseSaboteurSector(level, data) : attackSector);
+            AdaptiveWaveDirector.assignAttackSector(enemy, attackSector);
             enemy.getPersistentData().putString("EndlessRank", eliteEnemy ? eliteRank(wave)
                     : runnerEnemy ? regularRank(Math.max(5, wave)) : regularRank(wave));
             enemy.getPersistentData().putBoolean("EndlessWaveEnemy", true);
