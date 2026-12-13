@@ -3,7 +3,6 @@ package dev.endlessnightmare.block;
 import com.mojang.serialization.MapCodec;
 import dev.endlessnightmare.game.AmmoSupplyData;
 import dev.endlessnightmare.game.PowerNetwork;
-import dev.endlessnightmare.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
