@@ -202,7 +202,7 @@ public final class AdaptiveWaveDirector {
 
     public static double adjustSiegeChance(ServerLevel level, EndlessWorldData data, double baseChance) {
         int walls = profile(level, data).reinforcedWalls();
-        if (walls < 12) {
+        if (baseChance <= 0.0D || walls < 12) {
             return baseChance;
         }
         return Math.min(0.50D, baseChance + Math.min(0.12D, walls * 0.002D));
