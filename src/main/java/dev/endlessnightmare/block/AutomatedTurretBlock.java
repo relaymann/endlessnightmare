@@ -64,12 +64,9 @@ public abstract class AutomatedTurretBlock extends GeoDefenseBlock {
         AmmoSupplyData ammunition = AmmoSupplyData.get(level);
         ammunition.refillTurret(level, pos, magazineCapacity());
         int upgrade = EndlessWorldData.get(level).getTurretUpgrade(level, pos);
-        double effectiveRange = range() + upgrade * 3.0D;
-        float effectiveDamage = damage() + upgrade * 1.5F;
-        if (EndlessWorldData.get(level).hasAnyResearch("improved_targeting")) {
-            effectiveRange *= 1.20D;
-            effectiveDamage *= 1.10F;
-        }
+        boolean improvedTargeting = EndlessWorldData.get(level).hasAnyResearch("improved_targeting");
+        final double effectiveRange = (range() + upgrade * 3.0D) * (improvedTargeting ? 1.20D : 1.0D);
+        float effectiveDamage = (damage() + upgrade * 1.5F) * (improvedTargeting ? 1.10F : 1.0F);
         double powerMultiplier = PowerNetwork.getMachineSpeedMultiplier(level, pos);
         int effectiveCooldown = powerMultiplier <= 0.0D ? 20
                 : Math.max(4, (int) Math.ceil(Math.max(4, cooldown() - upgrade * 2) / powerMultiplier));
