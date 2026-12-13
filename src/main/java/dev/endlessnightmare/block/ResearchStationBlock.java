@@ -32,7 +32,8 @@ public final class ResearchStationBlock extends GeoDefenseBlock {
         if (watts > 0) {
             double pointsPerSecond = watts / 100.0D;
             for (Player player : level.players()) {
-                if (player.isAlive() && !player.isSpectator() && player.distanceToSqr(pos.getX() + 0.5D,
+                if (player.isAlive() && !player.isCreative() && !player.isSpectator()
+                        && player.distanceToSqr(pos.getX() + 0.5D,
                         pos.getY() + 0.5D, pos.getZ() + 0.5D) <= 256.0D) {
                     EndlessWorldData.get(level).addResearchPoints(player.getUUID(), pointsPerSecond);
                 }
