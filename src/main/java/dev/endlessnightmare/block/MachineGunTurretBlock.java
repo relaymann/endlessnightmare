@@ -25,6 +25,11 @@ public final class MachineGunTurretBlock extends AutomatedTurretBlock {
 
     @Override
     protected int energyUse() {
-        return 1;
+        return 100;
+    }
+
+    @Override
+    protected int magazineCapacity() {
+        return 48;
     }
 }
