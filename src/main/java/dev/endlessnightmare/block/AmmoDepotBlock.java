@@ -77,8 +77,11 @@ public final class AmmoDepotBlock extends Block {
         if (!level.isClientSide && !state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel) {
             int[] stock = AmmoSupplyData.get(serverLevel).removeDepot(serverLevel, pos);
             for (int type = AmmoSupplyData.STANDARD; type <= AmmoSupplyData.EXPLOSIVE; type++) {
-                if (stock[type] > 0) {
-                    popResource(level, pos, AmmoSupplyData.createAmmoStack(type, stock[type]));
+                int remaining = stock[type];
+                while (remaining > 0) {
+                    int dropped = Math.min(64, remaining);
+                    popResource(level, pos, AmmoSupplyData.createAmmoStack(type, dropped));
+                    remaining -= dropped;
                 }
             }
             PowerNetwork.invalidate(serverLevel);
