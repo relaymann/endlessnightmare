@@ -25,6 +25,11 @@ public final class SniperTurretBlock extends AutomatedTurretBlock {
 
     @Override
     protected int energyUse() {
-        return 4;
+        return 600;
+    }
+
+    @Override
+    protected int magazineCapacity() {
+        return 16;
     }
 }
