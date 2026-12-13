@@ -221,9 +221,7 @@ public final class AmmoSupplyData extends SavedData {
         if (magazine.loaded > 0 || magazineCapacity <= 0) return 0;
 
         String prefix = dimensionPrefix(level);
-        String nearestKey = null;
         DepotStock nearestStock = null;
-        BlockPos nearestPos = null;
         double nearestDistance = (double) SUPPLY_RADIUS * SUPPLY_RADIUS + 1.0D;
         double nearestPower = 0.0D;
 
@@ -249,9 +247,7 @@ public final class AmmoSupplyData extends SavedData {
             if (power <= 0.0D) continue;
 
             nearestDistance = distance;
-            nearestKey = depotKey;
             nearestStock = stock;
-            nearestPos = depot;
             nearestPower = power;
         }
 
@@ -304,6 +300,6 @@ public final class AmmoSupplyData extends SavedData {
     }
 
     public static ItemStack createAmmoStack(int type, int amount) {
-        return new ItemStack(itemFor(type), Math.max(0, amount));
+        return new ItemStack(itemFor(type), Math.max(0, Math.min(64, amount)));
     }
 }
