@@ -147,6 +147,7 @@ public final class GameCommands {
                                     + " | Generator " + price(shopData, ENConfig.POWER_GENERATOR_PRICE.get())
                                     + " | Cable " + price(shopData, ENConfig.POWER_CABLE_PRICE.get())
                                     + " | Electric Fence " + price(shopData, ENConfig.ELECTRIC_FENCE_PRICE.get())
+                                    + " | Ammo Depot 45 | Standard Ammo Pack 2 | Armor-Piercing Pack 5 | Explosive Pack 7"
                                     + " | Research Station 32 | Research Table 5"
                                     + (shopData.hasResearch(shopPlayer.getUUID(), "advanced_generators") ? " | Advanced Generator " + price(shopData, 1500.0D) : "")
                                     + (shopData.hasResearch(shopPlayer.getUUID(), "heavy_turrets") ? " | Heavy Turret " + price(shopData, 1200.0D) : "")
@@ -181,6 +182,14 @@ public final class GameCommands {
                         .then(Commands.literal("manual_cannon")
                                 .executes(context -> purchase(context, ModItems.MANUAL_CANNON.get(),
                                         ENConfig.MANUAL_CANNON_PRICE.get(), "Manual Cannon")))
+                        .then(Commands.literal("ammo_depot")
+                                .executes(context -> purchase(context, ModItems.AMMO_DEPOT.get(), 45.0D, "Ammo Depot")))
+                        .then(Commands.literal("ammo_standard")
+                                .executes(context -> purchaseStack(context, ModItems.STANDARD_AMMO.get(), 16, 2.0D, "Standard Ammo Pack")))
+                        .then(Commands.literal("ammo_ap")
+                                .executes(context -> purchaseStack(context, ModItems.ARMOR_PIERCING_AMMO.get(), 16, 5.0D, "Armor-Piercing Ammo Pack")))
+                        .then(Commands.literal("ammo_explosive")
+                                .executes(context -> purchaseStack(context, ModItems.EXPLOSIVE_AMMO.get(), 8, 7.0D, "Explosive Ammo Pack")))
                         .then(Commands.literal("generator")
                                 .executes(context -> purchase(context, ModItems.POWER_GENERATOR.get(),
                                         ENConfig.POWER_GENERATOR_PRICE.get(), "Power Generator")))
@@ -351,6 +360,12 @@ public final class GameCommands {
 
     private static int purchase(CommandContext<CommandSourceStack> context, Item item, double price, String name)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        return purchaseStack(context, item, 1, price, name);
+    }
+
+    private static int purchaseStack(CommandContext<CommandSourceStack> context, Item item, int count,
+                                      double price, String name)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer player = context.getSource().getPlayerOrException();
         ServerLevel level = player.serverLevel();
         EndlessWorldData data = EndlessWorldData.get(level);
@@ -370,7 +385,7 @@ public final class GameCommands {
             context.getSource().sendFailure(Component.literal("Not enough coins."));
             return 0;
         }
-        ItemStack stack = new ItemStack(item);
+        ItemStack stack = new ItemStack(item, Math.max(1, Math.min(item.getDefaultMaxStackSize(), count)));
         if (!player.getInventory().add(stack)) {
             player.drop(stack, false);
         }
