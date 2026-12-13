@@ -59,7 +59,11 @@ public final class PowerNetwork {
         boolean standard = level.getBlockState(generator).is(ModBlocks.POWER_GENERATOR.get());
         if (!advanced && !standard) return 0;
         if (PowerGridData.get(level).isGeneratorDisrupted(level, generator.asLong())) return 0;
-        return advanced ? 3000 : GENERATOR_OUTPUT_WATTS;
+        double efficiency = 1.0D;
+        EndlessWorldData research = EndlessWorldData.get(level);
+        if (research.hasAnyResearch("industrial_power")) efficiency += 0.10D;
+        if (research.hasAnyResearch("generator_efficiency")) efficiency += 0.15D;
+        return (int) Math.floor((advanced ? 3000.0D : GENERATOR_OUTPUT_WATTS) * efficiency);
     }
 
     public static int getMachineDemandWatts(ServerLevel level, BlockPos pos) {
@@ -69,6 +73,7 @@ public final class PowerNetwork {
         if (block == ModBlocks.SNIPER_TURRET.get()) return 400;
         if (block == ModBlocks.CANNON_TURRET.get()) return 350;
         if (block == ModBlocks.AMMO_DEPOT.get()) return 100;
+        if (block == ModBlocks.ARC_EMITTER.get()) return 450;
         if (block == ModBlocks.ELECTRIC_FENCE.get()) return 150;
         if (block == ModBlocks.SPIKE_TRAP.get()) return 100;
         if (block == ModBlocks.RESEARCH_STATION.get()) return 1000;
@@ -262,6 +267,9 @@ public final class PowerNetwork {
         if (elapsedSeconds <= 0) return;
 
         PowerGridData data = PowerGridData.get(level);
+        EndlessWorldData research = EndlessWorldData.get(level);
+        boolean batteryOptimization = research.hasAnyResearch("battery_efficiency");
+        boolean emergencyPowerManagement = research.hasAnyResearch("emergency_power_management");
         long surplusEnergy = (long) Math.max(0, grid.output() - grid.demand()) * elapsedSeconds;
         long deficitEnergy = (long) Math.max(0, grid.demand() - grid.output()) * elapsedSeconds;
         long deliveredEnergy = 0L;
@@ -280,15 +288,23 @@ public final class PowerNetwork {
             PowerGridComponentBlock.Kind kind = component.kind();
             int current = data.getCharge(level, packed);
             int capacity = batteryCapacity(kind);
+            int chargingRate = chargeRate(kind);
+            int dischargingRate = dischargeRate(kind);
+            if (batteryOptimization) {
+                capacity = (int) Math.ceil(capacity * 1.50D);
+                chargingRate = (int) Math.ceil(chargingRate * 1.25D);
+                dischargingRate = (int) Math.ceil(dischargingRate * 1.25D);
+            }
+            if (emergencyPowerManagement) dischargingRate = (int) Math.ceil(dischargingRate * 1.50D);
             if (surplusEnergy > 0L) {
-                long rateEnergy = (long) chargeRate(kind) * elapsedSeconds;
+                long rateEnergy = (long) chargingRate * elapsedSeconds;
                 int added = (int) Math.min(Math.min(surplusEnergy, rateEnergy), capacity - current);
                 if (added > 0) {
                     data.setCharge(level, packed, current + added);
                     surplusEnergy -= added;
                 }
             } else if (deficitEnergy > 0L) {
-                long rateEnergy = (long) dischargeRate(kind) * elapsedSeconds;
+                long rateEnergy = (long) dischargingRate * elapsedSeconds;
                 int used = (int) Math.min(Math.min(deficitEnergy, rateEnergy), current);
                 if (used > 0) {
                     data.setCharge(level, packed, current - used);
@@ -303,15 +319,19 @@ public final class PowerNetwork {
         for (long packed : electricUnits) {
             if (!level.hasChunkAt(BlockPos.of(packed))) continue;
             int current = data.getCharge(level, packed);
+            int capacity = batteryOptimization ? 180000 : 120000;
+            int chargingRate = batteryOptimization ? 1250 : 1000;
+            int dischargingRate = batteryOptimization ? 3125 : 2500;
+            if (emergencyPowerManagement) dischargingRate = (int) Math.ceil(dischargingRate * 1.50D);
             if (surplusEnergy > 0L) {
-                long rateEnergy = 1000L * elapsedSeconds;
-                int added = (int) Math.min(Math.min(surplusEnergy, rateEnergy), 120000 - current);
+                long rateEnergy = (long) chargingRate * elapsedSeconds;
+                int added = (int) Math.min(Math.min(surplusEnergy, rateEnergy), capacity - current);
                 if (added > 0) {
                     data.setCharge(level, packed, current + added);
                     surplusEnergy -= added;
                 }
             } else if (deficitEnergy > 0L) {
-                long rateEnergy = 2500L * elapsedSeconds;
+                long rateEnergy = (long) dischargingRate * elapsedSeconds;
                 int used = (int) Math.min(Math.min(deficitEnergy, rateEnergy), current);
                 if (used > 0) {
                     data.setCharge(level, packed, current - used);
@@ -330,12 +350,14 @@ public final class PowerNetwork {
                 if (!level.hasChunkAt(BlockPos.of(packed)) || data.getDieselFuel(level, packed) <= 0) continue;
                 int remainingWatts = (int) Math.min(Integer.MAX_VALUE,
                         (deficitEnergy + elapsedSeconds - 1L) / elapsedSeconds);
-                int supplied = Math.min(2000, remainingWatts);
+                int dieselCapacity = emergencyPowerManagement ? 2500 : 2000;
+                int fuelInterval = emergencyPowerManagement ? 1800 : 1200;
+                int supplied = Math.min(dieselCapacity, remainingWatts);
                 if (supplied <= 0) continue;
                 dieselOutput += supplied;
                 deficitEnergy = Math.max(0L, deficitEnergy - (long) supplied * elapsedSeconds);
                 int runtime = dieselRuntime.getOrDefault(packed, 0) + elapsedSeconds * 20;
-                if (runtime >= 1200 && data.consumeDieselFuel(level, packed)) runtime -= 1200;
+                if (runtime >= fuelInterval && data.consumeDieselFuel(level, packed)) runtime -= fuelInterval;
                 dieselRuntime.put(packed, runtime);
                 if (deficitEnergy <= 0L) break;
             }

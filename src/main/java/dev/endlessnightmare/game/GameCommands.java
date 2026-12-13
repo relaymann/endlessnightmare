@@ -147,10 +147,13 @@ public final class GameCommands {
                                     + " | Generator " + price(shopData, ENConfig.POWER_GENERATOR_PRICE.get())
                                     + " | Cable " + price(shopData, ENConfig.POWER_CABLE_PRICE.get())
                                     + " | Electric Fence " + price(shopData, ENConfig.ELECTRIC_FENCE_PRICE.get())
-                                    + " | Ammo Depot 45 | Standard Ammo Pack 2 | Armor-Piercing Pack 5 | Explosive Pack 7"
+                                    + " | Ammo Depot 45 | Standard Ammo Pack 2"
+                                    + (shopData.hasResearch(shopPlayer.getUUID(), "armor_piercing_ammo") ? " | Armor-Piercing Pack 5" : "")
+                                    + (shopData.hasResearch(shopPlayer.getUUID(), "explosive_ammo") ? " | Explosive Pack 7" : "")
                                     + " | Research Station 32 | Research Table 5"
                                     + (shopData.hasResearch(shopPlayer.getUUID(), "advanced_generators") ? " | Advanced Generator " + price(shopData, 1500.0D) : "")
                                     + (shopData.hasResearch(shopPlayer.getUUID(), "heavy_turrets") ? " | Heavy Turret " + price(shopData, 1200.0D) : "")
+                                    + (shopData.hasResearch(shopPlayer.getUUID(), "advanced_turrets") ? " | Arc Emitter " + price(shopData, 900.0D) : "")
                                     + (shopData.hasResearch(shopPlayer.getUUID(), "power_distribution") ? " | Junction Box " + price(shopData, 15.0D) + " | Transformer " + price(shopData, 25.0D) + " | Power Switch " + price(shopData, 10.0D) : "")
                                     + (shopData.hasResearch(shopPlayer.getUUID(), "battery_storage") ? " | Battery Bank " + price(shopData, 35.0D) + " | Capacitor " + price(shopData, 30.0D) : "")
                                     + (shopData.hasResearch(shopPlayer.getUUID(), "large_battery_storage") ? " | Large Battery Bank " + price(shopData, 55.0D) : "")
@@ -187,9 +190,9 @@ public final class GameCommands {
                         .then(Commands.literal("ammo_standard")
                                 .executes(context -> purchaseStack(context, ModItems.STANDARD_AMMO.get(), 16, 2.0D, "Standard Ammo Pack")))
                         .then(Commands.literal("ammo_ap")
-                                .executes(context -> purchaseStack(context, ModItems.ARMOR_PIERCING_AMMO.get(), 16, 5.0D, "Armor-Piercing Ammo Pack")))
+                                .executes(context -> purchaseResearchedStack(context, ModItems.ARMOR_PIERCING_AMMO.get(), 16, 5.0D, "Armor-Piercing Ammo Pack", "armor_piercing_ammo")))
                         .then(Commands.literal("ammo_explosive")
-                                .executes(context -> purchaseStack(context, ModItems.EXPLOSIVE_AMMO.get(), 8, 7.0D, "Explosive Ammo Pack")))
+                                .executes(context -> purchaseResearchedStack(context, ModItems.EXPLOSIVE_AMMO.get(), 8, 7.0D, "Explosive Ammo Pack", "explosive_ammo")))
                         .then(Commands.literal("generator")
                                 .executes(context -> purchase(context, ModItems.POWER_GENERATOR.get(),
                                         ENConfig.POWER_GENERATOR_PRICE.get(), "Power Generator")))
@@ -207,6 +210,8 @@ public final class GameCommands {
                                 .executes(context -> purchaseResearched(context, ModItems.ADVANCED_GENERATOR.get(), 1500.0D, "Advanced Generator", "advanced_generators")))
                         .then(Commands.literal("heavy_turret")
                                 .executes(context -> purchaseResearched(context, ModItems.HEAVY_TURRET.get(), 1200.0D, "Heavy Turret", "heavy_turrets")))
+                        .then(Commands.literal("arc_emitter")
+                                .executes(context -> purchaseResearched(context, ModItems.ARC_EMITTER.get(), 900.0D, "Arc Emitter", "advanced_turrets")))
                         .then(Commands.literal("heavy_manual_cannon")
                                 .executes(context -> purchaseResearched(context, ModItems.HEAVY_MANUAL_CANNON.get(), 90.0D, "Heavy Manual Cannon", "heavy_manned_weaponry")))
                         .then(Commands.literal("junction_box").executes(context -> purchaseResearched(context, ModItems.JUNCTION_BOX.get(), 15.0D, "Junction Box", "power_distribution")))
@@ -350,12 +355,18 @@ public final class GameCommands {
 
     private static int purchaseResearched(CommandContext<CommandSourceStack> context, Item item, double price, String name, String researchKey)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        return purchaseResearchedStack(context, item, 1, price, name, researchKey);
+    }
+
+    private static int purchaseResearchedStack(CommandContext<CommandSourceStack> context, Item item, int count,
+                                                double price, String name, String researchKey)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer player = context.getSource().getPlayerOrException();
         if (!EndlessWorldData.get(player.serverLevel()).hasResearch(player.getUUID(), researchKey)) {
             context.getSource().sendFailure(Component.literal("Research required: " + researchKey + ". Use the Research Table first."));
             return 0;
         }
-        return purchase(context, item, price, name);
+        return purchaseStack(context, item, count, price, name);
     }
 
     private static int purchase(CommandContext<CommandSourceStack> context, Item item, double price, String name)

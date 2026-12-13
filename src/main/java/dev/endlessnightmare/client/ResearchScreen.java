@@ -10,7 +10,7 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
     public ResearchScreen(ResearchMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         this.imageWidth = 176;
-        this.imageHeight = 166;
+        this.imageHeight = 222;
     }
 
     @Override
@@ -20,7 +20,7 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
         graphics.fill(left, top, left + imageWidth, top + imageHeight, 0xFF171B22);
         graphics.fill(left + 4, top + 4, left + imageWidth - 4, top + 24, 0xFF303B49);
         graphics.fill(left + 4, top + 27, left + imageWidth - 4, top + 94, 0xFF222B35);
-        graphics.fill(left + 4, top + 98, left + imageWidth - 4, top + 162, 0xFF252D37);
+        graphics.fill(left + 4, top + 98, left + imageWidth - 4, top + imageHeight - 4, 0xFF252D37);
         graphics.fill(left + 7, top + 7, left + imageWidth - 7, top + 8, 0xFF7F9BB7);
     }
 

@@ -467,6 +467,13 @@ public final class EndlessWorldData extends SavedData {
         return researchedTechnologies.getOrDefault(player, Set.of()).contains(key);
     }
 
+    public boolean hasAnyResearch(String key) {
+        for (Set<String> unlocked : researchedTechnologies.values()) {
+            if (unlocked.contains(key)) return true;
+        }
+        return false;
+    }
+
     public boolean unlockResearch(UUID player, String key) {
         if (hasResearch(player, key)) return false;
         researchedTechnologies.computeIfAbsent(player, ignored -> new HashSet<>()).add(key);

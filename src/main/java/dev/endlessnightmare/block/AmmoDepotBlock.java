@@ -37,6 +37,15 @@ public final class AmmoDepotBlock extends Block {
         }
         if (!(level instanceof ServerLevel serverLevel)) return ItemInteractionResult.SUCCESS;
 
+        EndlessWorldData research = EndlessWorldData.get(serverLevel);
+        if (type == AmmoSupplyData.ARMOR_PIERCING && !research.hasResearch(player.getUUID(), "armor_piercing_ammo")) {
+            player.displayClientMessage(Component.literal("Research Armor-Piercing Ammunition before storing these rounds."), true);
+            return ItemInteractionResult.SUCCESS;
+        }
+        if (type == AmmoSupplyData.EXPLOSIVE && !research.hasResearch(player.getUUID(), "explosive_ammo")) {
+            player.displayClientMessage(Component.literal("Research Explosive Ammunition before storing these rounds."), true);
+            return ItemInteractionResult.SUCCESS;
+        }
         AmmoSupplyData data = AmmoSupplyData.get(serverLevel);
         int inserted = data.addAmmo(serverLevel, pos, type, stack.getCount());
         if (inserted > 0 && !player.getAbilities().instabuild) stack.shrink(inserted);

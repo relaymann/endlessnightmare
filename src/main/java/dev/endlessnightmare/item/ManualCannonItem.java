@@ -3,6 +3,7 @@ package dev.endlessnightmare.item;
 import dev.endlessnightmare.entity.ModEntities;
 import dev.endlessnightmare.game.EndlessWorldData;
 import dev.endlessnightmare.game.EnemyTactics;
+import dev.endlessnightmare.registry.ModItems;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -50,8 +51,12 @@ public class ManualCannonItem extends Item {
                     || entityImpact.distanceToSqr(start) < blockHit.getLocation().distanceToSqr(start))) impact = entityImpact;
             double radius = blastRadius();
             AABB blast = AABB.ofSize(impact, radius * 2.0D, radius * 2.0D, radius * 2.0D);
+            EndlessWorldData research = EndlessWorldData.get(serverLevel);
             float damage = baseDamage();
-            if (EndlessWorldData.get(serverLevel).hasResearch(player.getUUID(), "reinforced_ammo")) damage *= 1.25F;
+            if (research.hasResearch(player.getUUID(), "reinforced_ammo")) damage *= 1.25F;
+            if (research.hasAnyResearch("advanced_ballistics")) damage *= 1.15F;
+            if (stack.is(ModItems.HEAVY_MANUAL_CANNON.get())
+                    && research.hasAnyResearch("heavy_weaponry")) damage *= 1.20F;
             for (Monster target : level.getEntitiesOfClass(Monster.class, blast,
                     entity -> entity.isAlive() && entity.getType() != ModEntities.WATCHER.get())) {
                 double distance = target.position().distanceTo(impact);

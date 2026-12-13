@@ -427,6 +427,7 @@ public final class EnemyTactics {
                 || state.is(ModBlocks.POWER_GENERATOR.get())
                 || state.is(ModBlocks.ADVANCED_GENERATOR.get())
                 || state.is(ModBlocks.AMMO_DEPOT.get())
+                || state.is(ModBlocks.ARC_EMITTER.get())
                 || state.is(ModBlocks.ELECTRIC_FENCE.get())
                 || state.is(ModBlocks.POWER_CABLE.get())
                 || state.is(ModBlocks.JUNCTION_BOX.get())
@@ -491,7 +492,8 @@ public final class EnemyTactics {
             boolean turret = state.is(ModBlocks.MACHINE_GUN_TURRET.get())
                     || state.is(ModBlocks.SNIPER_TURRET.get())
                     || state.is(ModBlocks.CANNON_TURRET.get())
-                    || state.is(ModBlocks.HEAVY_TURRET.get());
+                    || state.is(ModBlocks.HEAVY_TURRET.get())
+                    || state.is(ModBlocks.ARC_EMITTER.get());
             boolean defenseTarget = turret || state.is(ModBlocks.ELECTRIC_FENCE.get())
                     || state.is(ModBlocks.SPIKE_TRAP.get());
             boolean exposedStructure = isExposedStructuralWeakPoint(level, pos);

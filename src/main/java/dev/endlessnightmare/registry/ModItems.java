@@ -57,6 +57,8 @@ public final class ModItems {
     public static final Supplier<Item> DIESEL_FUEL = ITEMS.register("diesel_fuel", () -> new Item(new Item.Properties()));
     public static final Supplier<Item> AMMO_DEPOT = ITEMS.register("ammo_depot", () ->
             new BlockItem(ModBlocks.AMMO_DEPOT.get(), new Item.Properties()));
+    public static final Supplier<Item> ARC_EMITTER = ITEMS.register("arc_emitter", () ->
+            new BlockItem(ModBlocks.ARC_EMITTER.get(), new Item.Properties()));
     public static final Supplier<Item> STANDARD_AMMO = ITEMS.register("standard_ammo", () -> new Item(new Item.Properties()));
     public static final Supplier<Item> ARMOR_PIERCING_AMMO = ITEMS.register("armor_piercing_ammo", () -> new Item(new Item.Properties()));
     public static final Supplier<Item> EXPLOSIVE_AMMO = ITEMS.register("explosive_ammo", () -> new Item(new Item.Properties()));

@@ -17,6 +17,7 @@ import dev.endlessnightmare.block.AdvancedGeneratorBlock;
 import dev.endlessnightmare.block.HeavyTurretBlock;
 import dev.endlessnightmare.block.PowerGridComponentBlock;
 import dev.endlessnightmare.block.AmmoDepotBlock;
+import dev.endlessnightmare.block.ArcEmitterBlock;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -45,6 +46,7 @@ public final class ModBlocks {
     public static final Supplier<Block> ADVANCED_GENERATOR = BLOCKS.register("advanced_generator", AdvancedGeneratorBlock::new);
     public static final Supplier<Block> HEAVY_TURRET = BLOCKS.register("heavy_turret", HeavyTurretBlock::new);
     public static final Supplier<Block> AMMO_DEPOT = BLOCKS.register("ammo_depot", AmmoDepotBlock::new);
+    public static final Supplier<Block> ARC_EMITTER = BLOCKS.register("arc_emitter", ArcEmitterBlock::new);
     public static final Supplier<Block> JUNCTION_BOX = BLOCKS.register("junction_box", () -> new PowerGridComponentBlock(PowerGridComponentBlock.Kind.JUNCTION));
     public static final Supplier<Block> TRANSFORMER = BLOCKS.register("transformer", () -> new PowerGridComponentBlock(PowerGridComponentBlock.Kind.TRANSFORMER));
     public static final Supplier<Block> POWER_SWITCH = BLOCKS.register("power_switch", () -> new PowerGridComponentBlock(PowerGridComponentBlock.Kind.SWITCH));

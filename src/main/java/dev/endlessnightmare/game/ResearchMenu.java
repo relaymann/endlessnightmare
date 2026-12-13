@@ -26,11 +26,11 @@ public final class ResearchMenu extends ChestMenu {
     }
 
     public ResearchMenu(int containerId, Inventory inventory, String category) {
-        this(containerId, inventory, new SimpleContainer(27), category);
+        this(containerId, inventory, new SimpleContainer(54), category);
     }
 
     private ResearchMenu(int containerId, Inventory inventory, SimpleContainer container, String category) {
-        super(ModMenus.RESEARCH_MENU.get(), containerId, inventory, container, 3);
+        super(ModMenus.RESEARCH_MENU.get(), containerId, inventory, container, 6);
         this.researchInventory = container;
         this.category = validCategory(category) ? category : "weaponry";
         refresh(inventory.player);
@@ -53,17 +53,22 @@ public final class ResearchMenu extends ChestMenu {
                 .sorted(java.util.Comparator.comparingDouble(ResearchMenuService.Technology::cost)).toList();
         int slot = 9;
         for (ResearchMenuService.Technology technology : entries) {
-            if (slot >= 27) break;
-            boolean unlocked = player instanceof ServerPlayer serverPlayer
-                    && EndlessWorldData.get(serverPlayer.serverLevel()).hasResearch(player.getUUID(), technology.key());
+            if (slot >= 54) break;
+            EndlessWorldData data = player instanceof ServerPlayer serverPlayer
+                    ? EndlessWorldData.get(serverPlayer.serverLevel()) : null;
+            boolean unlocked = data != null && data.hasResearch(player.getUUID(), technology.key());
+            boolean available = technology.prerequisite().isEmpty()
+                    || data != null && data.hasResearch(player.getUUID(), technology.prerequisite());
             Item icon = switch (category) {
                 case "weaponry" -> Items.CROSSBOW;
                 case "turrets" -> Items.DISPENSER;
                 default -> Items.REDSTONE_BLOCK;
             };
-            ItemStack stack = new ItemStack(unlocked ? Items.LIME_DYE : icon);
+            ItemStack stack = new ItemStack(unlocked ? Items.LIME_DYE : available ? icon : Items.BARRIER);
+            String status = unlocked ? " · UNLOCKED"
+                    : available ? "" : " · REQUIRES " + technology.prerequisite().replace('_', ' ').toUpperCase(Locale.ROOT);
             stack.set(DataComponents.CUSTOM_NAME, Component.literal(String.format(Locale.ROOT, "%s · %.0f RP%s",
-                    technology.name(), technology.cost(), unlocked ? " · UNLOCKED" : "")));
+                    technology.name(), technology.cost(), status)));
             researchInventory.setItem(slot++, stack);
         }
     }
@@ -81,7 +86,7 @@ public final class ResearchMenu extends ChestMenu {
 
     @Override
     public void clicked(int slotId, int button, ClickType clickType, Player player) {
-        if (slotId >= 0 && slotId < 27) {
+        if (slotId >= 0 && slotId < 54) {
             if (clickType != ClickType.PICKUP || button != 0) {
                 return;
             }
