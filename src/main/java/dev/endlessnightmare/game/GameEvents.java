@@ -49,6 +49,7 @@ public final class GameEvents {
                 || state.is(ModBlocks.SNIPER_TURRET.get())
                 || state.is(ModBlocks.CANNON_TURRET.get())
                 || state.is(ModBlocks.HEAVY_TURRET.get())
+                || state.is(ModBlocks.AMMO_DEPOT.get())
                 || state.is(ModBlocks.JUNCTION_BOX.get())
                 || state.is(ModBlocks.TRANSFORMER.get())
                 || state.is(ModBlocks.POWER_SWITCH.get())
