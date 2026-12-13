@@ -62,8 +62,9 @@ public final class WaveSpawnDirector {
 
     private static boolean spawnBoss(ServerLevel level, EndlessWorldData data) {
         BlockPos core = data.getCorePos();
+        int attackSector = AdaptiveWaveDirector.chooseAttackSector(level, data);
         for (int attempt = 0; attempt < 18; attempt++) {
-            double angle = level.random.nextDouble() * Math.PI * 2.0D;
+            double angle = AdaptiveWaveDirector.angleForSector(level, attackSector);
             int distance = (data.isNightmareMode() ? 18 : 22) + level.random.nextInt(9);
             int x = net.minecraft.util.Mth.floor(core.getX() + Math.cos(angle) * distance);
             int z = net.minecraft.util.Mth.floor(core.getZ() + Math.sin(angle) * distance);
@@ -87,6 +88,7 @@ public final class WaveSpawnDirector {
                     level.random.nextFloat() * 360.0F, 0.0F);
             if (!level.noCollision(boss)) continue;
             String archetype = wave < 75 ? "HARBINGER" : wave < 200 ? "BASTION" : "RAVAGER";
+            AdaptiveWaveDirector.assignAttackSector(boss, attackSector);
             boss.getPersistentData().putString("EndlessRank", bossRank(wave));
             boss.getPersistentData().putBoolean("EndlessWaveEnemy", true);
             boss.getPersistentData().putBoolean("EndlessBoss", true);
@@ -138,6 +140,7 @@ public final class WaveSpawnDirector {
                 case "WARDEN" -> "The Dread Warden";
                 default -> "The Breacher";
             };
+            AdaptiveWaveDirector.assignAttackSector(mini, attackSector);
             mini.getPersistentData().putString("EndlessRank", rank);
             mini.getPersistentData().putBoolean("EndlessWaveEnemy", true);
             mini.getPersistentData().putBoolean("EndlessMiniBoss", true);
@@ -176,14 +179,16 @@ public final class WaveSpawnDirector {
     private static boolean spawnEnemy(ServerLevel level, EndlessWorldData data) {
         BlockPos core = data.getCorePos();
         int wave = data.getWave();
-        double siegeChance = wave >= 10 ? Math.min(0.4D, wave / 500.0D) : 0.0D;
+        double siegeChance = AdaptiveWaveDirector.adjustSiegeChance(level, data,
+                wave >= 10 ? Math.min(0.4D, wave / 500.0D) : 0.0D);
         double runnerChance = wave >= 5 ? Math.min(0.22D, 0.04D + wave / 300.0D) : 0.0D;
         double roll = level.random.nextDouble();
         boolean siege = roll < siegeChance;
         boolean runner = !siege && roll < siegeChance + runnerChance;
+        int attackSector = AdaptiveWaveDirector.chooseAttackSector(level, data);
 
         for (int attempt = 0; attempt < 14; attempt++) {
-            double angle = level.random.nextDouble() * Math.PI * 2.0D;
+            double angle = AdaptiveWaveDirector.angleForSector(level, attackSector);
             int distance = (data.isNightmareMode() ? 13 : 16) + level.random.nextInt(data.isNightmareMode() ? 8 : 11);
             int x = net.minecraft.util.Mth.floor(core.getX() + Math.cos(angle) * distance);
             int z = net.minecraft.util.Mth.floor(core.getZ() + Math.sin(angle) * distance);
@@ -195,7 +200,12 @@ public final class WaveSpawnDirector {
             double specialRoll = level.random.nextDouble();
             boolean titan = wave >= 30 && level.random.nextDouble() < (data.isNightmareMode() ? 0.012D : 0.004D);
             boolean climber = !titan && wave >= 4 && specialRoll < (data.isNightmareMode() ? 0.16D : 0.10D);
-            boolean disruptor = !titan && !climber && wave >= 8 && specialRoll < (data.isNightmareMode() && data.getNightmareEvent().equals("BLACKOUT_ASSAULT") ? 0.40D : data.isNightmareMode() ? 0.29D : 0.19D);
+            double disruptorBaseThreshold = data.isNightmareMode()
+                    ? data.getNightmareEvent().equals("BLACKOUT_ASSAULT") ? 0.40D : 0.29D
+                    : 0.19D;
+            double disruptorThreshold = AdaptiveWaveDirector.adjustDisruptorThreshold(
+                    level, data, disruptorBaseThreshold);
+            boolean disruptor = !titan && !climber && wave >= 8 && specialRoll < disruptorThreshold;
             boolean infiltrator = !titan && !climber && !disruptor && wave >= 5 && specialRoll < (data.isNightmareMode() ? 0.42D : 0.30D);
             boolean mimic = !titan && !climber && !disruptor && !infiltrator && wave >= 3 && specialRoll < (data.isNightmareMode() ? 0.52D : 0.38D);
             Monster enemy = titan ? ModEntities.SIEGE_TITAN.get().create(level)
@@ -212,6 +222,8 @@ public final class WaveSpawnDirector {
 
             boolean eliteEnemy = titan || siege && enemy instanceof SiegebreakerEntity;
             boolean runnerEnemy = runner && enemy.getType() == ModEntities.HOLLOW.get();
+            AdaptiveWaveDirector.assignAttackSector(enemy, disruptor
+                    ? AdaptiveWaveDirector.chooseSaboteurSector(level, data) : attackSector);
             enemy.getPersistentData().putString("EndlessRank", eliteEnemy ? eliteRank(wave)
                     : runnerEnemy ? regularRank(Math.max(5, wave)) : regularRank(wave));
             enemy.getPersistentData().putBoolean("EndlessWaveEnemy", true);
