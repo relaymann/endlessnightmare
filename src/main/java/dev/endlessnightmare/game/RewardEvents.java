@@ -43,18 +43,16 @@ public final class RewardEvents {
                 .toList();
         if (eligible.isEmpty()) return target.hurt(source, amount);
 
-        double creditedDamage = Math.min(amount, Math.max(0.0F, target.getHealth()));
+        float healthBefore = target.getHealth();
+        boolean hurt = target.hurt(source, amount);
+        if (!hurt) return false;
+        double creditedDamage = Math.max(0.0D, healthBefore - target.getHealth());
+        if (creditedDamage <= 0.0D) return true;
         double share = creditedDamage / eligible.size();
         for (ServerPlayer player : eligible) {
             changeContribution(target, player.getUUID(), share);
         }
-        boolean hurt = target.hurt(source, amount);
-        if (!hurt) {
-            for (ServerPlayer player : eligible) {
-                changeContribution(target, player.getUUID(), -share);
-            }
-        }
-        return hurt;
+        return true;
     }
 
     private static void changeContribution(LivingEntity entity, UUID playerId, double amount) {
