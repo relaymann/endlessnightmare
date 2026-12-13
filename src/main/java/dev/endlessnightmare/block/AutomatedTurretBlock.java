@@ -4,7 +4,14 @@ import dev.endlessnightmare.entity.ModEntities;
 import dev.endlessnightmare.game.EndlessWorldData;
 import dev.endlessnightmare.game.EnemyTactics;
 import dev.endlessnightmare.game.PowerNetwork;
+import dev.endlessnightmare.game.AmmoSupplyData;
 import dev.endlessnightmare.game.RewardEvents;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
@@ -31,6 +38,8 @@ public abstract class AutomatedTurretBlock extends GeoDefenseBlock {
 
     protected abstract int energyUse();
 
+    protected abstract int magazineCapacity();
+
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         super.onPlace(state, level, pos, oldState, movedByPiston);
@@ -43,12 +52,16 @@ public abstract class AutomatedTurretBlock extends GeoDefenseBlock {
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!level.isClientSide && !state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel) {
             EndlessWorldData.get(serverLevel).clearTurretUpgrade(serverLevel, pos);
+            AmmoSupplyData.get(serverLevel).removeTurret(serverLevel, pos);
+            PowerNetwork.removeMachineEnergy(serverLevel, pos);
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     @Override
     public void tick(BlockState state, ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource random) {
+        AmmoSupplyData ammunition = AmmoSupplyData.get(level);
+        ammunition.refillTurret(level, pos, magazineCapacity());
         int upgrade = EndlessWorldData.get(level).getTurretUpgrade(level, pos);
         double effectiveRange = range() + upgrade * 3.0D;
         float effectiveDamage = damage() + upgrade * 1.5F;
@@ -74,15 +87,62 @@ public abstract class AutomatedTurretBlock extends GeoDefenseBlock {
             }
         }
 
-        if (target != null && PowerNetwork.consume(level, pos, energyUse())) {
-            java.util.List<ServerPlayer> contributors = level.players().stream()
-                    .filter(player -> player.isAlive() && !player.isCreative() && !player.isSpectator())
-                    .filter(player -> player.distanceToSqr(Vec3.atCenterOf(pos)) <= 64.0D * 64.0D)
-                    .toList();
-            RewardEvents.applyDefenseDamage(target, level.damageSources().magic(), effectiveDamage, contributors);
-            if (level.getGameTime() % 40L == 0L) EnemyTactics.reportNoise(level, pos, 28.0D);
+        if (target != null && ammunition.hasTurretAmmo(level, pos, magazineCapacity())
+                && PowerNetwork.consume(level, pos, energyUse())) {
+            int ammunitionType = ammunition.consumeTurretRound(level, pos, magazineCapacity());
+            if (ammunitionType >= AmmoSupplyData.STANDARD) {
+                java.util.List<ServerPlayer> contributors = level.players().stream()
+                        .filter(player -> player.isAlive() && !player.isCreative() && !player.isSpectator())
+                        .filter(player -> player.distanceToSqr(Vec3.atCenterOf(pos)) <= 64.0D * 64.0D)
+                        .toList();
+
+                if (ammunitionType == AmmoSupplyData.ARMOR_PIERCING) {
+                    RewardEvents.applyDefenseDamage(target, level.damageSources().magic(),
+                            effectiveDamage * 1.45F, contributors);
+                } else if (ammunitionType == AmmoSupplyData.EXPLOSIVE) {
+                    RewardEvents.applyDefenseDamage(target, level.damageSources().magic(),
+                            effectiveDamage * 0.70F, contributors);
+                    double blastRadius = 3.0D;
+                    AABB blast = target.getBoundingBox().inflate(blastRadius);
+                    for (Monster nearby : level.getEntitiesOfClass(Monster.class, blast,
+                            entity -> entity != target && entity.isAlive()
+                                    && entity.getType() != ModEntities.WATCHER.get()
+                                    && BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType())
+                                            .getNamespace().equals("endlessnightmare"))) {
+                        double distance = Math.sqrt(nearby.distanceToSqr(target));
+                        if (distance >= blastRadius) continue;
+                        float splashDamage = effectiveDamage * 0.45F
+                                * (float) (1.0D - distance / blastRadius);
+                        if (splashDamage >= 0.5F) {
+                            RewardEvents.applyDefenseDamage(nearby, level.damageSources().magic(),
+                                    splashDamage, contributors);
+                        }
+                    }
+                    level.sendParticles(ParticleTypes.EXPLOSION,
+                            target.getX(), target.getY() + target.getBbHeight() * 0.5D, target.getZ(),
+                            1, 0.0D, 0.0D, 0.0D, 0.0D);
+                    level.playSound(null, target.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(),
+                            SoundSource.BLOCKS, 0.45F, 1.35F);
+                } else {
+                    RewardEvents.applyDefenseDamage(target, level.damageSources().magic(),
+                            effectiveDamage, contributors);
+                }
+                if (level.getGameTime() % 40L == 0L) EnemyTactics.reportNoise(level, pos, 28.0D);
+            }
         }
         level.scheduleTick(pos, this, effectiveCooldown);
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+                                                Player player, net.minecraft.world.phys.BlockHitResult hit) {
+        if (level instanceof ServerLevel serverLevel) {
+            player.displayClientMessage(Component.literal(
+                    AmmoSupplyData.get(serverLevel).getTurretStatus(serverLevel, pos)
+                            + " · power " + PowerNetwork.getMachineEnergy(level instanceof ServerLevel sl ? sl : serverLevel, pos)
+                            + " J"), true);
+        }
+        return InteractionResult.SUCCESS;
     }
 
     private boolean hasClearShot(ServerLevel level, BlockPos pos, Monster target) {
