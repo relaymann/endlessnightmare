@@ -18,6 +18,7 @@ public final class AdaptiveWaveDirector {
     private record Profile(int turrets, int heavyTurrets, int reinforcedWalls,
                            int generatorCount, int defenseBlocks,
                            int northScore, int eastScore, int southScore, int westScore,
+                           int northWalls, int eastWalls, int southWalls, int westWalls,
                            List<BlockPos> exposedGenerators) {
         private int score(int sector) {
             return switch (sector) {
@@ -25,6 +26,15 @@ public final class AdaptiveWaveDirector {
                 case 1 -> eastScore;
                 case 2 -> southScore;
                 default -> westScore;
+            };
+        }
+
+        private int wallScore(int sector) {
+            return switch (sector) {
+                case 0 -> northWalls;
+                case 1 -> eastWalls;
+                case 2 -> southWalls;
+                default -> westWalls;
             };
         }
     }
@@ -49,6 +59,7 @@ public final class AdaptiveWaveDirector {
 
     private static Profile scanBase(ServerLevel level, BlockPos core) {
         int[] scores = new int[4];
+        int[] wallScores = new int[4];
         List<BlockPos> turrets = new ArrayList<>();
         List<BlockPos> generators = new ArrayList<>();
         int turretCount = 0;
@@ -86,6 +97,7 @@ public final class AdaptiveWaveDirector {
                         reinforcedWallCount++;
                         defenseBlocks++;
                         scores[sector]++;
+                        wallScores[sector]++;
                     } else if (state.is(ModBlocks.SPIKE_TRAP.get())
                             || state.is(ModBlocks.ELECTRIC_FENCE.get())) {
                         defenseBlocks++;
@@ -116,6 +128,7 @@ public final class AdaptiveWaveDirector {
 
         return new Profile(turretCount, heavyTurretCount, reinforcedWallCount,
                 generatorCount, defenseBlocks, scores[0], scores[1], scores[2], scores[3],
+                wallScores[0], wallScores[1], wallScores[2], wallScores[3],
                 List.copyOf(exposedGenerators));
     }
 
@@ -138,6 +151,31 @@ public final class AdaptiveWaveDirector {
         int count = 0;
         for (int sector = 0; sector < 4; sector++) {
             if (profile.score(sector) <= lowest + tolerance) {
+                candidates[count++] = sector;
+            }
+        }
+        return candidates[level.random.nextInt(count)];
+    }
+
+    public static int chooseBreachSector(ServerLevel level, EndlessWorldData data) {
+        Profile profile = profile(level, data);
+        if (profile.reinforcedWalls() < 12 || level.random.nextDouble() >= 0.72D) {
+            return chooseAttackSector(level, data);
+        }
+
+        int highest = 0;
+        for (int sector = 1; sector < 4; sector++) {
+            highest = Math.max(highest, profile.wallScore(sector));
+        }
+        if (highest <= 0) {
+            return chooseAttackSector(level, data);
+        }
+
+        int tolerance = Math.max(2, highest / 5);
+        int[] candidates = new int[4];
+        int count = 0;
+        for (int sector = 0; sector < 4; sector++) {
+            if (profile.wallScore(sector) >= highest - tolerance) {
                 candidates[count++] = sector;
             }
         }
