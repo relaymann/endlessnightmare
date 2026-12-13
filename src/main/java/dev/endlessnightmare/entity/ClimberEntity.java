@@ -17,12 +17,19 @@ public final class ClimberEntity extends HollowEntity {
     protected void customServerAiStep() {
         super.customServerAiStep();
         LivingEntity target = getTarget();
-        if (target == null || !target.isAlive() || tickCount % 4 != 0) {
+        if (target == null || !target.isAlive()) {
+            setNoGravity(false);
+            return;
+        }
+        if (tickCount % 4 != 0) {
             if (onGround()) setNoGravity(false);
             return;
         }
         Vec3 toward = target.position().subtract(position());
-        if (toward.horizontalDistanceSqr() < 0.01D) return;
+        if (toward.horizontalDistanceSqr() < 0.01D) {
+            setNoGravity(false);
+            return;
+        }
         Vec3 horizontal = new Vec3(toward.x, 0.0D, toward.z).normalize();
         net.minecraft.core.BlockPos wall = blockPosition().offset(
                 net.minecraft.util.Mth.floor(horizontal.x * 0.8D), 0,
