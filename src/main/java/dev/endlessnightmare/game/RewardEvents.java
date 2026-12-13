@@ -44,13 +44,24 @@ public final class RewardEvents {
         if (eligible.isEmpty()) return target.hurt(source, amount);
 
         float healthBefore = target.getHealth();
-        boolean hurt = target.hurt(source, amount);
-        if (!hurt) return false;
-        double creditedDamage = Math.max(0.0D, healthBefore - target.getHealth());
-        if (creditedDamage <= 0.0D) return true;
-        double share = creditedDamage / eligible.size();
+        double estimatedDamage = Math.min(amount, Math.max(0.0F, healthBefore));
+        double initialShare = estimatedDamage / eligible.size();
         for (ServerPlayer player : eligible) {
-            changeContribution(target, player.getUUID(), share);
+            changeContribution(target, player.getUUID(), initialShare);
+        }
+        boolean hurt = target.hurt(source, amount);
+        if (!hurt) {
+            for (ServerPlayer player : eligible) {
+                changeContribution(target, player.getUUID(), -initialShare);
+            }
+            return false;
+        }
+        if (target.isAlive()) {
+            double actualDamage = Math.max(0.0D, healthBefore - target.getHealth());
+            double correction = (actualDamage - estimatedDamage) / eligible.size();
+            for (ServerPlayer player : eligible) {
+                changeContribution(target, player.getUUID(), correction);
+            }
         }
         return true;
     }
