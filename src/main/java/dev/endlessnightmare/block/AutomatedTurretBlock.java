@@ -55,16 +55,24 @@ public abstract class AutomatedTurretBlock extends GeoDefenseBlock {
         double powerMultiplier = PowerNetwork.getMachineSpeedMultiplier(level, pos);
         int effectiveCooldown = powerMultiplier <= 0.0D ? 20
                 : Math.max(4, (int) Math.ceil(Math.max(4, cooldown() - upgrade * 2) / powerMultiplier));
-        Monster target = level.getEntitiesOfClass(Monster.class, new AABB(pos).inflate(effectiveRange),
+        Vec3 turretCenter = Vec3.atCenterOf(pos);
+        java.util.List<Monster> candidates = level.getEntitiesOfClass(Monster.class,
+                        new AABB(pos).inflate(effectiveRange),
                         entity -> entity.isAlive()
                                 && entity.getType() != ModEntities.WATCHER.get()
                                 && BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType())
-                                        .getNamespace().equals("endlessnightmare"))
+                                        .getNamespace().equals("endlessnightmare")
+                                && entity.distanceToSqr(turretCenter) <= effectiveRange * effectiveRange)
                 .stream()
-                .filter(entity -> entity.distanceToSqr(Vec3.atCenterOf(pos)) <= effectiveRange * effectiveRange)
-                .filter(entity -> hasClearShot(level, pos, entity))
-                .min(java.util.Comparator.comparingDouble(entity -> entity.distanceToSqr(Vec3.atCenterOf(pos))))
-                .orElse(null);
+                .sorted(java.util.Comparator.comparingDouble(entity -> entity.distanceToSqr(turretCenter)))
+                .toList();
+        Monster target = null;
+        for (Monster candidate : candidates) {
+            if (hasClearShot(level, pos, candidate)) {
+                target = candidate;
+                break;
+            }
+        }
 
         if (target != null && PowerNetwork.consume(level, pos, energyUse())) {
             java.util.List<ServerPlayer> contributors = level.players().stream()
