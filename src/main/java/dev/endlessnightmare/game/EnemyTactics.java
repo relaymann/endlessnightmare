@@ -426,6 +426,7 @@ public final class EnemyTactics {
                 || state.is(ModBlocks.SPIKE_TRAP.get())
                 || state.is(ModBlocks.POWER_GENERATOR.get())
                 || state.is(ModBlocks.ADVANCED_GENERATOR.get())
+                || state.is(ModBlocks.AMMO_DEPOT.get())
                 || state.is(ModBlocks.ELECTRIC_FENCE.get())
                 || state.is(ModBlocks.POWER_CABLE.get())
                 || state.is(ModBlocks.JUNCTION_BOX.get())
@@ -475,6 +476,7 @@ public final class EnemyTactics {
             var state = level.getBlockState(pos);
             boolean infrastructure = state.is(ModBlocks.POWER_GENERATOR.get())
                     || state.is(ModBlocks.ADVANCED_GENERATOR.get())
+                    || state.is(ModBlocks.AMMO_DEPOT.get())
                     || state.is(ModBlocks.POWER_CABLE.get())
                     || state.is(ModBlocks.JUNCTION_BOX.get())
                     || state.is(ModBlocks.TRANSFORMER.get())
@@ -503,7 +505,8 @@ public final class EnemyTactics {
             if (hardness < 0.0F || hardness > 120.0F) continue;
             float priority = state.is(ModBlocks.POWER_GENERATOR.get())
                     || state.is(ModBlocks.ADVANCED_GENERATOR.get()) ? 0.0F
-                    : state.is(ModBlocks.POWER_CABLE.get())
+                    : state.is(ModBlocks.AMMO_DEPOT.get())
+                    || state.is(ModBlocks.POWER_CABLE.get())
                     || state.is(ModBlocks.JUNCTION_BOX.get())
                     || state.is(ModBlocks.TRANSFORMER.get())
                     || state.is(ModBlocks.POWER_SWITCH.get())
