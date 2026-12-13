@@ -5,6 +5,7 @@ import dev.endlessnightmare.game.EndlessWorldData;
 import dev.endlessnightmare.game.EnemyTactics;
 import dev.endlessnightmare.game.PowerNetwork;
 import dev.endlessnightmare.game.AmmoSupplyData;
+import dev.endlessnightmare.game.PowerGridData;
 import dev.endlessnightmare.game.RewardEvents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -139,8 +140,8 @@ public abstract class AutomatedTurretBlock extends GeoDefenseBlock {
         if (level instanceof ServerLevel serverLevel) {
             player.displayClientMessage(Component.literal(
                     AmmoSupplyData.get(serverLevel).getTurretStatus(serverLevel, pos)
-                            + " · power " + PowerNetwork.getMachineEnergy(level instanceof ServerLevel sl ? sl : serverLevel, pos)
-                            + " J"), true);
+                            + " · power reserve " + PowerGridData.get(serverLevel)
+                                    .getMachineEnergy(serverLevel, pos.asLong()) + " J"), true);
         }
         return InteractionResult.SUCCESS;
     }
