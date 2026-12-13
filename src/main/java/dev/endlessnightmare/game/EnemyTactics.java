@@ -1013,7 +1013,7 @@ public final class EnemyTactics {
         int strategy = enemy.getPersistentData().getLong("EndlessSquadStrategyUntil") >= enemy.level().getGameTime()
                 ? enemy.getPersistentData().getInt("EndlessSquadStrategy") : 0;
         int lane = enemy.getPersistentData().contains("EndlessAdaptiveLane")
-                ? Math.floorMod(enemy.getPersistentData().getInt("EndlessAdaptiveLane"), 4)
+                ? Math.floorMod(enemy.getPersistentData().getInt("EndlessAdaptiveLane") + strategy, 4)
                 : Math.floorMod((groupRole(enemy) == 1
                 ? enemy.getId() + 2 : enemy.getId()) + strategy, 4);
         return switch (lane) {
