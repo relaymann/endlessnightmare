@@ -16,6 +16,7 @@ import dev.endlessnightmare.block.ResearchTableBlock;
 import dev.endlessnightmare.block.AdvancedGeneratorBlock;
 import dev.endlessnightmare.block.HeavyTurretBlock;
 import dev.endlessnightmare.block.PowerGridComponentBlock;
+import dev.endlessnightmare.block.AmmoDepotBlock;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
