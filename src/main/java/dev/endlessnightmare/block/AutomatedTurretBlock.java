@@ -104,13 +104,14 @@ public abstract class AutomatedTurretBlock extends GeoDefenseBlock {
                     RewardEvents.applyDefenseDamage(target, level.damageSources().magic(),
                             effectiveDamage * 0.70F, contributors);
                     double blastRadius = 3.0D;
-                    AABB blast = target.getBoundingBox().inflate(blastRadius);
+                    Monster primaryTarget = target;
+                    AABB blast = primaryTarget.getBoundingBox().inflate(blastRadius);
                     for (Monster nearby : level.getEntitiesOfClass(Monster.class, blast,
-                            entity -> entity != target && entity.isAlive()
+                            entity -> entity != primaryTarget && entity.isAlive()
                                     && entity.getType() != ModEntities.WATCHER.get()
                                     && BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType())
                                             .getNamespace().equals("endlessnightmare"))) {
-                        double distance = Math.sqrt(nearby.distanceToSqr(target));
+                        double distance = Math.sqrt(nearby.distanceToSqr(primaryTarget));
                         if (distance >= blastRadius) continue;
                         float splashDamage = effectiveDamage * 0.45F
                                 * (float) (1.0D - distance / blastRadius);
