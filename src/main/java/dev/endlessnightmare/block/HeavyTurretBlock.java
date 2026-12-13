@@ -11,5 +11,6 @@ public final class HeavyTurretBlock extends AutomatedTurretBlock {
     @Override protected double range() { return 20.0D; }
     @Override protected float damage() { return 6.0F; }
     @Override protected int cooldown() { return 20; }
-    @Override protected int energyUse() { return 3; }
+    @Override protected int energyUse() { return 650; }
+    @Override protected int magazineCapacity() { return 24; }
 }
