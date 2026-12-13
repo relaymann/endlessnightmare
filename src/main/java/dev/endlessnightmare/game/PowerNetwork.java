@@ -27,6 +27,7 @@ public final class PowerNetwork {
     private static final Map<ServerLevel, Map<Long, Integer>> STORAGE_OUTPUT = new WeakHashMap<>();
     private static final Map<ServerLevel, Map<Long, Integer>> ENERGY_REMAINDER_TICKS = new WeakHashMap<>();
     private static final Map<ServerLevel, Map<Long, Integer>> DIESEL_RUN_TICKS = new WeakHashMap<>();
+    private static final Map<ServerLevel, Map<Long, Long>> MACHINE_ENERGY_TICKS = new WeakHashMap<>();
     private record GridSnapshot(Set<Long> generators, Set<Long> machines, Set<Long> storage,
                                 Set<Long> dieselBackups, Set<Long> electricBackups, Set<Long> members,
                                 int output, int demand, long key) {}
@@ -67,6 +68,7 @@ public final class PowerNetwork {
         if (block == ModBlocks.HEAVY_TURRET.get()) return 650;
         if (block == ModBlocks.SNIPER_TURRET.get()) return 400;
         if (block == ModBlocks.CANNON_TURRET.get()) return 350;
+        if (block == ModBlocks.AMMO_DEPOT.get()) return 100;
         if (block == ModBlocks.ELECTRIC_FENCE.get()) return 150;
         if (block == ModBlocks.SPIKE_TRAP.get()) return 100;
         if (block == ModBlocks.RESEARCH_STATION.get()) return 1000;
@@ -395,8 +397,30 @@ public final class PowerNetwork {
         return (int) Math.round(getMachineDemandWatts(level, machine) * getMachineSpeedMultiplier(level, machine));
     }
 
-    public static boolean consume(ServerLevel level, BlockPos machine, int ignoredLegacyAmount) {
-        return getMachineSpeedMultiplier(level, machine) > 0.0D;
+    public static boolean consume(ServerLevel level, BlockPos machine, int energyPerShot) {
+        if (energyPerShot <= 0 || !level.hasChunkAt(machine)) return false;
+
+        long now = level.getGameTime();
+        Map<Long, Long> tickMap = MACHINE_ENERGY_TICKS.computeIfAbsent(level, ignored -> new HashMap<>());
+        Long previous = tickMap.put(machine.asLong(), now);
+        long elapsed = previous == null ? 20L : Math.max(0L, Math.min(40L, now - previous));
+        int receivedWatts = getMachineReceivedWatts(level, machine);
+        PowerGridData data = PowerGridData.get(level);
+        int capacity = Math.min(250_000, energyPerShot * 2);
+        if (receivedWatts > 0 && elapsed > 0L) {
+            long recharge = (long) receivedWatts * elapsed / 20L;
+            if (recharge > 0L) {
+                data.addMachineEnergy(level, machine.asLong(),
+                        (int) Math.min(Integer.MAX_VALUE, recharge), capacity);
+            }
+        }
+        return data.consumeMachineEnergy(level, machine.asLong(), energyPerShot);
+    }
+
+    public static void removeMachineEnergy(ServerLevel level, BlockPos machine) {
+        Map<Long, Long> tickMap = MACHINE_ENERGY_TICKS.get(level);
+        if (tickMap != null) tickMap.remove(machine.asLong());
+        PowerGridData.get(level).removeMachineEnergy(level, machine.asLong());
     }
 
     public static int charge(ServerLevel level, BlockPos machine) {
