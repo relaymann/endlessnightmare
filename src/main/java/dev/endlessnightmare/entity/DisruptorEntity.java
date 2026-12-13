@@ -16,32 +16,47 @@ public final class DisruptorEntity extends HollowEntity {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
-        boolean nightmareVariant = getPersistentData().getBoolean("EndlessNightmareVariant");
         if (!(level() instanceof ServerLevel serverLevel)) return;
+
+        var memory = getPersistentData();
         long now = serverLevel.getGameTime();
-        if (now < getPersistentData().getLong("EndlessNextDisruption")) return;
+        if (!memory.contains("EndlessNextDisruption")) {
+            memory.putLong("EndlessNextDisruption", now + Math.floorMod(getId(), 80));
+            return;
+        }
+        if (now < memory.getLong("EndlessNextDisruption")) return;
+
+        boolean nightmareVariant = memory.getBoolean("EndlessNightmareVariant");
+        int range = nightmareVariant ? 12 : 9;
+        double rangeSqr = (double) range * range;
         BlockPos origin = blockPosition();
         BlockPos generator = null;
-        double range = nightmareVariant ? 12.0D : 9.0D;
-        double nearest = range * range;
-        for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-(int) range, -4, -(int) range), origin.offset((int) range, 4, (int) range))) {
-            if (!serverLevel.hasChunkAt(pos)
-                    || !serverLevel.getBlockState(pos).is(ModBlocks.POWER_GENERATOR.get())
-                    && !serverLevel.getBlockState(pos).is(ModBlocks.ADVANCED_GENERATOR.get())) continue;
+        double nearest = rangeSqr;
+
+        for (BlockPos pos : BlockPos.betweenClosed(
+                origin.offset(-range, -4, -range), origin.offset(range, 4, range))) {
             double distance = pos.distSqr(origin);
+            if (distance > rangeSqr || !serverLevel.hasChunkAt(pos)) continue;
+
+            var state = serverLevel.getBlockState(pos);
+            if (!state.is(ModBlocks.POWER_GENERATOR.get())
+                    && !state.is(ModBlocks.ADVANCED_GENERATOR.get())) continue;
+
             if (distance < nearest) {
                 nearest = distance;
                 generator = pos.immutable();
             }
         }
+
         if (generator == null) {
-            getPersistentData().putLong("EndlessNextDisruption", now + 40L);
+            memory.putLong("EndlessNextDisruption", now + 100L);
             return;
         }
+
         PowerGridData.get(serverLevel).disruptGenerator(serverLevel, generator.asLong(),
                 nightmareVariant ? 160L : 100L);
         dev.endlessnightmare.game.PowerNetwork.invalidate(serverLevel);
-        getPersistentData().putLong("EndlessNextDisruption", now + (nightmareVariant ? 180L : 240L));
+        memory.putLong("EndlessNextDisruption", now + (nightmareVariant ? 300L : 360L));
         triggerAbilityAnimation();
         serverLevel.playSound(null, generator, net.minecraft.sounds.SoundEvents.BEACON_DEACTIVATE,
                 net.minecraft.sounds.SoundSource.HOSTILE, 0.7F, 0.55F);
