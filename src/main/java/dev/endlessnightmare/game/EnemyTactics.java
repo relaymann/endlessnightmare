@@ -422,10 +422,20 @@ public final class EnemyTactics {
                 || state.is(ModBlocks.MACHINE_GUN_TURRET.get())
                 || state.is(ModBlocks.SNIPER_TURRET.get())
                 || state.is(ModBlocks.CANNON_TURRET.get())
+                || state.is(ModBlocks.HEAVY_TURRET.get())
                 || state.is(ModBlocks.SPIKE_TRAP.get())
                 || state.is(ModBlocks.POWER_GENERATOR.get())
+                || state.is(ModBlocks.ADVANCED_GENERATOR.get())
                 || state.is(ModBlocks.ELECTRIC_FENCE.get())
-                || state.is(ModBlocks.POWER_CABLE.get());
+                || state.is(ModBlocks.POWER_CABLE.get())
+                || state.is(ModBlocks.JUNCTION_BOX.get())
+                || state.is(ModBlocks.TRANSFORMER.get())
+                || state.is(ModBlocks.POWER_SWITCH.get())
+                || state.is(ModBlocks.BATTERY_BANK.get())
+                || state.is(ModBlocks.LARGE_BATTERY_BANK.get())
+                || state.is(ModBlocks.CAPACITOR.get())
+                || state.is(ModBlocks.DIESEL_BACKUP_GENERATOR.get())
+                || state.is(ModBlocks.ELECTRICAL_BACKUP_GENERATOR.get());
     }
 
     public static BlockPos findWeakPoint(ServerLevel level, BlockPos core) {
@@ -464,11 +474,22 @@ public final class EnemyTactics {
             if (!level.hasChunkAt(pos) || pos.equals(core) || !isWeakPoint(level, pos)) continue;
             var state = level.getBlockState(pos);
             boolean infrastructure = state.is(ModBlocks.POWER_GENERATOR.get())
-                    || state.is(ModBlocks.POWER_CABLE.get());
+                    || state.is(ModBlocks.ADVANCED_GENERATOR.get())
+                    || state.is(ModBlocks.POWER_CABLE.get())
+                    || state.is(ModBlocks.JUNCTION_BOX.get())
+                    || state.is(ModBlocks.TRANSFORMER.get())
+                    || state.is(ModBlocks.POWER_SWITCH.get())
+                    || state.is(ModBlocks.BATTERY_BANK.get())
+                    || state.is(ModBlocks.LARGE_BATTERY_BANK.get())
+                    || state.is(ModBlocks.CAPACITOR.get())
+                    || state.is(ModBlocks.DIESEL_BACKUP_GENERATOR.get())
+                    || state.is(ModBlocks.ELECTRICAL_BACKUP_GENERATOR.get());
             boolean breachTarget = state.is(ModBlocks.REINFORCED_WALL.get())
                     || state.is(BlockTags.DOORS) || state.is(BlockTags.FENCES) || state.is(BlockTags.WALLS);
             boolean turret = state.is(ModBlocks.MACHINE_GUN_TURRET.get())
-                    || state.is(ModBlocks.SNIPER_TURRET.get()) || state.is(ModBlocks.CANNON_TURRET.get());
+                    || state.is(ModBlocks.SNIPER_TURRET.get())
+                    || state.is(ModBlocks.CANNON_TURRET.get())
+                    || state.is(ModBlocks.HEAVY_TURRET.get());
             boolean defenseTarget = turret || state.is(ModBlocks.ELECTRIC_FENCE.get())
                     || state.is(ModBlocks.SPIKE_TRAP.get());
             boolean exposedStructure = isExposedStructuralWeakPoint(level, pos);
@@ -480,11 +501,18 @@ public final class EnemyTactics {
             if (distance < 2.0D || distance > 11.0D) continue;
             float hardness = state.getDestroySpeed(level, pos);
             if (hardness < 0.0F || hardness > 120.0F) continue;
-            float priority = state.is(ModBlocks.POWER_GENERATOR.get()) ? 0.0F
-                    : state.is(ModBlocks.POWER_CABLE.get()) ? 1.0F
-                    : state.is(ModBlocks.MACHINE_GUN_TURRET.get())
-                    || state.is(ModBlocks.SNIPER_TURRET.get())
-                    || state.is(ModBlocks.CANNON_TURRET.get()) ? 2.0F
+            float priority = state.is(ModBlocks.POWER_GENERATOR.get())
+                    || state.is(ModBlocks.ADVANCED_GENERATOR.get()) ? 0.0F
+                    : state.is(ModBlocks.POWER_CABLE.get())
+                    || state.is(ModBlocks.JUNCTION_BOX.get())
+                    || state.is(ModBlocks.TRANSFORMER.get())
+                    || state.is(ModBlocks.POWER_SWITCH.get())
+                    || state.is(ModBlocks.BATTERY_BANK.get())
+                    || state.is(ModBlocks.LARGE_BATTERY_BANK.get())
+                    || state.is(ModBlocks.CAPACITOR.get())
+                    || state.is(ModBlocks.DIESEL_BACKUP_GENERATOR.get())
+                    || state.is(ModBlocks.ELECTRICAL_BACKUP_GENERATOR.get()) ? 1.0F
+                    : turret ? 2.0F
                     : state.is(ModBlocks.ELECTRIC_FENCE.get()) ? 3.0F
                     : state.is(ModBlocks.SPIKE_TRAP.get()) ? 4.0F
                     : state.is(BlockTags.DOORS) ? 5.0F : 6.0F;
